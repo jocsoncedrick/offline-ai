@@ -15,6 +15,10 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "0.1.0"
+
+    // Phones with 8 GB of memory or more all use 64-bit ARM chips, so only that
+    // version of the AI engine is packed. This keeps the app download smaller.
+    ndk { abiFilters.add("arm64-v8a") }
   }
 
   signingConfigs {
