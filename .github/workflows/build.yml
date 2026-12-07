@@ -1,0 +1,73 @@
+# Builds the Offline AI app every time the code changes, and publishes the
+# installable file (APK) on the repository's "Releases" page as "Offline AI test build".
+name: Build app
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Run the tests and build the app
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace testReleaseUnitTest assembleRelease 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          # Puts the important error lines where they are easy to find.
+          grep -nE "^e: |^w: .*error|error:|FAILED|What went wrong|Could not|Unresolved|Caused by|AAPT|Exception" build.log \
+            | grep -v "^\s*at " | cut -c1-600 | head -60 > errors.txt || true
+          split -l 6 errors.txt chunk_ || true
+          for f in chunk_*; do
+            [ -f "$f" ] || continue
+            msg=$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Build error::${msg}"
+          done
+
+      - name: Name the app file
+        run: cp app/build/outputs/apk/release/app-release.apk OfflineAI.apk
+
+      - name: Keep the app file with this build
+        uses: actions/upload-artifact@v6
+        with:
+          name: OfflineAI-apk
+          path: OfflineAI.apk
+
+      - name: Publish the test build
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-build --cleanup-tag --yes || true
+          gh release create test-build OfflineAI.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Offline AI test build" \
+            --notes "Latest test build of Offline AI. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."

@@ -1,0 +1,83 @@
+package com.offlineai.assistant
+
+import android.app.Application
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.offlineai.assistant.chat.ChatRepository
+import com.offlineai.assistant.download.DownloadWorker
+import com.offlineai.assistant.llm.LlmEngine
+import com.offlineai.assistant.model.ModelStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Starts with the app and owns the pieces every screen shares.
+ *
+ * It also loads the AI model when the app comes to the front and unloads it a few
+ * seconds after the app goes to the background, to give the memory back to the phone.
+ */
+class OfflineAiApp : Application() {
+  lateinit var modelStore: ModelStore
+    private set
+
+  lateinit var engine: LlmEngine
+    private set
+
+  lateinit var chats: ChatRepository
+    private set
+
+  private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var unloadJob: Job? = null
+  private var inForeground = false
+
+  override fun onCreate() {
+    super.onCreate()
+    modelStore = ModelStore(this)
+    engine = LlmEngine(this)
+    chats = ChatRepository(this)
+    DownloadWorker.createNotificationChannel(this)
+
+    ProcessLifecycleOwner.get()
+      .lifecycle
+      .addObserver(
+        object : DefaultLifecycleObserver {
+          override fun onStart(owner: LifecycleOwner) {
+            inForeground = true
+            unloadJob?.cancel()
+            loadModel()
+          }
+
+          override fun onStop(owner: LifecycleOwner) {
+            inForeground = false
+            unloadJob?.cancel()
+            unloadJob =
+              appScope.launch {
+                delay(AppConfig.UNLOAD_DELAY_MS)
+                engine.unload()
+              }
+          }
+        }
+      )
+
+    // Load (or switch) the model as soon as one becomes available, for example
+    // right after the first download finishes.
+    appScope.launch {
+      modelStore.active.collect { spec ->
+        if (inForeground) {
+          if (spec == null) engine.unload() else loadModel()
+        }
+      }
+    }
+  }
+
+  /** Loads the model that is currently in use, if it is not loaded already. */
+  fun loadModel(ignoreLowMemory: Boolean = false) {
+    val spec = modelStore.active.value ?: return
+    appScope.launch { engine.load(spec, modelStore.file(spec), ignoreLowMemory) }
+  }
+}

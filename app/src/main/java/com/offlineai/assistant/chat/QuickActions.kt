@@ -1,0 +1,200 @@
+package com.offlineai.assistant.chat
+
+/**
+ * The quick actions shown above the message box. Each one wraps the person's
+ * text in a ready-made instruction for the AI model.
+ */
+enum class QuickAction(
+  val id: String,
+  val label: String,
+  /** Hint for the main text box. */
+  val inputHint: String,
+  /** Hint for the optional second text box, if the action has one. */
+  val extraHint: String? = null,
+  /** Whether the calculator should be available for this action. */
+  val usesCalculator: Boolean = false,
+) {
+  EMAIL("email", "Write email", "What should the email say? A few notes are enough."),
+  REPLY(
+    "reply",
+    "Reply",
+    "Paste the message you received",
+    extraHint = "What do you want to say back? (optional)",
+  ),
+  GRAMMAR("grammar", "Fix grammar", "Paste or type the text to correct"),
+  SUMMARISE("summarise", "Summarise", "Paste the text to summarise"),
+  TRANSLATE("translate", "Translate", "Paste or type the text to translate"),
+  MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
+
+  companion object {
+    fun byId(id: String?): QuickAction? = entries.firstOrNull { it.id == id }
+  }
+}
+
+object QuickOptions {
+  const val TONE = "tone"
+  const val TONE_FORMAL = "formal"
+  const val TONE_FRIENDLY = "friendly"
+
+  const val LENGTH = "length"
+  const val LENGTH_SHORT = "short"
+  const val LENGTH_LONG = "long"
+
+  const val LANGUAGE = "language"
+  const val DEFAULT_LANGUAGE = "English"
+
+  val LANGUAGES =
+    listOf(
+      "English",
+      "Arabic",
+      "Hindi",
+      "Urdu",
+      "Filipino",
+      "Spanish",
+      "French",
+      "German",
+      "Italian",
+      "Portuguese",
+      "Russian",
+      "Turkish",
+      "Chinese (Simplified)",
+      "Japanese",
+      "Korean",
+      "Indonesian",
+      "Bengali",
+      "Malayalam",
+      "Tamil",
+      "Persian",
+    )
+}
+
+/** Builds the exact instruction sent to the AI model for each quick action. */
+object Prompts {
+
+  /**
+   * @param action the quick action, or null for an ordinary chat message.
+   * @param text the person's own text.
+   * @param options choices such as tone, length or language.
+   * @param extra the optional second text (for Reply: what to say back).
+   */
+  fun build(
+    action: QuickAction?,
+    text: String,
+    options: Map<String, String> = emptyMap(),
+    extra: String? = null,
+  ): String {
+    val body = text.trim()
+    return when (action) {
+      null -> body
+      QuickAction.EMAIL -> {
+        val tone =
+          if (options[QuickOptions.TONE] == QuickOptions.TONE_FRIENDLY) "warm and friendly"
+          else "formal and professional"
+        val length =
+          if (options[QuickOptions.LENGTH] == QuickOptions.LENGTH_LONG)
+            "longer, about two to four short paragraphs"
+          else "short, about three to five sentences"
+        wrap(
+          listOf(
+            "Write an email based on the notes below.",
+            "Tone: $tone.",
+            "Length: $length.",
+            "Start with a line that begins \"Subject:\", then write the email with a greeting and a sign-off.",
+            "Use only the facts in the notes. Do not invent names, dates, prices or other details. Where something needed is missing, put a placeholder in square brackets such as [Name].",
+            "Write the email in the same language as the notes.",
+            "Give only the email, with no explanation before or after it.",
+          ),
+          "Notes:",
+          body,
+        )
+      }
+      QuickAction.REPLY -> {
+        val wish = extra?.trim().orEmpty()
+        wrap(
+          listOf(
+            "Write a reply to the message below, as if you were me.",
+            if (wish.isEmpty()) "Write a polite, suitable reply."
+            else "What I want to say in my reply: $wish",
+            "Match the language and the level of formality of the message I received.",
+            "Keep it brief and natural. Do not invent facts I did not give you.",
+            "Give only the reply text, with no explanation before or after it.",
+          ),
+          "Message I received:",
+          body,
+        )
+      }
+      QuickAction.GRAMMAR ->
+        wrap(
+          listOf(
+            "Correct the spelling, grammar and punctuation of the text below.",
+            "Keep the meaning, the tone and the language exactly the same. Do not add or remove information and do not rewrite more than needed.",
+            "Give only the corrected text, with no explanation and no quotation marks around it.",
+          ),
+          "Text:",
+          body,
+        )
+      QuickAction.SUMMARISE ->
+        wrap(
+          listOf(
+            "Summarise the text below, in the same language as the text.",
+            "First give one sentence that says what it is about. Then list the three to five most important points as short bullet points.",
+            "Use only what is in the text. Do not add opinions or outside facts.",
+          ),
+          "Text:",
+          body,
+        )
+      QuickAction.TRANSLATE -> {
+        val language = options[QuickOptions.LANGUAGE] ?: QuickOptions.DEFAULT_LANGUAGE
+        wrap(
+          listOf(
+            "Translate the text below into $language.",
+            "Keep the meaning, the tone and the line breaks. Translate naturally, not word for word.",
+            "Give only the translation, with no explanation and no quotation marks around it.",
+          ),
+          "Text:",
+          body,
+        )
+      }
+      QuickAction.MATH ->
+        wrap(
+          listOf(
+            "Solve the problem below.",
+            "For every piece of arithmetic, call the calculate tool and use the result it returns. Never work out numbers yourself.",
+            "Show the steps briefly, then finish with a line that begins \"Answer:\".",
+          ),
+          "Problem:",
+          body,
+        )
+    }
+  }
+
+  /** Puts the instructions first, then a heading, then the person's own text. */
+  private fun wrap(instructions: List<String>, heading: String, body: String): String =
+    instructions.joinToString("\n") + "\n\n" + heading + "\n" + body
+
+  /** A short description shown above a quick-action message in the chat. */
+  fun describe(action: QuickAction, options: Map<String, String>): String =
+    when (action) {
+      QuickAction.EMAIL -> {
+        val tone =
+          if (options[QuickOptions.TONE] == QuickOptions.TONE_FRIENDLY) "friendly" else "formal"
+        val length =
+          if (options[QuickOptions.LENGTH] == QuickOptions.LENGTH_LONG) "long" else "short"
+        "${action.label} · $tone · $length"
+      }
+      QuickAction.TRANSLATE ->
+        "${action.label} · ${options[QuickOptions.LANGUAGE] ?: QuickOptions.DEFAULT_LANGUAGE}"
+      else -> action.label
+    }
+
+  /**
+   * A cautious estimate of how many tokens a text uses. English averages about four
+   * letters per token; other scripts can need a token per character.
+   */
+  fun estimateTokens(text: String): Int {
+    var ascii = 0
+    var other = 0
+    for (c in text) if (c.code < 128) ascii++ else other++
+    return ascii / 3 + other + 4
+  }
+}

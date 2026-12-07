@@ -1,0 +1,97 @@
+package com.offlineai.assistant.chat
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One message in a chat, either from the person or from the assistant. */
+data class ChatMessage(
+  val id: String,
+  val fromUser: Boolean,
+  val text: String,
+  val time: Long,
+  /** For messages made with a quick action: which action it was. */
+  val action: String? = null,
+  /** Choices made for the quick action, such as tone or language. */
+  val options: Map<String, String> = emptyMap(),
+  /** A second piece of text some actions use (for Reply: what to say back). */
+  val extra: String? = null,
+  /** Sums the calculator worked out for this answer, as "2 + 2 = 4". */
+  val calculations: List<String> = emptyList(),
+  val stopped: Boolean = false,
+  val isError: Boolean = false,
+) {
+  fun toJson(): JSONObject =
+    JSONObject().apply {
+      put("id", id)
+      put("fromUser", fromUser)
+      put("text", text)
+      put("time", time)
+      if (action != null) put("action", action)
+      if (options.isNotEmpty()) put("options", JSONObject(options))
+      if (extra != null) put("extra", extra)
+      if (calculations.isNotEmpty()) put("calculations", JSONArray(calculations))
+      if (stopped) put("stopped", true)
+      if (isError) put("isError", true)
+    }
+
+  companion object {
+    fun fromJson(o: JSONObject): ChatMessage {
+      val options = mutableMapOf<String, String>()
+      o.optJSONObject("options")?.let { obj ->
+        for (key in obj.keys()) options[key] = obj.optString(key)
+      }
+      val calculations = mutableListOf<String>()
+      o.optJSONArray("calculations")?.let { arr ->
+        for (i in 0 until arr.length()) calculations.add(arr.optString(i))
+      }
+      return ChatMessage(
+        id = o.getString("id"),
+        fromUser = o.getBoolean("fromUser"),
+        text = o.optString("text"),
+        time = o.optLong("time"),
+        action = if (o.has("action")) o.getString("action") else null,
+        options = options,
+        extra = if (o.has("extra")) o.getString("extra") else null,
+        calculations = calculations,
+        stopped = o.optBoolean("stopped", false),
+        isError = o.optBoolean("isError", false),
+      )
+    }
+  }
+}
+
+/** A whole conversation. */
+data class Chat(
+  val id: String,
+  val title: String,
+  val createdAt: Long,
+  val updatedAt: Long,
+  val messages: List<ChatMessage>,
+) {
+  fun toJson(): JSONObject =
+    JSONObject().apply {
+      put("id", id)
+      put("title", title)
+      put("createdAt", createdAt)
+      put("updatedAt", updatedAt)
+      put("messages", JSONArray().also { arr -> messages.forEach { arr.put(it.toJson()) } })
+    }
+
+  companion object {
+    fun fromJson(o: JSONObject): Chat {
+      val list = mutableListOf<ChatMessage>()
+      val arr = o.optJSONArray("messages") ?: JSONArray()
+      for (i in 0 until arr.length()) list.add(ChatMessage.fromJson(arr.getJSONObject(i)))
+      return Chat(
+        id = o.getString("id"),
+        title = o.optString("title", "Chat"),
+        createdAt = o.optLong("createdAt"),
+        updatedAt = o.optLong("updatedAt"),
+        messages = list,
+      )
+    }
+  }
+}
+
+/** The short entry shown in the chat history list. */
+data class ChatSummary(val id: String, val title: String, val updatedAt: Long)

@@ -1,0 +1,251 @@
+package com.offlineai.assistant.llm
+
+import android.content.Context
+import android.util.Log
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
+import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ToolProvider
+import com.offlineai.assistant.AppConfig
+import com.offlineai.assistant.model.Device
+import com.offlineai.assistant.model.ModelSpec
+import java.io.File
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** One earlier message that the model should remember. */
+data class Turn(val fromUser: Boolean, val text: String)
+
+/**
+ * Runs the AI model on the phone using Google's LiteRT-LM library.
+ *
+ * - Tries the graphics chip (GPU) first because it is much faster, and falls back
+ *   to the main processor (CPU) if the GPU cannot be used.
+ * - Loads the model when asked and frees the memory again on [unload].
+ */
+class LlmEngine(private val appContext: Context) {
+
+  sealed interface State {
+    data object NotLoaded : State
+
+    data object Loading : State
+
+    data class Ready(val modelId: String, val onGpu: Boolean) : State
+
+    data class Failed(val lowMemory: Boolean, val detail: String) : State
+  }
+
+  private val prefs = appContext.getSharedPreferences("engine", Context.MODE_PRIVATE)
+  private val _state = MutableStateFlow<State>(State.NotLoaded)
+  val state: StateFlow<State> = _state
+
+  /** Makes sure loading, answering and unloading never overlap. */
+  private val lock = Mutex()
+  private var engine: Engine? = null
+  private var loadedModelId: String? = null
+  @Volatile private var conversation: Conversation? = null
+
+  /** How much text (in tokens) the model can keep in mind at once on this phone. */
+  val contextTokens: Int
+    get() =
+      if (Device.hasLargeMemory(appContext)) AppConfig.CONTEXT_TOKENS_LARGE
+      else AppConfig.CONTEXT_TOKENS_STANDARD
+
+  /**
+   * Loads the model into memory. Does nothing if it is already loaded.
+   *
+   * @param ignoreLowMemory try even when Android reports that memory is short.
+   */
+  suspend fun load(spec: ModelSpec, file: File, ignoreLowMemory: Boolean = false) {
+    lock.withLock {
+      if (engine != null && loadedModelId == spec.id) return
+      withContext(Dispatchers.IO) {
+        closeLocked()
+        _state.value = State.Loading
+
+        if (!file.exists()) {
+          _state.value = State.Failed(false, "The model file is missing.")
+          return@withContext
+        }
+        if (!ignoreLowMemory && Device.isLowOnMemory(appContext)) {
+          _state.value = State.Failed(true, "The phone is low on memory.")
+          return@withContext
+        }
+
+        var lastError: Throwable? = null
+        for (useGpu in backendsToTry()) {
+          try {
+            if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, true).commit()
+            val created =
+              Engine(
+                EngineConfig(
+                  modelPath = file.path,
+                  backend = if (useGpu) Backend.GPU() else Backend.CPU(),
+                  maxNumTokens = contextTokens,
+                )
+              )
+            try {
+              created.initialize()
+            } catch (t: Throwable) {
+              runCatching { created.close() }
+              throw t
+            }
+            engine = created
+            loadedModelId = spec.id
+            if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
+            _state.value = State.Ready(spec.id, useGpu)
+            Log.i(TAG, "Model ${spec.id} loaded on ${if (useGpu) "GPU" else "CPU"}")
+            return@withContext
+          } catch (t: Throwable) {
+            lastError = t
+            Log.w(TAG, "Could not load on ${if (useGpu) "GPU" else "CPU"}: ${t.message}")
+          } finally {
+            if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, false).commit()
+          }
+        }
+        _state.value =
+          State.Failed(
+            lowMemory = looksLikeLowMemory(lastError),
+            detail = lastError?.message ?: "Unknown error",
+          )
+      }
+    }
+  }
+
+  /**
+   * GPU first, CPU as the fallback. If starting on the GPU crashed the whole app
+   * twice in a row, the GPU is skipped so the app does not keep crashing.
+   */
+  private fun backendsToTry(): List<Boolean> {
+    if (prefs.getBoolean(KEY_GPU_ATTEMPT, false)) {
+      val crashes = prefs.getInt(KEY_GPU_CRASHES, 0) + 1
+      prefs.edit().putInt(KEY_GPU_CRASHES, crashes).putBoolean(KEY_GPU_ATTEMPT, false).commit()
+    }
+    return if (prefs.getInt(KEY_GPU_CRASHES, 0) >= 2) listOf(false) else listOf(true, false)
+  }
+
+  /** Lets the person try the faster GPU mode again after it was switched off. */
+  fun resetGpuChoice() {
+    prefs.edit().putInt(KEY_GPU_CRASHES, 0).putBoolean(KEY_GPU_ATTEMPT, false).commit()
+  }
+
+  private fun looksLikeLowMemory(t: Throwable?): Boolean {
+    if (t is OutOfMemoryError) return true
+    val text = t?.message?.lowercase().orEmpty()
+    return text.contains("out of memory") ||
+      text.contains("outofmemory") ||
+      text.contains("failed to allocate")
+  }
+
+  /** Frees the memory used by the model. */
+  suspend fun unload() {
+    stop()
+    lock.withLock {
+      withContext(Dispatchers.IO) { closeLocked() }
+      _state.value = State.NotLoaded
+    }
+  }
+
+  private fun closeLocked() {
+    runCatching { conversation?.close() }
+    conversation = null
+    runCatching { engine?.close() }
+    engine = null
+    loadedModelId = null
+  }
+
+  /** Stops the answer that is being written, if any. */
+  fun stop() {
+    runCatching { conversation?.cancelProcess() }
+  }
+
+  /**
+   * Asks the model for an answer and passes it on piece by piece as it is written.
+   *
+   * @param history the few earlier messages the model should remember.
+   * @param tools extra abilities, such as the calculator.
+   * @param onText called with each new piece of the answer.
+   */
+  suspend fun generate(
+    systemPrompt: String,
+    history: List<Turn>,
+    prompt: String,
+    tools: List<ToolProvider>,
+    onText: (String) -> Unit,
+  ) {
+    lock.withLock {
+      val current = engine ?: throw IllegalStateException("The AI model is not loaded.")
+      withContext(Dispatchers.IO) {
+        // A fresh conversation for every answer keeps the model's memory small:
+        // only the last few messages are passed in.
+        runCatching { conversation?.close() }
+        conversation = null
+        val config =
+          ConversationConfig(
+            systemInstruction = Contents.of(systemPrompt),
+            initialMessages =
+              history.map { if (it.fromUser) Message.user(it.text) else Message.model(it.text) },
+            tools = tools,
+            samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = 1.0),
+            maxOutputToken = AppConfig.MAX_ANSWER_TOKENS,
+          )
+        val active = current.createConversation(config)
+        conversation = active
+
+        suspendCancellableCoroutine<Unit> { continuation ->
+          continuation.invokeOnCancellation { runCatching { active.cancelProcess() } }
+          val callback =
+            object : MessageCallback {
+              override fun onMessage(message: Message) {
+                val piece = message.toString()
+                if (piece.isNotEmpty()) onText(piece)
+              }
+
+              override fun onDone() {
+                if (continuation.isActive) continuation.resume(Unit)
+              }
+
+              override fun onError(throwable: Throwable) {
+                if (!continuation.isActive) return
+                if (throwable is CancellationException) {
+                  // The person pressed Stop. That is not an error.
+                  continuation.resume(Unit)
+                } else {
+                  continuation.resumeWithException(throwable)
+                }
+              }
+            }
+          try {
+            active.sendMessageAsync(
+              Message.user(prompt),
+              callback,
+              extraContext = mapOf("enable_thinking" to false),
+            )
+          } catch (t: Throwable) {
+            if (continuation.isActive) continuation.resumeWithException(t)
+          }
+        }
+      }
+    }
+  }
+
+  companion object {
+    private const val TAG = "OfflineAiEngine"
+    private const val KEY_GPU_ATTEMPT = "gpu_attempt_in_progress"
+    private const val KEY_GPU_CRASHES = "gpu_crashes"
+  }
+}

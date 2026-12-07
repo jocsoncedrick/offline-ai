@@ -1,0 +1,679 @@
+package com.offlineai.assistant.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.offlineai.assistant.OfflineAiApp
+import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.ChatSummary
+import com.offlineai.assistant.chat.ChatViewModel
+import com.offlineai.assistant.chat.Prompts
+import com.offlineai.assistant.chat.QuickAction
+import com.offlineai.assistant.llm.LlmEngine
+import kotlinx.coroutines.launch
+
+/** The main screen: the conversation, quick actions, the message box and the history drawer. */
+@Composable
+fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit) {
+  val vm: ChatViewModel = viewModel()
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+
+  val messages by vm.messages.collectAsStateWithLifecycle()
+  val streaming by vm.streaming.collectAsStateWithLifecycle()
+  val engineState by vm.engineState.collectAsStateWithLifecycle()
+  val summaries by vm.summaries.collectAsStateWithLifecycle()
+  val notice by vm.notice.collectAsStateWithLifecycle()
+  val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
+  val openChatId by vm.openChatId.collectAsStateWithLifecycle()
+  val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
+
+  val drawerState = rememberDrawerState(DrawerValue.Closed)
+  val snackbar = remember { SnackbarHostState() }
+  val listState = rememberLazyListState()
+
+  var input by rememberSaveable { mutableStateOf("") }
+  var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+  var sheetAction by remember { mutableStateOf<QuickAction?>(null) }
+  var sheetEditing by remember { mutableStateOf<ChatMessage?>(null) }
+  var chatToDelete by remember { mutableStateOf<ChatSummary?>(null) }
+  var confirmDeleteAll by remember { mutableStateOf(false) }
+  var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
+
+  val answering = streaming != null
+  val ready = engineState is LlmEngine.State.Ready
+
+  LaunchedEffect(notice) {
+    val message = notice
+    if (message != null) {
+      snackbar.showSnackbar(message)
+      vm.clearNotice()
+    }
+  }
+
+  // Keep the newest message in view.
+  LaunchedEffect(messages.size, answering, openChatId) { listState.scrollToItem(0) }
+
+  BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+
+  ModalNavigationDrawer(
+    drawerState = drawerState,
+    drawerContent = {
+      HistoryDrawer(
+        summaries = summaries,
+        openChatId = openChatId,
+        onNewChat = {
+          vm.newChat()
+          input = ""
+          editingId = null
+          scope.launch { drawerState.close() }
+        },
+        onOpen = { id ->
+          vm.openChat(id)
+          editingId = null
+          scope.launch { drawerState.close() }
+        },
+        onDelete = { chatToDelete = it },
+        onDeleteAll = { confirmDeleteAll = true },
+        onOpenModel = {
+          scope.launch { drawerState.close() }
+          onOpenModel()
+        },
+      )
+    },
+  ) {
+    Scaffold(
+      topBar = {
+        TopAppBar(
+          title = { Text("Offline AI") },
+          navigationIcon = {
+            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+              Icon(Icons.Filled.Menu, contentDescription = "Chat history and settings")
+            }
+          },
+          actions = {
+            IconButton(
+              onClick = {
+                vm.newChat()
+                input = ""
+                editingId = null
+              }
+            ) {
+              Icon(Icons.Filled.Add, contentDescription = "Start a new chat")
+            }
+          },
+        )
+      },
+      snackbarHost = { SnackbarHost(snackbar) },
+      contentWindowInsets = WindowInsets.safeDrawing,
+    ) { inner ->
+      Column(modifier = Modifier.padding(inner).fillMaxSize()) {
+        EngineBanner(engineState, onRetry = { app.loadModel(ignoreLowMemory = true) })
+
+        if (suggestNewChat) {
+          Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Column(Modifier.padding(12.dp)) {
+              Text(
+                "This chat is getting long. Starting a new chat keeps answers quick and " +
+                  "accurate."
+              )
+              FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                  onClick = {
+                    vm.newChat()
+                    input = ""
+                    editingId = null
+                  }
+                ) {
+                  Text("Start new chat")
+                }
+                TextButton(onClick = { vm.dismissNewChatSuggestion() }) { Text("Not now") }
+              }
+            }
+          }
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+          if (messages.isEmpty() && !answering) {
+            EmptyChat()
+          } else {
+            val newestFirst = remember(messages) { messages.asReversed() }
+            val lastAnswerId = messages.lastOrNull { !it.fromUser }?.id
+            LazyColumn(
+              state = listState,
+              reverseLayout = true,
+              modifier = Modifier.fillMaxSize(),
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+              verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              val live = streaming
+              if (live != null) {
+                item(key = "streaming") { StreamingBubble(live) }
+              }
+              items(newestFirst, key = { it.id }) { message ->
+                if (message.fromUser) {
+                  UserBubble(
+                    message = message,
+                    canEdit = !answering,
+                    onEdit = {
+                      val action = QuickAction.byId(message.action)
+                      if (action != null) {
+                        sheetEditing = message
+                        sheetAction = action
+                      } else {
+                        editingId = message.id
+                        input = message.text
+                      }
+                    },
+                  )
+                } else {
+                  AssistantBubble(
+                    message = message,
+                    canRegenerate = !answering && message.id == lastAnswerId &&
+                      messages.lastOrNull()?.id == message.id,
+                    onCopy = {
+                      copyToClipboard(context, plainAnswer(message.text))
+                      scope.launch { snackbar.showSnackbar("Copied") }
+                    },
+                    onShare = { shareText(context, plainAnswer(message.text)) },
+                    onRegenerate = { vm.regenerate() },
+                    onReport = { reportTarget = message },
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        LazyRow(
+          contentPadding = PaddingValues(horizontal = 12.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          items(QuickAction.entries.toList(), key = { it.id }) { action ->
+            AssistChip(
+              onClick = {
+                sheetEditing = null
+                sheetAction = action
+              },
+              label = { Text(action.label) },
+              enabled = !answering,
+            )
+          }
+        }
+
+        if (editingId != null) {
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              "Editing your earlier message",
+              modifier = Modifier.weight(1f),
+              style = MaterialTheme.typography.labelLarge,
+            )
+            TextButton(
+              onClick = {
+                editingId = null
+                input = ""
+              }
+            ) {
+              Text("Cancel")
+            }
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 4.dp),
+          verticalAlignment = Alignment.Bottom,
+        ) {
+          OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("Ask anything") },
+            maxLines = 6,
+            shape = RoundedCornerShape(24.dp),
+          )
+          Spacer(Modifier.width(8.dp))
+          if (answering) {
+            FilledIconButton(onClick = { vm.stop() }, modifier = Modifier.size(52.dp)) {
+              Icon(Icons.Filled.Stop, contentDescription = "Stop answering")
+            }
+          } else {
+            FilledIconButton(
+              onClick = {
+                if (vm.send(input, replaceFromId = editingId)) {
+                  input = ""
+                  editingId = null
+                }
+              },
+              enabled = ready && input.isNotBlank(),
+              modifier = Modifier.size(52.dp),
+            ) {
+              Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+            }
+          }
+        }
+
+        Text(
+          "AI answers can be wrong. Check anything important.",
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+      }
+    }
+  }
+
+  val openSheet = sheetAction
+  if (openSheet != null) {
+    QuickActionSheet(
+      action = openSheet,
+      editing = sheetEditing,
+      onDismiss = {
+        sheetAction = null
+        sheetEditing = null
+      },
+      onSubmit = { text, options, extra ->
+        if (vm.send(text, openSheet, options, extra, replaceFromId = sheetEditing?.id)) {
+          sheetAction = null
+          sheetEditing = null
+        }
+      },
+    )
+  }
+
+  val deleting = chatToDelete
+  if (deleting != null) {
+    AlertDialog(
+      onDismissRequest = { chatToDelete = null },
+      title = { Text("Delete this chat?") },
+      text = { Text("\"${deleting.title}\" will be removed from this phone. This cannot be undone.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            vm.deleteChat(deleting.id)
+            chatToDelete = null
+          }
+        ) {
+          Text("Delete")
+        }
+      },
+      dismissButton = { TextButton(onClick = { chatToDelete = null }) { Text("Cancel") } },
+    )
+  }
+
+  if (confirmDeleteAll) {
+    AlertDialog(
+      onDismissRequest = { confirmDeleteAll = false },
+      title = { Text("Delete all chats?") },
+      text = { Text("Every saved chat will be removed from this phone. This cannot be undone.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            vm.deleteAllChats()
+            input = ""
+            editingId = null
+            confirmDeleteAll = false
+          }
+        ) {
+          Text("Delete all")
+        }
+      },
+      dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel") } },
+    )
+  }
+
+  val reporting = reportTarget
+  if (reporting != null) {
+    AlertDialog(
+      onDismissRequest = { reportTarget = null },
+      title = { Text("Report this answer?") },
+      text = {
+        Text(
+          "This opens your email app with a message to our support team that contains this " +
+            "question and answer. Nothing is sent until you press Send in your email app."
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            val index = messages.indexOfFirst { it.id == reporting.id }
+            val question = messages.getOrNull(index - 1)?.takeIf { it.fromUser }?.text
+            reportAnswer(context, question, reporting.text, activeModel?.displayName ?: "unknown")
+            reportTarget = null
+          }
+        ) {
+          Text("Open email")
+        }
+      },
+      dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
+    )
+  }
+}
+
+@Composable
+private fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
+  when (state) {
+    is LlmEngine.State.Ready -> Unit
+    is LlmEngine.State.Loading,
+    is LlmEngine.State.NotLoaded ->
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(12.dp))
+        Text("Getting the AI model ready. This can take up to a minute the first time.")
+      }
+    is LlmEngine.State.Failed ->
+      Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+      ) {
+        Column(Modifier.padding(12.dp)) {
+          Text(
+            if (state.lowMemory) {
+              "The phone does not have enough free memory to start the AI model. " +
+                "Close other apps and try again."
+            } else {
+              "The AI model could not be started. (${state.detail.take(200)})"
+            },
+            color = MaterialTheme.colorScheme.onErrorContainer,
+          )
+          TextButton(onClick = onRetry) { Text("Try again") }
+        }
+      }
+  }
+}
+
+@Composable
+private fun EmptyChat() {
+  Column(
+    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+    verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Text(
+      "How can I help?",
+      style = MaterialTheme.typography.headlineSmall,
+      textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.size(12.dp))
+    Text(
+      "Type a message below, or tap a quick action such as Write email or Summarise. " +
+        "Everything stays on this phone.",
+      textAlign = TextAlign.Center,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+@Composable
+private fun UserBubble(message: ChatMessage, canEdit: Boolean, onEdit: () -> Unit) {
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(start = 40.dp),
+    horizontalAlignment = Alignment.End,
+  ) {
+    val action = QuickAction.byId(message.action)
+    if (action != null) {
+      Text(
+        Prompts.describe(action, message.options),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(end = 4.dp, bottom = 2.dp),
+      )
+    }
+    Surface(
+      color = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      shape = RoundedCornerShape(18.dp),
+    ) {
+      SelectionContainer {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+          Text(message.text)
+          if (!message.extra.isNullOrBlank()) {
+            Text(
+              "To say back: ${message.extra}",
+              style = MaterialTheme.typography.bodySmall,
+              modifier = Modifier.padding(top = 6.dp),
+            )
+          }
+        }
+      }
+    }
+    if (canEdit) {
+      IconButton(onClick = onEdit) {
+        Icon(Icons.Outlined.Edit, contentDescription = "Edit this message and try again")
+      }
+    }
+  }
+}
+
+@Composable
+private fun AssistantBubble(
+  message: ChatMessage,
+  canRegenerate: Boolean,
+  onCopy: () -> Unit,
+  onShare: () -> Unit,
+  onRegenerate: () -> Unit,
+  onReport: () -> Unit,
+) {
+  Column(modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
+    Surface(
+      color =
+        if (message.isError) MaterialTheme.colorScheme.errorContainer
+        else MaterialTheme.colorScheme.surfaceVariant,
+      contentColor =
+        if (message.isError) MaterialTheme.colorScheme.onErrorContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+      shape = RoundedCornerShape(18.dp),
+    ) {
+      Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        for (line in message.calculations) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = 6.dp),
+          ) {
+            Icon(
+              Icons.Outlined.Calculate,
+              contentDescription = "Worked out by the calculator",
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(line, style = MaterialTheme.typography.labelLarge)
+          }
+        }
+        val shown = remember(message.text) { formatAnswer(message.text) }
+        SelectionContainer { Text(shown) }
+        if (message.stopped && !message.isError) {
+          Text(
+            "Stopped",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(top = 6.dp),
+          )
+        }
+      }
+    }
+    FlowRow {
+      if (!message.isError) {
+        IconButton(onClick = onCopy) {
+          Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy answer")
+        }
+        IconButton(onClick = onShare) {
+          Icon(Icons.Outlined.Share, contentDescription = "Share answer")
+        }
+      }
+      if (canRegenerate) {
+        IconButton(onClick = onRegenerate) {
+          Icon(Icons.Outlined.Refresh, contentDescription = "Answer again")
+        }
+      }
+      if (!message.isError) {
+        IconButton(onClick = onReport) {
+          Icon(Icons.Outlined.Flag, contentDescription = "Report this answer")
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun StreamingBubble(text: String) {
+  Column(modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
+    Surface(
+      color = MaterialTheme.colorScheme.surfaceVariant,
+      contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+      shape = RoundedCornerShape(18.dp),
+    ) {
+      Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        if (text.isEmpty()) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Thinking…")
+          }
+        } else {
+          Text(formatAnswer(text))
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun HistoryDrawer(
+  summaries: List<ChatSummary>,
+  openChatId: String,
+  onNewChat: () -> Unit,
+  onOpen: (String) -> Unit,
+  onDelete: (ChatSummary) -> Unit,
+  onDeleteAll: () -> Unit,
+  onOpenModel: () -> Unit,
+) {
+  ModalDrawerSheet {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+      Text(
+        "Chats",
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+      )
+      NavigationDrawerItem(
+        label = { Text("New chat") },
+        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+        selected = false,
+        onClick = onNewChat,
+      )
+      HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+      if (summaries.isEmpty()) {
+        Text(
+          "No saved chats yet. Chats are stored only on this phone.",
+          modifier = Modifier.weight(1f).padding(12.dp),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      } else {
+        LazyColumn(modifier = Modifier.weight(1f)) {
+          items(summaries, key = { it.id }) { summary ->
+            NavigationDrawerItem(
+              label = { Text(summary.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+              selected = summary.id == openChatId,
+              onClick = { onOpen(summary.id) },
+              badge = {
+                IconButton(onClick = { onDelete(summary) }) {
+                  Icon(Icons.Outlined.Delete, contentDescription = "Delete this chat")
+                }
+              },
+            )
+          }
+        }
+      }
+
+      HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+      NavigationDrawerItem(
+        label = { Text("AI model") },
+        icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+        selected = false,
+        onClick = onOpenModel,
+      )
+      if (summaries.isNotEmpty()) {
+        TextButton(onClick = onDeleteAll, modifier = Modifier.padding(bottom = 8.dp)) {
+          Text("Delete all chats")
+        }
+      }
+    }
+  }
+}
