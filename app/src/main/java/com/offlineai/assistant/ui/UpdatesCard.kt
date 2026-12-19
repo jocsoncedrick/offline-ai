@@ -45,8 +45,8 @@ fun UpdatesCard(app: OfflineAiApp) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Text("Updates", style = MaterialTheme.typography.titleMedium)
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text("Check for updates weekly")
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+          Text("Check for updates weekly", style = MaterialTheme.typography.bodyLarge)
           Text(
             "Once a week on Wi-Fi the app looks for new prompt templates and newer AI " +
               "models. It only reads a small public list and sends nothing about you. " +

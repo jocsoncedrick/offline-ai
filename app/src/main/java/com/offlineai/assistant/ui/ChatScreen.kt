@@ -956,7 +956,7 @@ private fun HistoryDrawer(
 
       HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
       NavigationDrawerItem(
-        label = { Text("My profile") },
+        label = { Text("Settings and profile") },
         icon = { Icon(Icons.Outlined.Person, contentDescription = null) },
         selected = false,
         onClick = onOpenProfile,
