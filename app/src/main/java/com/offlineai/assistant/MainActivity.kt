@@ -4,7 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +44,20 @@ class MainActivity : FragmentActivity() {
     val app = application as OfflineAiApp
     readSelectedText(intent)
     setContent {
-      OfflineAiTheme {
+      val themeMode by app.theme.mode.collectAsStateWithLifecycle()
+      val dark =
+        when (themeMode) {
+          ThemeMode.LIGHT -> false
+          ThemeMode.DARK -> true
+          ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        }
+      // Keep the status and navigation bar icons readable in the chosen theme.
+      DisposableEffect(dark) {
+        val bar = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+        onDispose {}
+      }
+      OfflineAiTheme(themeMode) {
         val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
         var showModelScreen by rememberSaveable { mutableStateOf(false) }
         var showProfileScreen by rememberSaveable { mutableStateOf(false) }
