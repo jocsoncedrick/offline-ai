@@ -56,3 +56,12 @@ class ProfileLanguageTest {
     assertEquals("", p.systemAddition())
   }
 }
+
+class RewriteActionTest {
+  @Test fun rewritePromptKeepsTheText() {
+    val prompt = Prompts.build(QuickAction.REWRITE, "  me go store yesterday ")
+    assertTrue(prompt.contains("me go store yesterday"))
+    assertTrue(prompt.contains("Rewrite the text below"))
+    assertEquals(QuickAction.REWRITE, QuickAction.byId("rewrite"))
+  }
+}

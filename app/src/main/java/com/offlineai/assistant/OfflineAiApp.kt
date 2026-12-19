@@ -36,6 +36,9 @@ class OfflineAiApp : Application() {
   lateinit var profileStore: ProfileStore
     private set
 
+  /** Text another app sent through the text-selection menu, waiting to be rewritten. */
+  val incomingText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
   lateinit var lock: AppLock
     private set
 

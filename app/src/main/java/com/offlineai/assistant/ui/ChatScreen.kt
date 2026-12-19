@@ -119,8 +119,21 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   var confirmDeleteAll by remember { mutableStateOf(false) }
   var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
   var showTemplates by remember { mutableStateOf(false) }
+  var sheetInitialText by remember { mutableStateOf("") }
+  val incoming by app.incomingText.collectAsStateWithLifecycle()
 
   val answering = streaming != null
+
+  // Text sent from the text-selection menu of another app opens the Rewrite sheet.
+  LaunchedEffect(incoming) {
+    val text = incoming
+    if (text != null) {
+      sheetEditing = null
+      sheetInitialText = text
+      sheetAction = QuickAction.REWRITE
+      app.incomingText.value = null
+    }
+  }
   val ready = engineState is LlmEngine.State.Ready
 
   LaunchedEffect(notice) {
@@ -368,14 +381,17 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       action = openSheet,
       editing = sheetEditing,
       defaultTone = app.profileStore.profile.value.tone,
+      initialText = sheetInitialText,
       onDismiss = {
         sheetAction = null
         sheetEditing = null
+        sheetInitialText = ""
       },
       onSubmit = { text, options, extra ->
         if (vm.send(text, openSheet, options, extra, replaceFromId = sheetEditing?.id)) {
           sheetAction = null
           sheetEditing = null
+          sheetInitialText = ""
         }
       },
     )

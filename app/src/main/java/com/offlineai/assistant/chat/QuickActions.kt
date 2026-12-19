@@ -24,6 +24,7 @@ enum class QuickAction(
   GRAMMAR("grammar", "Fix grammar", "Paste or type the text to correct"),
   SUMMARISE("summarise", "Summarise", "Paste the text to summarise"),
   TRANSLATE("translate", "Translate", "Paste or type the text to translate"),
+  REWRITE("rewrite", "Rewrite", "Paste or type the text to rewrite"),
   MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
 
   companion object {
@@ -159,6 +160,16 @@ object Prompts {
           body,
         )
       }
+      QuickAction.REWRITE ->
+        wrap(
+          listOf(
+            "Rewrite the text below so it is clearer, smoother and easier to read.",
+            "Keep the meaning, the language and roughly the same length. Do not add new facts.",
+            "Give only the rewritten text, with no explanation and no quotation marks around it.",
+          ),
+          "Text:",
+          body,
+        )
       QuickAction.MATH ->
         wrap(
           listOf(

@@ -1,5 +1,6 @@
 package com.offlineai.assistant
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -20,10 +21,24 @@ import com.offlineai.assistant.ui.SetupScreen
 
 /** The app's single window. It shows first-run setup until a model is on the phone. */
 class MainActivity : FragmentActivity() {
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    readSelectedText(intent)
+  }
+
+  /** Picks up text sent from the "Rewrite with Offline AI" item in other apps' text menus. */
+  private fun readSelectedText(intent: Intent?) {
+    if (intent?.action != Intent.ACTION_PROCESS_TEXT) return
+    val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim().orEmpty()
+    if (text.isNotEmpty()) (application as OfflineAiApp).incomingText.value = text.take(8000)
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     val app = application as OfflineAiApp
+    readSelectedText(intent)
     setContent {
       OfflineAiTheme {
         val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
