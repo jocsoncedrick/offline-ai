@@ -13,6 +13,7 @@ litertlm = "0.18.1"
 kotlinReflect = "2.4.0"
 biometric = "1.1.0"
 fragment = "1.8.5"
+pdfbox = "2.0.27.0"
 junit = "4.13.2"
 
 [libraries]
@@ -32,6 +33,7 @@ androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", ve
 litertlm = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlinReflect" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 

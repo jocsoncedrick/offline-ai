@@ -472,7 +472,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 },
               )
               androidx.compose.material3.DropdownMenuItem(
-                text = { Text("Attach a text file") },
+                text = { Text("Attach a file (text or PDF)") },
                 leadingIcon = {
                   Icon(Icons.Outlined.Description, null)
                 },

@@ -79,10 +79,11 @@ class AttachmentStore(private val context: Context) {
     withContext(Dispatchers.IO) {
       val name = displayName(uri)
       val lower = name.lowercase()
+      if (lower.endsWith(".pdf")) return@withContext addPdf(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
-          "$name can't be read yet. Text files (such as .txt, .md, .csv or .json) work. " +
-            "For a PDF or Word file, copy the text and paste it into the message."
+          "$name can't be read yet. Text files and PDFs work. " +
+            "For a Word file, copy the text and paste it into the message."
         )
       }
       try {
@@ -103,6 +104,31 @@ class AttachmentStore(private val context: Context) {
         AttachResult.Problem("That file could not be opened.")
       }
     }
+
+  private fun addPdf(uri: Uri, name: String): AttachResult {
+    return try {
+      com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { input ->
+          com.tom_roush.pdfbox.pdmodel.PDDocument.load(input).use { doc ->
+            val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
+            stripper.endPage = MAX_PDF_PAGES
+            stripper.getText(doc)
+          }
+        } ?: return AttachResult.Problem("That file could not be opened.")
+      val clean = text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
+      if (clean.isEmpty()) {
+        return AttachResult.Problem(
+          "$name has no text the AI can read (it may be a scan). Take a photo of the page instead."
+        )
+      }
+      val att = Attachment(UUID.randomUUID().toString(), name, false)
+      fileFor(att).writeText(clean.take(MAX_TEXT_CHARS))
+      AttachResult.Added(att)
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+    }
+  }
 
   fun imageBytes(a: Attachment): ByteArray? =
     runCatching { fileFor(a).readBytes() }.getOrNull()
@@ -129,8 +155,9 @@ class AttachmentStore(private val context: Context) {
     const val MAX_IMAGE_SIDE = 1024
     const val MAX_FILE_BYTES = 200_000
     const val MAX_TEXT_CHARS = 12_000
+    const val MAX_PDF_PAGES = 30
     private val UNSUPPORTED =
-      listOf(".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".apk")
+      listOf(".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".apk")
 
     /** Gives a message's text plus the text of any attached files, ready for the model. */
     fun withFiles(prompt: String, files: List<Pair<String, String>>): String {
