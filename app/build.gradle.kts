@@ -90,6 +90,8 @@ dependencies {
   // biometric pulls in an old fragment that rejects the permission request codes
   // used by activity-compose, which crashed the Download button.
   implementation(libs.androidx.fragment)
+  // Reads the text of PDF files on the phone (no network).
+  implementation(libs.pdfbox.android)
   implementation(libs.litertlm)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)
