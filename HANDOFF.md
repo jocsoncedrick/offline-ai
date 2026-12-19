@@ -66,8 +66,12 @@ Not done:
   text already lays out correctly (`supportsRtl` is on). Needs string resources and
   reviewed translations.
 
+## Milestone 3 status (PR #10, CI green, never run on a phone)
+Voice input uses only Android's on-device recognizer (hidden if the phone has none;
+no online fallback), tap to start/stop, 30 s cap. Read-aloud uses the phone's
+text-to-speech voice. Offline speech packs must be installed on the phone.
+
 ## Milestones not built yet (from Richard's brief)
-- **3:** push-to-talk voice input (30 s max) and read-aloud replies, both offline.
 - **4:** weekly check for new models and prompt templates.
 
 Standing rules for every milestone: the app updates only through Google Play and
