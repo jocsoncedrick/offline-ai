@@ -19,6 +19,8 @@ data class ChatMessage(
   val calculations: List<String> = emptyList(),
   val stopped: Boolean = false,
   val isError: Boolean = false,
+  /** The person's rating of an answer: 1 for thumbs up, -1 for thumbs down, 0 for none. */
+  val rating: Int = 0,
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -32,6 +34,7 @@ data class ChatMessage(
       if (calculations.isNotEmpty()) put("calculations", JSONArray(calculations))
       if (stopped) put("stopped", true)
       if (isError) put("isError", true)
+      if (rating != 0) put("rating", rating)
     }
 
   companion object {
@@ -55,6 +58,7 @@ data class ChatMessage(
         calculations = calculations,
         stopped = o.optBoolean("stopped", false),
         isError = o.optBoolean("isError", false),
+        rating = o.optInt("rating", 0).coerceIn(-1, 1),
       )
     }
   }
