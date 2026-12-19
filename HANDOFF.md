@@ -7,9 +7,8 @@ Richard is not a developer. Explain everything in plain English and give exact
 steps. Phone: Samsung S24 Ultra (Android 12+, 8 GB+ RAM). Time zone: Asia/Dubai.
 
 ## The rule for working
-Build one milestone at a time, then stop so Richard can test. Only
-**Milestone 1 is built**. Milestones 2 to 4 are described in the GitHub
-milestones and below, and have not been started.
+Build one milestone at a time, then stop so Richard can test. Milestone 1 and most of
+Milestone 2 are built. See below for what remains.
 
 ## Where things stand
 - Milestone 1 builds green on GitHub and the APK is on the Releases page
@@ -55,12 +54,19 @@ Google Play release needs its own private key.
   Wi-Fi only by default, and the app asks before each mobile-data download.
 - Quick-action prompts (`chat/QuickActions.kt`) are untested on the real model.
 
+## Milestone 2 status (built in PRs #4 to #8, CI green, never run on a phone)
+Done: profile screen (name, job, usual tone, signature, answer language), thumbs
+up/down on answers, "Save as template" plus a Templates list, optional app lock
+(fingerprint/face/screen lock via `androidx.biometric`, blocks screenshots while on),
+a Rewrite quick action and "Rewrite with Offline AI" in other apps' selection menu.
+Not done:
+- **"Think harder"**: needs LiteRT-LM's thinking output, which could not be checked
+  without a device. `LlmEngine` currently sends `enable_thinking = false`.
+- **Translated app interface**: all ~150 labels are hard-coded English. Right-to-left
+  text already lays out correctly (`supportsRtl` is on). Needs string resources and
+  reviewed translations.
+
 ## Milestones not built yet (from Richard's brief)
-- **2:** user profile (name, job, tone, email signature) in prompts; thumbs
-  up/down and "Save as template"; "Think harder" toggle if LiteRT-LM supports the
-  model's reasoning mode (`ThinkingConfig` exists in 0.18.1); "Rewrite with
-  Offline AI" in the text-selection menu; fingerprint lock; language setting with
-  right-to-left layout.
 - **3:** push-to-talk voice input (30 s max) and read-aloud replies, both offline.
 - **4:** weekly check for new models and prompt templates.
 
