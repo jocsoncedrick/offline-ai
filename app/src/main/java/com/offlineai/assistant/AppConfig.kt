@@ -16,7 +16,8 @@ object AppConfig {
       "You have no internet access, so you cannot look things up or know recent news. " +
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
-      "Reply in the same language the user writes in."
+      "Reply in the same language the user writes in. " +
+      "Write plain text only: never use LaTeX or dollar signs for maths, write 3 x 4 or 3 * 4 instead."
 
   /** Added to the instructions when the calculator is available. */
   const val CALCULATOR_PROMPT =
