@@ -14,6 +14,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +42,8 @@ import com.offlineai.assistant.chat.QuickOptions
 @Composable
 fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   BackHandler(onBack = onBack)
+  val context = LocalContext.current
+  val lockOn by app.lock.enabled.collectAsStateWithLifecycle()
   val saved = app.profileStore.profile.value
   var name by remember { mutableStateOf(saved.name) }
   var job by remember { mutableStateOf(saved.job) }
@@ -101,6 +107,38 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
       )
+      Text("Privacy", style = MaterialTheme.typography.titleSmall)
+      Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+          Text("Lock the app")
+          Text(
+            if (canUseLock(context))
+              "Ask for your fingerprint, face or screen lock each time the app is opened. " +
+                "Screenshots are blocked while this is on."
+            else "Set up a screen lock or fingerprint in your phone's settings to use this.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Switch(
+          checked = lockOn,
+          enabled = lockOn || canUseLock(context),
+          onCheckedChange = { wantOn ->
+            val activity = context as? FragmentActivity
+            if (wantOn && activity != null) {
+              // Prove it is really the owner before turning the lock on.
+              authenticate(
+                activity,
+                "Turn on app lock",
+                onSuccess = { app.lock.setEnabled(true) },
+                onFailure = {},
+              )
+            } else {
+              app.lock.setEnabled(false)
+            }
+          },
+        )
+      }
       Button(
         onClick = {
           app.profileStore.save(Profile(name, job, tone, signature))

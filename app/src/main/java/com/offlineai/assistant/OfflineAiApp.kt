@@ -36,6 +36,9 @@ class OfflineAiApp : Application() {
   lateinit var profileStore: ProfileStore
     private set
 
+  lateinit var lock: AppLock
+    private set
+
   lateinit var templates: TemplateStore
     private set
 
@@ -50,6 +53,7 @@ class OfflineAiApp : Application() {
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
+    lock = AppLock(this)
     DownloadWorker.createNotificationChannel(this)
 
     ProcessLifecycleOwner.get()
@@ -64,6 +68,7 @@ class OfflineAiApp : Application() {
 
           override fun onStop(owner: LifecycleOwner) {
             inForeground = false
+            lock.lockIfEnabled()
             unloadJob?.cancel()
             unloadJob =
               appScope.launch {

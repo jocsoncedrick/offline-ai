@@ -86,6 +86,7 @@ dependencies {
   implementation(libs.androidx.material3)
   implementation(libs.material.icon.extended)
   implementation(libs.androidx.work.runtime)
+  implementation(libs.androidx.biometric)
   implementation(libs.litertlm)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)
