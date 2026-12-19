@@ -23,6 +23,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val app = application as OfflineAiApp
   private val engine: LlmEngine = app.engine
   private val repository: ChatRepository = app.chats
+  private val profileStore: ProfileStore = app.profileStore
 
   val engineState: StateFlow<LlmEngine.State> = engine.state
   val summaries: StateFlow<List<ChatSummary>> = repository.summaries
@@ -156,7 +157,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       return false
     }
 
-    val prompt = Prompts.build(action, body, options, extra)
+    val prompt = Prompts.build(action, body, options, extra, profileStore.profile.value)
     val limit = maxPromptTokens()
     val size = Prompts.estimateTokens(prompt)
     if (size > limit) {
@@ -197,7 +198,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val earlier = list.subList(0, lastUserIndex)
     _messages.value = earlier + userMessage
     val action = QuickAction.byId(userMessage.action)
-    val prompt = Prompts.build(action, userMessage.text, userMessage.options, userMessage.extra)
+    val prompt = Prompts.build(
+        action,
+        userMessage.text,
+        userMessage.options,
+        userMessage.extra,
+        profileStore.profile.value,
+      )
     answer(earlier, prompt, usesCalculator = action == null || action.usesCalculator)
   }
 
@@ -231,9 +238,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
               emptyList()
             }
-          val system =
-            if (usesCalculator) AppConfig.SYSTEM_PROMPT + AppConfig.CALCULATOR_PROMPT
-            else AppConfig.SYSTEM_PROMPT
+          val base = AppConfig.SYSTEM_PROMPT + profileStore.profile.value.systemAddition()
+          val system = if (usesCalculator) base + AppConfig.CALCULATOR_PROMPT else base
           engine.generate(system, history, prompt, tools) { piece ->
             val soFar = synchronized(written) { written.append(piece).toString() }
             if (mine == generation) _streaming.value = soFar
@@ -302,6 +308,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               question.text,
               question.options,
               question.extra,
+              profileStore.profile.value,
             )
           pairs.add(Turn(true, asked) to Turn(false, reply.text))
         }

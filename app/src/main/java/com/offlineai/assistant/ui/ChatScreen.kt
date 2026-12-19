@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -86,7 +87,7 @@ import kotlinx.coroutines.launch
 
 /** The main screen: the conversation, quick actions, the message box and the history drawer. */
 @Composable
-fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit) {
+fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> Unit) {
   val vm: ChatViewModel = viewModel()
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
@@ -150,6 +151,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit) {
         onOpenModel = {
           scope.launch { drawerState.close() }
           onOpenModel()
+        },
+        onOpenProfile = {
+          scope.launch { drawerState.close() }
+          onOpenProfile()
         },
       )
     },
@@ -343,6 +348,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit) {
     QuickActionSheet(
       action = openSheet,
       editing = sheetEditing,
+      defaultTone = app.profileStore.profile.value.tone,
       onDismiss = {
         sheetAction = null
         sheetEditing = null
@@ -623,6 +629,7 @@ private fun HistoryDrawer(
   onDelete: (ChatSummary) -> Unit,
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
+  onOpenProfile: () -> Unit,
 ) {
   ModalDrawerSheet {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
@@ -663,6 +670,12 @@ private fun HistoryDrawer(
       }
 
       HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+      NavigationDrawerItem(
+        label = { Text("My profile") },
+        icon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+        selected = false,
+        onClick = onOpenProfile,
+      )
       NavigationDrawerItem(
         label = { Text("AI model") },
         icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },

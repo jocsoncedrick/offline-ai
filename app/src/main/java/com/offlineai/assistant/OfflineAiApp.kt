@@ -5,6 +5,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.offlineai.assistant.chat.ChatRepository
+import com.offlineai.assistant.chat.ProfileStore
 import com.offlineai.assistant.download.DownloadWorker
 import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.model.ModelStore
@@ -31,6 +32,9 @@ class OfflineAiApp : Application() {
   lateinit var chats: ChatRepository
     private set
 
+  lateinit var profileStore: ProfileStore
+    private set
+
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
   private var inForeground = false
@@ -40,6 +44,7 @@ class OfflineAiApp : Application() {
     modelStore = ModelStore(this)
     engine = LlmEngine(this)
     chats = ChatRepository(this)
+    profileStore = ProfileStore(this)
     DownloadWorker.createNotificationChannel(this)
 
     ProcessLifecycleOwner.get()

@@ -37,6 +37,7 @@ import com.offlineai.assistant.chat.QuickOptions
 fun QuickActionSheet(
   action: QuickAction,
   editing: ChatMessage?,
+  defaultTone: String = QuickOptions.TONE_FORMAL,
   onDismiss: () -> Unit,
   onSubmit: (text: String, options: Map<String, String>, extra: String?) -> Unit,
 ) {
@@ -45,7 +46,7 @@ fun QuickActionSheet(
   var text by remember { mutableStateOf(editing?.text.orEmpty()) }
   var extra by remember { mutableStateOf(editing?.extra.orEmpty()) }
   var tone by remember {
-    mutableStateOf(editing?.options?.get(QuickOptions.TONE) ?: QuickOptions.TONE_FORMAL)
+    mutableStateOf(editing?.options?.get(QuickOptions.TONE) ?: defaultTone)
   }
   var length by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.LENGTH) ?: QuickOptions.LENGTH_SHORT)
