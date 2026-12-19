@@ -44,6 +44,9 @@ class OfflineAiApp : Application() {
     com.offlineai.assistant.voice.Speaker(this)
   }
 
+  lateinit var attachments: com.offlineai.assistant.chat.AttachmentStore
+    private set
+
   lateinit var theme: ThemeStore
     private set
 
@@ -64,6 +67,7 @@ class OfflineAiApp : Application() {
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
+    attachments = com.offlineai.assistant.chat.AttachmentStore(this)
     theme = ThemeStore(this)
     lock = AppLock(this)
     DownloadWorker.createNotificationChannel(this)

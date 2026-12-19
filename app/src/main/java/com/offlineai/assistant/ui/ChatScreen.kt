@@ -84,7 +84,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
 import androidx.core.content.ContextCompat
+import com.offlineai.assistant.chat.Attachment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.offlineai.assistant.voice.SpeechText
@@ -152,6 +155,46 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       else scope.launch { snackbar.showSnackbar("Voice input needs the microphone permission.") }
     }
   val incoming by app.incomingText.collectAsStateWithLifecycle()
+  val pending by vm.pending.collectAsStateWithLifecycle()
+  var attachMenu by remember { mutableStateOf(false) }
+  var cameraFile by remember { mutableStateOf<java.io.File?>(null) }
+  val pickPhoto =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri != null) vm.addPhoto(uri)
+    }
+  val pickFile =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) vm.addFile(uri)
+    }
+  val takePicture =
+    rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+      val file = cameraFile
+      if (ok && file != null) {
+        val uri =
+          androidx.core.content.FileProvider.getUriForFile(
+            context,
+            context.packageName + ".fileprovider",
+            file,
+          )
+        vm.addPhoto(uri) { file.delete() }
+      } else {
+        file?.delete()
+      }
+      cameraFile = null
+    }
+  val launchCamera = {
+    val dir = java.io.File(context.cacheDir, "camera").apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() }
+    val file = java.io.File(dir, "photo.jpg")
+    cameraFile = file
+    val uri =
+      androidx.core.content.FileProvider.getUriForFile(
+        context,
+        context.packageName + ".fileprovider",
+        file,
+      )
+    takePicture.launch(uri)
+  }
 
   val answering = streaming != null
 
@@ -372,10 +415,69 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             color = MaterialTheme.colorScheme.error,
           )
         }
+        if (pending.isNotEmpty()) {
+          LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            items(pending.size) { i ->
+              val att = pending[i]
+              PendingChip(att, app) { vm.removePending(att) }
+            }
+          }
+        }
         Row(
-          modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 4.dp),
+          modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp),
           verticalAlignment = Alignment.Bottom,
         ) {
+          Box {
+            IconButton(
+              onClick = { attachMenu = true },
+              enabled = !answering,
+              modifier = Modifier.size(52.dp),
+            ) {
+              Icon(
+                androidx.compose.material.icons.Icons.Outlined.AttachFile,
+                contentDescription = "Attach a photo or file",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            androidx.compose.material3.DropdownMenu(
+              expanded = attachMenu,
+              onDismissRequest = { attachMenu = false },
+            ) {
+              androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Take a photo") },
+                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.CameraAlt, null) },
+                onClick = {
+                  attachMenu = false
+                  launchCamera()
+                },
+              )
+              androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Choose a photo") },
+                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Image, null) },
+                onClick = {
+                  attachMenu = false
+                  pickPhoto.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                      ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                  )
+                },
+              )
+              androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Attach a text file") },
+                leadingIcon = {
+                  Icon(androidx.compose.material.icons.Icons.Outlined.Description, null)
+                },
+                onClick = {
+                  attachMenu = false
+                  pickFile.launch(arrayOf("*/*"))
+                },
+              )
+            }
+          }
           OutlinedTextField(
             value = input,
             onValueChange = { input = it },
@@ -420,7 +522,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   editingId = null
                 }
               },
-              enabled = ready && input.isNotBlank(),
+              enabled = ready && (input.isNotBlank() || pending.isNotEmpty()),
               modifier = Modifier.size(52.dp),
             ) {
               Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
@@ -652,6 +754,7 @@ private fun UserBubble(
     ) {
       SelectionContainer {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+          AttachmentsInBubble(message.attachments)
           Text(message.text)
           if (!message.extra.isNullOrBlank()) {
             Text(
@@ -856,6 +959,68 @@ private fun HistoryDrawer(
         TextButton(onClick = onDeleteAll, modifier = Modifier.padding(bottom = 8.dp)) {
           Text("Delete all chats")
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PendingChip(att: Attachment, app: OfflineAiApp, onRemove: () -> Unit) {
+  val thumb = remember(att.id) { if (att.isImage) app.attachments.thumbnail(att) else null }
+  androidx.compose.material3.InputChip(
+    selected = false,
+    onClick = onRemove,
+    label = { Text(att.name, maxLines = 1) },
+    leadingIcon = {
+      if (thumb != null) {
+        androidx.compose.foundation.Image(
+          bitmap = thumb.asImageBitmap(),
+          contentDescription = null,
+          modifier = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)),
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+      } else {
+        Icon(androidx.compose.material.icons.Icons.Outlined.Description, null)
+      }
+    },
+    trailingIcon = {
+      Icon(
+        androidx.compose.material.icons.Icons.Filled.Close,
+        contentDescription = "Remove ${att.name}",
+        modifier = Modifier.size(18.dp),
+      )
+    },
+  )
+}
+
+@Composable
+private fun AttachmentsInBubble(list: List<Attachment>) {
+  if (list.isEmpty()) return
+  val app = LocalContext.current.applicationContext as OfflineAiApp
+  for (att in list) {
+    if (att.isImage) {
+      val thumb = remember(att.id) { app.attachments.thumbnail(att) }
+      if (thumb != null) {
+        androidx.compose.foundation.Image(
+          bitmap = thumb.asImageBitmap(),
+          contentDescription = "Attached photo",
+          modifier =
+            Modifier.padding(bottom = 8.dp).size(180.dp).clip(RoundedCornerShape(12.dp)),
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+      }
+    } else {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(bottom = 6.dp),
+      ) {
+        Icon(
+          androidx.compose.material.icons.Icons.Outlined.Description,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(att.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
       }
     }
   }

@@ -1,0 +1,146 @@
+package com.offlineai.assistant.chat
+
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
+import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/** A photo or text file attached to a message. The data stays in the app's private storage. */
+data class Attachment(val id: String, val name: String, val isImage: Boolean) {
+  fun toJson(): JSONObject =
+    JSONObject().put("id", id).put("name", name).put("image", isImage)
+
+  companion object {
+    fun fromJson(o: JSONObject) =
+      Attachment(o.getString("id"), o.optString("name", "file"), o.optBoolean("image", false))
+  }
+}
+
+/** The result of trying to attach something. */
+sealed interface AttachResult {
+  data class Added(val attachment: Attachment) : AttachResult
+
+  data class Problem(val message: String) : AttachResult
+}
+
+/**
+ * Keeps attached photos and files on the phone. Photos are made smaller and saved as
+ * JPEG so the model can read them without using too much memory. Text files are read
+ * as plain text. Nothing is ever sent anywhere.
+ */
+class AttachmentStore(private val context: Context) {
+  private val dir = File(context.filesDir, "attachments").apply { mkdirs() }
+
+  private fun fileFor(a: Attachment) = File(dir, a.id + if (a.isImage) ".jpg" else ".txt")
+
+  private fun displayName(uri: Uri): String =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+          ?.use { if (it.moveToFirst()) it.getString(0) else null }
+      }
+      .getOrNull()
+      ?.takeIf { it.isNotBlank() } ?: "file"
+
+  suspend fun addImage(uri: Uri, name: String? = null): AttachResult =
+    withContext(Dispatchers.IO) {
+      try {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        val bitmap =
+          ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = max(info.size.width, info.size.height)
+            if (longest > MAX_IMAGE_SIDE) {
+              val scale = MAX_IMAGE_SIDE.toFloat() / longest
+              decoder.setTargetSize(
+                (info.size.width * scale).toInt().coerceAtLeast(1),
+                (info.size.height * scale).toInt().coerceAtLeast(1),
+              )
+            }
+          }
+        val att = Attachment(UUID.randomUUID().toString(), name ?: "Photo", true)
+        fileFor(att).outputStream().use {
+          bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it)
+        }
+        bitmap.recycle()
+        AttachResult.Added(att)
+      } catch (e: Exception) {
+        AttachResult.Problem("That photo could not be opened.")
+      }
+    }
+
+  suspend fun addFile(uri: Uri): AttachResult =
+    withContext(Dispatchers.IO) {
+      val name = displayName(uri)
+      val lower = name.lowercase()
+      if (UNSUPPORTED.any { lower.endsWith(it) }) {
+        return@withContext AttachResult.Problem(
+          "$name can't be read yet. Text files (such as .txt, .md, .csv or .json) work. " +
+            "For a PDF or Word file, copy the text and paste it into the message."
+        )
+      }
+      try {
+        val raw =
+          context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES) }
+            ?: return@withContext AttachResult.Problem("That file could not be opened.")
+        if (raw.take(4096).any { it.toInt() == 0 }) {
+          return@withContext AttachResult.Problem(
+            "$name isn't a text file, so the AI can't read it. Text files work best."
+          )
+        }
+        val text = raw.toString(Charsets.UTF_8).take(MAX_TEXT_CHARS)
+        if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
+        val att = Attachment(UUID.randomUUID().toString(), name, false)
+        fileFor(att).writeText(text)
+        AttachResult.Added(att)
+      } catch (e: Exception) {
+        AttachResult.Problem("That file could not be opened.")
+      }
+    }
+
+  fun imageBytes(a: Attachment): ByteArray? =
+    runCatching { fileFor(a).readBytes() }.getOrNull()
+
+  fun text(a: Attachment): String? = runCatching { fileFor(a).readText() }.getOrNull()
+
+  fun delete(list: List<Attachment>) {
+    list.forEach { runCatching { fileFor(it).delete() } }
+  }
+
+  fun deleteAll() {
+    dir.listFiles()?.forEach { it.delete() }
+  }
+
+  /** A small copy of a photo for showing in the chat. */
+  fun thumbnail(a: Attachment): android.graphics.Bitmap? =
+    runCatching {
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
+        android.graphics.BitmapFactory.decodeFile(fileFor(a).path, opts)
+      }
+      .getOrNull()
+
+  companion object {
+    const val MAX_IMAGE_SIDE = 1024
+    const val MAX_FILE_BYTES = 200_000
+    const val MAX_TEXT_CHARS = 12_000
+    private val UNSUPPORTED =
+      listOf(".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".apk")
+
+    /** Gives a message's text plus the text of any attached files, ready for the model. */
+    fun withFiles(prompt: String, files: List<Pair<String, String>>): String {
+      if (files.isEmpty()) return prompt
+      val sb = StringBuilder()
+      for ((name, text) in files) {
+        sb.append("The person attached a file named \"").append(name).append("\". Its contents:\n")
+        sb.append("---\n").append(text).append("\n---\n\n")
+      }
+      return sb.append(prompt).toString()
+    }
+  }
+}

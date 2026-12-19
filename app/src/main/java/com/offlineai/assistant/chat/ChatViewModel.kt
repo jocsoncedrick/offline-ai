@@ -25,6 +25,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val repository: ChatRepository = app.chats
   private val profileStore: ProfileStore = app.profileStore
 
+  private val store: AttachmentStore = app.attachments
+
+  /** Photos and files chosen for the next message, not sent yet. */
+  private val _pending = MutableStateFlow<List<Attachment>>(emptyList())
+  val pending: StateFlow<List<Attachment>> = _pending
+
   val engineState: StateFlow<LlmEngine.State> = engine.state
   val summaries: StateFlow<List<ChatSummary>> = repository.summaries
 
@@ -67,6 +73,53 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   val isAnswering: Boolean
     get() = _streaming.value != null
+
+  fun addPhoto(uri: android.net.Uri, done: () -> Unit = {}) {
+    if (_pending.value.any { it.isImage }) {
+      _notice.value = "You can attach one photo at a time. Remove the first one to use another."
+      done()
+      return
+    }
+    viewModelScope.launch {
+      when (val r = store.addImage(uri)) {
+        is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+        is AttachResult.Problem -> _notice.value = r.message
+      }
+      done()
+    }
+  }
+
+  fun addFile(uri: android.net.Uri) {
+    if (_pending.value.count { !it.isImage } >= MAX_FILES) {
+      _notice.value = "You can attach up to $MAX_FILES files at a time."
+      return
+    }
+    viewModelScope.launch {
+      when (val r = store.addFile(uri)) {
+        is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+        is AttachResult.Problem -> _notice.value = r.message
+      }
+    }
+  }
+
+  fun removePending(a: Attachment) {
+    _pending.value = _pending.value - a
+    store.delete(listOf(a))
+  }
+
+  /** The message text with the contents of attached text files in front of it. */
+  private fun withFiles(prompt: String, atts: List<Attachment>): String =
+    AttachmentStore.withFiles(
+      prompt,
+      atts.filter { !it.isImage }.mapNotNull { a -> store.text(a)?.let { a.name to it } },
+    )
+
+  private fun imagesOf(atts: List<Attachment>): List<ByteArray> =
+    atts.filter { it.isImage }.mapNotNull { store.imageBytes(it) }
+
+  private fun removeFilesOf(chat: Chat?) {
+    if (chat != null) store.delete(chat.messages.flatMap { it.attachments })
+  }
 
   fun clearNotice() {
     _notice.value = null
@@ -112,10 +165,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       newChat()
       viewModelScope.launch {
         running?.join()
+        removeFilesOf(repository.load(id))
         repository.delete(id)
       }
     } else {
-      viewModelScope.launch { repository.delete(id) }
+      viewModelScope.launch {
+        removeFilesOf(repository.load(id))
+        repository.delete(id)
+      }
     }
   }
 
@@ -125,6 +182,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       running?.join()
       repository.deleteAll()
+      store.deleteAll()
     }
   }
 
@@ -163,16 +221,25 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     extra: String? = null,
     replaceFromId: String? = null,
   ): Boolean {
-    val body = text.trim()
+    val attached = _pending.value
+    val body =
+      text.trim().ifEmpty {
+        when {
+          attached.any { it.isImage } -> "Describe this photo."
+          attached.isNotEmpty() -> "Summarise this file."
+          else -> ""
+        }
+      }
     if (body.isEmpty() || isAnswering) return false
     if (engine.state.value !is LlmEngine.State.Ready) {
       _notice.value = "The AI model is still getting ready. Please try again in a moment."
       return false
     }
 
-    val prompt = Prompts.build(action, body, options, extra, profileStore.profile.value)
+    val prompt =
+      withFiles(Prompts.build(action, body, options, extra, profileStore.profile.value), attached)
     val limit = maxPromptTokens()
-    val size = Prompts.estimateTokens(prompt)
+    val size = Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS
     if (size > limit) {
       val words = (limit * 0.6).toInt() / 50 * 50
       _notice.value =
@@ -191,9 +258,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         action = action?.id,
         options = options,
         extra = extra?.trim()?.takeIf { it.isNotEmpty() },
+        attachments = attached,
       )
     _messages.value = earlier + userMessage
-    answer(earlier, prompt, usesCalculator = action == null || action.usesCalculator)
+    _pending.value = emptyList()
+    answer(
+      earlier,
+      prompt,
+      usesCalculator = action == null || action.usesCalculator,
+      images = imagesOf(attached),
+    )
     return true
   }
 
@@ -211,17 +285,31 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val earlier = list.subList(0, lastUserIndex)
     _messages.value = earlier + userMessage
     val action = QuickAction.byId(userMessage.action)
-    val prompt = Prompts.build(
-        action,
-        userMessage.text,
-        userMessage.options,
-        userMessage.extra,
-        profileStore.profile.value,
+    val prompt =
+      withFiles(
+        Prompts.build(
+          action,
+          userMessage.text,
+          userMessage.options,
+          userMessage.extra,
+          profileStore.profile.value,
+        ),
+        userMessage.attachments,
       )
-    answer(earlier, prompt, usesCalculator = action == null || action.usesCalculator)
+    answer(
+      earlier,
+      prompt,
+      usesCalculator = action == null || action.usesCalculator,
+      images = imagesOf(userMessage.attachments),
+    )
   }
 
-  private fun answer(earlier: List<ChatMessage>, prompt: String, usesCalculator: Boolean) {
+  private fun answer(
+    earlier: List<ChatMessage>,
+    prompt: String,
+    usesCalculator: Boolean,
+    images: List<ByteArray> = emptyList(),
+  ) {
     val mine = ++generation
     val stopped = AtomicBoolean(false)
     stopFlag = stopped
@@ -253,7 +341,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
           val base = AppConfig.SYSTEM_PROMPT + profileStore.profile.value.systemAddition()
           val system = if (usesCalculator) base + AppConfig.CALCULATOR_PROMPT else base
-          engine.generate(system, history, prompt, tools) { piece ->
+          engine.generate(system, history, prompt, tools, images) { piece ->
             val soFar = synchronized(written) { written.append(piece).toString() }
             if (mine == generation) _streaming.value = soFar
           }
@@ -316,12 +404,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       if (question.fromUser && !reply.fromUser) {
         if (!reply.isError && reply.text.isNotBlank()) {
           val asked =
-            Prompts.build(
-              QuickAction.byId(question.action),
-              question.text,
-              question.options,
-              question.extra,
-              profileStore.profile.value,
+            withFiles(
+              Prompts.build(
+                QuickAction.byId(question.action),
+                question.text,
+                question.options,
+                question.extra,
+                profileStore.profile.value,
+              ),
+              question.attachments,
             )
           pairs.add(Turn(true, asked) to Turn(false, reply.text))
         }
@@ -369,4 +460,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun newId(): String = UUID.randomUUID().toString()
+
+  private companion object {
+    const val MAX_FILES = 3
+    /** A rough count of how much of the model's memory one photo uses. */
+    const val IMAGE_TOKENS = 300
+  }
 }
