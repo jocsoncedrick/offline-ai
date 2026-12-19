@@ -149,8 +149,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       }
       Text("Privacy", style = MaterialTheme.typography.titleSmall)
       Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text("Lock the app")
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+          Text("Lock the app", style = MaterialTheme.typography.bodyLarge)
           Text(
             if (canUseLock(context))
               "Ask for your fingerprint, face or screen lock each time the app is opened. " +
