@@ -456,6 +456,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 leadingIcon = { Icon(Icons.Outlined.CameraAlt, null) },
                 onClick = {
                   attachMenu = false
+                  app.holdModel()
                   launchCamera()
                 },
               )
@@ -464,6 +465,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 leadingIcon = { Icon(Icons.Outlined.Image, null) },
                 onClick = {
                   attachMenu = false
+                  app.holdModel()
                   pickPhoto.launch(
                     androidx.activity.result.PickVisualMediaRequest(
                       ActivityResultContracts.PickVisualMedia.ImageOnly
@@ -478,6 +480,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 },
                 onClick = {
                   attachMenu = false
+                  app.holdModel()
                   pickFile.launch(arrayOf("*/*"))
                 },
               )
@@ -687,7 +690,11 @@ private fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
       ) {
         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(12.dp))
-        Text("Getting the AI model ready. This can take up to a minute the first time.")
+        Text(
+          "Getting the AI model ready. This can take up to a minute the first time.",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     is LlmEngine.State.Failed ->
       Card(
