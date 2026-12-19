@@ -1,0 +1,39 @@
+package com.offlineai.assistant.chat
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Keeps the person's [Profile] in the app's private storage on the phone. */
+class ProfileStore(context: Context) {
+  private val prefs = context.getSharedPreferences("profile", Context.MODE_PRIVATE)
+
+  private val _profile = MutableStateFlow(read())
+  val profile: StateFlow<Profile> = _profile
+
+  fun save(profile: Profile) {
+    val p = profile.cleaned()
+    prefs
+      .edit()
+      .putString("name", p.name)
+      .putString("job", p.job)
+      .putString("tone", p.tone)
+      .putString("signature", p.signature)
+      .commit()
+    _profile.value = p
+  }
+
+  fun clear() {
+    prefs.edit().clear().commit()
+    _profile.value = Profile()
+  }
+
+  private fun read(): Profile =
+    Profile(
+        name = prefs.getString("name", "").orEmpty(),
+        job = prefs.getString("job", "").orEmpty(),
+        tone = prefs.getString("tone", QuickOptions.TONE_FORMAL).orEmpty(),
+        signature = prefs.getString("signature", "").orEmpty(),
+      )
+      .cleaned()
+}

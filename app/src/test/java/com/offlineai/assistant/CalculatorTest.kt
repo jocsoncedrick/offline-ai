@@ -91,3 +91,62 @@ class CalculatorTest {
     }
   }
 }
+
+class CalculatorEdgeCaseTest {
+  private fun calc(s: String) = Calculator.evaluate(s)
+
+  @Test fun powerIsRightAssociative() {
+    assertEquals("512", calc("2^3^2"))
+    assertEquals("256", calc("pow(2, 8)"))
+    assertEquals("1.4142135623731", calc("2^0.5"))
+  }
+
+  @Test fun percentVariants() {
+    assertEquals("40", calc("50% of 80"))
+    assertEquals("2", calc("10 % 3 + 1"))
+    assertEquals("99.8", calc("100 - 20%"))
+  }
+
+  @Test fun commasInNumbersAndArguments() {
+    assertEquals("250000", calc("1,000,000 / 4"))
+    assertEquals("250", calc("max(1,250)"))
+  }
+
+  @Test fun rounding() {
+    assertEquals("3", calc("round(2.5)"))
+    assertEquals("1.01", calc("round(1.005, 2)"))
+    assertEquals("-2", calc("floor(-1.5)"))
+    assertEquals("2", calc("ceil(1.2)"))
+    assertEquals("2.5", calc("abs(-2.50)"))
+  }
+
+  @Test fun factorials() {
+    assertEquals("1", calc("0!"))
+    assertEquals("120", calc("5!"))
+  }
+
+  @Test fun implicitMultiplication() {
+    assertEquals("12", calc("(3)(4)"))
+    assertEquals("0.3", calc("0.1*3"))
+  }
+
+  @Test fun otherFunctions() {
+    assertEquals("3", calc("cbrt(27)"))
+    assertEquals("0", calc("sin(0)"))
+    assertEquals("1", calc("cos(0)"))
+    assertEquals("1", calc("ln(e)"))
+  }
+
+  @Test fun moreErrors() {
+    val bad =
+      listOf("171!", "(-1)!", "2.5!", "0^-1", "10 % 0", "2 +* 3", "1 2", "ln(0)", "foo(1)", "x".repeat(501))
+    for (expr in bad) {
+      try {
+        calc(expr)
+        fail("Expected an error for: $expr")
+      } catch (e: Calculator.CalcException) {
+        // expected
+      }
+    }
+  }
+}

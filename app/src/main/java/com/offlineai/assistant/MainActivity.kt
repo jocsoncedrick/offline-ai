@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offlineai.assistant.ui.ChatScreen
 import com.offlineai.assistant.ui.ModelScreen
 import com.offlineai.assistant.ui.OfflineAiTheme
+import com.offlineai.assistant.ui.ProfileScreen
 import com.offlineai.assistant.ui.SetupScreen
 
 /** The app's single window. It shows first-run setup until a model is on the phone. */
@@ -24,10 +25,17 @@ class MainActivity : ComponentActivity() {
       OfflineAiTheme {
         val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
         var showModelScreen by rememberSaveable { mutableStateOf(false) }
+        var showProfileScreen by rememberSaveable { mutableStateOf(false) }
         when {
           activeModel == null -> SetupScreen(app)
           showModelScreen -> ModelScreen(app, onBack = { showModelScreen = false })
-          else -> ChatScreen(app, onOpenModel = { showModelScreen = true })
+          showProfileScreen -> ProfileScreen(app, onBack = { showProfileScreen = false })
+          else ->
+            ChatScreen(
+              app,
+              onOpenModel = { showModelScreen = true },
+              onOpenProfile = { showProfileScreen = true },
+            )
         }
       }
     }

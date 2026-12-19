@@ -82,8 +82,10 @@ object Prompts {
     text: String,
     options: Map<String, String> = emptyMap(),
     extra: String? = null,
+    profile: Profile = Profile(),
   ): String {
     val body = text.trim()
+    val me = profile.cleaned()
     return when (action) {
       null -> body
       QuickAction.EMAIL -> {
@@ -100,6 +102,7 @@ object Prompts {
             "Tone: $tone.",
             "Length: $length.",
             "Start with a line that begins \"Subject:\", then write the email with a greeting and a sign-off.",
+            *signOffInstructions(me),
             "Use only the facts in the notes. Do not invent names, dates, prices or other details. Where something needed is missing, put a placeholder in square brackets such as [Name].",
             "Write the email in the same language as the notes.",
             "Give only the email, with no explanation before or after it.",
@@ -116,6 +119,7 @@ object Prompts {
             if (wish.isEmpty()) "Write a polite, suitable reply."
             else "What I want to say in my reply: $wish",
             "Match the language and the level of formality of the message I received.",
+            *replyNameInstructions(me),
             "Keep it brief and natural. Do not invent facts I did not give you.",
             "Give only the reply text, with no explanation before or after it.",
           ),
@@ -167,6 +171,20 @@ object Prompts {
         )
     }
   }
+
+  private fun signOffInstructions(p: Profile): Array<String> =
+    when {
+      p.signature.isNotEmpty() ->
+        arrayOf(
+          "End the email with exactly this signature, word for word, and nothing after it:\n${p.signature}"
+        )
+      p.name.isNotEmpty() -> arrayOf("Sign off with the name ${p.name}.")
+      else -> emptyArray()
+    }
+
+  private fun replyNameInstructions(p: Profile): Array<String> =
+    if (p.name.isNotEmpty()) arrayOf("My name is ${p.name}; use it only if a sign-off is natural.")
+    else emptyArray()
 
   /** Puts the instructions first, then a heading, then the person's own text. */
   private fun wrap(instructions: List<String>, heading: String, body: String): String =

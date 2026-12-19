@@ -89,4 +89,6 @@ dependencies {
   implementation(libs.litertlm)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)
+  // Android's JSON classes are stubs in local unit tests, so use the real library.
+  testImplementation("org.json:json:20240303")
 }
