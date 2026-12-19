@@ -62,6 +62,15 @@ class OfflineAiApp : Application() {
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
   private var inForeground = false
+  @Volatile private var holdUntil = 0L
+
+  /**
+   * Keeps the model loaded for a while after the app goes to the background. Used when
+   * the app opens the camera or a file picker, so the model is not reloaded on return.
+   */
+  fun holdModel(forMs: Long = 180_000L) {
+    holdUntil = System.currentTimeMillis() + forMs
+  }
 
   override fun onCreate() {
     super.onCreate()
@@ -84,6 +93,7 @@ class OfflineAiApp : Application() {
         object : DefaultLifecycleObserver {
           override fun onStart(owner: LifecycleOwner) {
             inForeground = true
+            holdUntil = 0L
             unloadJob?.cancel()
             loadModel()
           }
@@ -96,6 +106,8 @@ class OfflineAiApp : Application() {
             unloadJob =
               appScope.launch {
                 delay(AppConfig.UNLOAD_DELAY_MS)
+                val extra = holdUntil - System.currentTimeMillis()
+                if (extra > 0) delay(extra)
                 engine.unload()
               }
           }
