@@ -87,6 +87,9 @@ dependencies {
   implementation(libs.material.icon.extended)
   implementation(libs.androidx.work.runtime)
   implementation(libs.androidx.biometric)
+  // biometric pulls in an old fragment that rejects the permission request codes
+  // used by activity-compose, which crashed the Download button.
+  implementation(libs.androidx.fragment)
   implementation(libs.litertlm)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)
