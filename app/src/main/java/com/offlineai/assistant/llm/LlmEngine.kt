@@ -3,6 +3,7 @@ package com.offlineai.assistant.llm
 import android.content.Context
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -95,7 +96,9 @@ class LlmEngine(private val appContext: Context) {
                 EngineConfig(
                   modelPath = file.path,
                   backend = if (useGpu) Backend.GPU() else Backend.CPU(),
+                  visionBackend = if (useGpu) Backend.GPU() else Backend.CPU(),
                   maxNumTokens = contextTokens,
+                  maxNumImages = 1,
                 )
               )
             try {
@@ -185,6 +188,7 @@ class LlmEngine(private val appContext: Context) {
     history: List<Turn>,
     prompt: String,
     tools: List<ToolProvider>,
+    images: List<ByteArray> = emptyList(),
     onText: (String) -> Unit,
   ) {
     lock.withLock {
@@ -231,7 +235,11 @@ class LlmEngine(private val appContext: Context) {
             }
           try {
             active.sendMessageAsync(
-              Message.user(prompt),
+              if (images.isEmpty()) Message.user(prompt)
+              else
+                Message.user(
+                  Contents.of(images.map { Content.ImageBytes(it) } + Content.Text(prompt))
+                ),
               callback,
               extraContext = mapOf("enable_thinking" to false),
             )
