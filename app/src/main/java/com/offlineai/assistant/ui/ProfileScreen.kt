@@ -14,6 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
@@ -49,6 +52,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   var job by remember { mutableStateOf(saved.job) }
   var tone by remember { mutableStateOf(saved.tone) }
   var signature by remember { mutableStateOf(saved.signature) }
+  var replyLanguage by remember { mutableStateOf(saved.replyLanguage) }
+  var languageMenu by remember { mutableStateOf(false) }
 
   Scaffold(
     topBar = {
@@ -107,6 +112,30 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
       )
+      Text("Language of answers", style = MaterialTheme.typography.titleSmall)
+      Box {
+        OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth()) {
+          Text(if (replyLanguage.isEmpty()) "Same as I write in" else replyLanguage)
+        }
+        DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+          DropdownMenuItem(
+            text = { Text("Same as I write in") },
+            onClick = {
+              replyLanguage = ""
+              languageMenu = false
+            },
+          )
+          for (language in QuickOptions.LANGUAGES) {
+            DropdownMenuItem(
+              text = { Text(language) },
+              onClick = {
+                replyLanguage = language
+                languageMenu = false
+              },
+            )
+          }
+        }
+      }
       Text("Privacy", style = MaterialTheme.typography.titleSmall)
       Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -141,7 +170,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       }
       Button(
         onClick = {
-          app.profileStore.save(Profile(name, job, tone, signature))
+          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage))
           onBack()
         },
         modifier = Modifier.fillMaxWidth(),
