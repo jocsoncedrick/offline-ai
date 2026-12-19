@@ -26,7 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -76,6 +79,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.offlineai.assistant.voice.SpeechText
+import com.offlineai.assistant.voice.VoiceInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,6 +133,24 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
   var showTemplates by remember { mutableStateOf(false) }
   var sheetInitialText by remember { mutableStateOf("") }
+
+  val voice = remember { VoiceInput(context) }
+  val listening by voice.listening.collectAsStateWithLifecycle()
+  val speakingId by app.speaker.speakingId.collectAsStateWithLifecycle()
+  val voiceAvailable = remember { voice.isAvailable() }
+  DisposableEffect(Unit) { onDispose { voice.destroy() } }
+  LifecycleEventEffect(Lifecycle.Event.ON_STOP) { voice.stop() }
+  val startDictation = {
+    voice.start(
+      onText = { input = SpeechText.append(input, it) },
+      onProblem = { message -> scope.launch { snackbar.showSnackbar(message) } },
+    )
+  }
+  val micPermission =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      if (granted) startDictation()
+      else scope.launch { snackbar.showSnackbar("Voice input needs the microphone permission.") }
+    }
   val incoming by app.incomingText.collectAsStateWithLifecycle()
 
   val answering = streaming != null
@@ -280,6 +311,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
+                    speaking = speakingId == message.id,
+                    onSpeak = { app.speaker.toggle(message.id, plainAnswer(message.text)) },
                   )
                 }
               }
@@ -331,6 +364,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           }
         }
 
+        if (listening) {
+          Text(
+            "Listening… tap the microphone when you are done (it stops by itself after 30 seconds).",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
         Row(
           modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 4.dp),
           verticalAlignment = Alignment.Bottom,
@@ -343,6 +384,29 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             maxLines = 6,
             shape = RoundedCornerShape(24.dp),
           )
+          if (voiceAvailable && !answering) {
+            IconButton(
+              onClick = {
+                if (listening) {
+                  voice.stop()
+                } else if (
+                  ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                  startDictation()
+                } else {
+                  micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+              },
+              modifier = Modifier.size(52.dp),
+            ) {
+              Icon(
+                if (listening) Icons.Filled.MicOff else Icons.Filled.Mic,
+                contentDescription = if (listening) "Stop listening" else "Speak your message",
+                tint = if (listening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
           Spacer(Modifier.width(8.dp))
           if (answering) {
             FilledIconButton(onClick = { vm.stop() }, modifier = Modifier.size(52.dp)) {
@@ -621,6 +685,8 @@ private fun AssistantBubble(
   onRegenerate: () -> Unit,
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
+  speaking: Boolean,
+  onSpeak: () -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
     Surface(
@@ -665,6 +731,12 @@ private fun AssistantBubble(
         }
         IconButton(onClick = onShare) {
           Icon(Icons.Outlined.Share, contentDescription = "Share answer")
+        }
+        IconButton(onClick = onSpeak) {
+          Icon(
+            if (speaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = if (speaking) "Stop reading aloud" else "Read answer aloud",
+          )
         }
       }
       if (!message.isError) {
