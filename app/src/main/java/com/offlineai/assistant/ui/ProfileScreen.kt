@@ -58,7 +58,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("My profile") },
+        title = { Text("Settings and profile") },
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -134,6 +134,17 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
               },
             )
           }
+        }
+      }
+      Text("Appearance", style = MaterialTheme.typography.titleSmall)
+      val themeMode by app.theme.mode.collectAsStateWithLifecycle()
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (m in com.offlineai.assistant.ThemeMode.entries) {
+          FilterChip(
+            selected = themeMode == m,
+            onClick = { app.theme.set(m) },
+            label = { Text(m.label) },
+          )
         }
       }
       Text("Privacy", style = MaterialTheme.typography.titleSmall)

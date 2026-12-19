@@ -44,6 +44,9 @@ class OfflineAiApp : Application() {
     com.offlineai.assistant.voice.Speaker(this)
   }
 
+  lateinit var theme: ThemeStore
+    private set
+
   lateinit var lock: AppLock
     private set
 
@@ -61,6 +64,7 @@ class OfflineAiApp : Application() {
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
+    theme = ThemeStore(this)
     lock = AppLock(this)
     DownloadWorker.createNotificationChannel(this)
 
