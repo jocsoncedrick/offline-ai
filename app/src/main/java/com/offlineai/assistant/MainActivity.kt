@@ -1,22 +1,25 @@
 package com.offlineai.assistant
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offlineai.assistant.ui.ChatScreen
+import com.offlineai.assistant.ui.LockScreen
 import com.offlineai.assistant.ui.ModelScreen
 import com.offlineai.assistant.ui.OfflineAiTheme
 import com.offlineai.assistant.ui.ProfileScreen
 import com.offlineai.assistant.ui.SetupScreen
 
 /** The app's single window. It shows first-run setup until a model is on the phone. */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
@@ -26,7 +29,16 @@ class MainActivity : ComponentActivity() {
         val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
         var showModelScreen by rememberSaveable { mutableStateOf(false) }
         var showProfileScreen by rememberSaveable { mutableStateOf(false) }
+        val lockOn by app.lock.enabled.collectAsStateWithLifecycle()
+        val locked by app.lock.locked.collectAsStateWithLifecycle()
+        // While the lock is on, hide the app's contents from screenshots and the recent-apps list.
+        LaunchedEffect(lockOn) {
+          if (lockOn) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+          else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         when {
+          lockOn && locked ->
+            LockScreen(this@MainActivity, onUnlocked = { app.lock.unlock() })
           activeModel == null -> SetupScreen(app)
           showModelScreen -> ModelScreen(app, onBack = { showModelScreen = false })
           showProfileScreen -> ProfileScreen(app, onBack = { showProfileScreen = false })
