@@ -10,6 +10,10 @@ object AppConfig {
    */
   const val SUPPORT_EMAIL = "support@example.com"
 
+  /** The public update list that the weekly check reads (templates and newer models). */
+  const val UPDATE_URL =
+    "https://raw.githubusercontent.com/jocsoncedrick/offline-ai/main/updates/manifest.json"
+
   /** The fixed instructions the assistant always follows. */
   const val SYSTEM_PROMPT =
     "You are Offline AI, a helpful assistant that runs privately on the user's phone. " +

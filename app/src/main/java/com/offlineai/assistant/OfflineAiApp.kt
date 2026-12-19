@@ -47,6 +47,9 @@ class OfflineAiApp : Application() {
   lateinit var attachments: com.offlineai.assistant.chat.AttachmentStore
     private set
 
+  lateinit var updates: com.offlineai.assistant.update.UpdateStore
+    private set
+
   lateinit var theme: ThemeStore
     private set
 
@@ -62,12 +65,15 @@ class OfflineAiApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    updates = com.offlineai.assistant.update.UpdateStore(this)
+    com.offlineai.assistant.model.Models.setExtra(updates.models.value)
     modelStore = ModelStore(this)
     engine = LlmEngine(this)
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
     attachments = com.offlineai.assistant.chat.AttachmentStore(this)
+    com.offlineai.assistant.update.UpdateWorker.schedule(this, updates.enabled.value)
     theme = ThemeStore(this)
     lock = AppLock(this)
     DownloadWorker.createNotificationChannel(this)

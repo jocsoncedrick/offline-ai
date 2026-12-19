@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "models": [],
+  "templates": [
+    {
+      "title": "Politely say no",
+      "text": "Write a short, polite email declining this request. Keep it kind and professional, and do not give a long excuse.\n\nRequest: "
+    },
+    {
+      "title": "Meeting summary",
+      "text": "Turn these meeting notes into a short summary with three parts: decisions made, action items with owners, and open questions.\n\nNotes: "
+    },
+    {
+      "title": "Follow-up reminder",
+      "text": "Write a friendly follow-up message reminding the person about the email I sent earlier. Keep it to three sentences.\n\nWhat it was about: "
+    },
+    {
+      "title": "Explain simply",
+      "text": "Explain the following in plain, simple words as if to someone new to the topic. Use a short example.\n\nTopic: "
+    }
+  ]
+}

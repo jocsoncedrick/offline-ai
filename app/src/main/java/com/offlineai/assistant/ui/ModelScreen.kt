@@ -142,6 +142,8 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
         }
       }
 
+      UpdatesCard(app)
+
       Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text("About", style = MaterialTheme.typography.titleMedium)
@@ -151,7 +153,8 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
           )
           Text(
             "Your chats are stored only on this phone and are not included in backups. " +
-              "The internet is used only to download the AI model."
+              "The internet is used only to download the AI model and, if you switch it on, " +
+              "to check for updates."
           )
           Text(
             "Version ${BuildConfig.VERSION_NAME}",
