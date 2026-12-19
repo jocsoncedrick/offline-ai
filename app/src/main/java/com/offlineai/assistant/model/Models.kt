@@ -43,7 +43,18 @@ object Models {
       minRamGb = 12,
     )
 
-  val all = listOf(E2B, E4B)
+  /** The models built into the app. */
+  val builtIn = listOf(E2B, E4B)
+
+  /** Newer models the weekly update check has offered. */
+  @Volatile private var extra: List<ModelSpec> = emptyList()
+
+  val all: List<ModelSpec>
+    get() = builtIn + extra
+
+  fun setExtra(list: List<ModelSpec>) {
+    extra = list.filter { e -> builtIn.none { it.id == e.id } }
+  }
 
   fun byId(id: String?): ModelSpec? = all.firstOrNull { it.id == id }
 }
