@@ -33,7 +33,12 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
+import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -100,6 +105,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
   val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
+  val templates by app.templates.templates.collectAsStateWithLifecycle()
 
   val drawerState = rememberDrawerState(DrawerValue.Closed)
   val snackbar = remember { SnackbarHostState() }
@@ -112,6 +118,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   var chatToDelete by remember { mutableStateOf<ChatSummary?>(null) }
   var confirmDeleteAll by remember { mutableStateOf(false) }
   var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
+  var showTemplates by remember { mutableStateOf(false) }
 
   val answering = streaming != null
   val ready = engineState is LlmEngine.State.Ready
@@ -232,6 +239,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   UserBubble(
                     message = message,
                     canEdit = !answering,
+                    onSaveTemplate = {
+                      app.templates.add(message.text)
+                      scope.launch { snackbar.showSnackbar("Saved as a template") }
+                    },
                     onEdit = {
                       val action = QuickAction.byId(message.action)
                       if (action != null) {
@@ -255,6 +266,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onShare = { shareText(context, plainAnswer(message.text)) },
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
+                    onRate = { vm.rate(message.id, it) },
                   )
                 }
               }
@@ -266,6 +278,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           contentPadding = PaddingValues(horizontal = 12.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+          item(key = "templates") {
+            AssistChip(
+              onClick = { showTemplates = true },
+              label = { Text("Templates") },
+              enabled = !answering,
+            )
+          }
           items(QuickAction.entries.toList(), key = { it.id }) { action ->
             AssistChip(
               onClick = {
@@ -359,6 +378,44 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           sheetEditing = null
         }
       },
+    )
+  }
+
+  if (showTemplates) {
+    AlertDialog(
+      onDismissRequest = { showTemplates = false },
+      title = { Text("Templates") },
+      text = {
+        if (templates.isEmpty()) {
+          Text("Nothing saved yet. Tap the bookmark under one of your messages to save it here.")
+        } else {
+          LazyColumn {
+            items(templates, key = { it.id }) { template ->
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                  onClick = {
+                    input = template.text
+                    editingId = null
+                    showTemplates = false
+                  },
+                  modifier = Modifier.weight(1f),
+                ) {
+                  Text(
+                    template.title,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                  )
+                }
+                IconButton(onClick = { app.templates.remove(template.id) }) {
+                  Icon(Icons.Outlined.Delete, contentDescription = "Delete this template")
+                }
+              }
+            }
+          }
+        }
+      },
+      confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Close") } },
     )
   }
 
@@ -489,7 +546,12 @@ private fun EmptyChat() {
 }
 
 @Composable
-private fun UserBubble(message: ChatMessage, canEdit: Boolean, onEdit: () -> Unit) {
+private fun UserBubble(
+  message: ChatMessage,
+  canEdit: Boolean,
+  onEdit: () -> Unit,
+  onSaveTemplate: () -> Unit,
+) {
   Column(
     modifier = Modifier.fillMaxWidth().padding(start = 40.dp),
     horizontalAlignment = Alignment.End,
@@ -521,9 +583,14 @@ private fun UserBubble(message: ChatMessage, canEdit: Boolean, onEdit: () -> Uni
         }
       }
     }
-    if (canEdit) {
-      IconButton(onClick = onEdit) {
-        Icon(Icons.Outlined.Edit, contentDescription = "Edit this message and try again")
+    Row {
+      IconButton(onClick = onSaveTemplate) {
+        Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save as template")
+      }
+      if (canEdit) {
+        IconButton(onClick = onEdit) {
+          Icon(Icons.Outlined.Edit, contentDescription = "Edit this message and try again")
+        }
       }
     }
   }
@@ -537,6 +604,7 @@ private fun AssistantBubble(
   onShare: () -> Unit,
   onRegenerate: () -> Unit,
   onReport: () -> Unit,
+  onRate: (Int) -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
     Surface(
@@ -581,6 +649,20 @@ private fun AssistantBubble(
         }
         IconButton(onClick = onShare) {
           Icon(Icons.Outlined.Share, contentDescription = "Share answer")
+        }
+      }
+      if (!message.isError) {
+        IconButton(onClick = { onRate(1) }) {
+          Icon(
+            if (message.rating == 1) Icons.Filled.ThumbUpFilled else Icons.Outlined.ThumbUp,
+            contentDescription = "Good answer",
+          )
+        }
+        IconButton(onClick = { onRate(-1) }) {
+          Icon(
+            if (message.rating == -1) Icons.Filled.ThumbDownFilled else Icons.Outlined.ThumbDown,
+            contentDescription = "Bad answer",
+          )
         }
       }
       if (canRegenerate) {

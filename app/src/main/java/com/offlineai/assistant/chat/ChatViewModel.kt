@@ -128,6 +128,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /** Thumbs up or down on an answer. Pressing the same rating again clears it. */
+  fun rate(messageId: String, rating: Int) {
+    if (isAnswering) return
+    val list = _messages.value
+    val target = list.firstOrNull { it.id == messageId && !it.fromUser } ?: return
+    val newRating = if (target.rating == rating) 0 else rating.coerceIn(-1, 1)
+    val updated = list.map { if (it.id == messageId) it.copy(rating = newRating) else it }
+    _messages.value = updated
+    val id = chatId
+    val created = createdAt
+    viewModelScope.launch { save(id, created, updated) }
+  }
+
   fun stop() {
     if (isAnswering) {
       stopFlag?.set(true)
