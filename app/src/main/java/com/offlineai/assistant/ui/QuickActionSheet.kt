@@ -38,12 +38,13 @@ fun QuickActionSheet(
   action: QuickAction,
   editing: ChatMessage?,
   defaultTone: String = QuickOptions.TONE_FORMAL,
+  initialText: String = "",
   onDismiss: () -> Unit,
   onSubmit: (text: String, options: Map<String, String>, extra: String?) -> Unit,
 ) {
   val context = LocalContext.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var text by remember { mutableStateOf(editing?.text.orEmpty()) }
+  var text by remember { mutableStateOf(editing?.text ?: initialText) }
   var extra by remember { mutableStateOf(editing?.extra.orEmpty()) }
   var tone by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.TONE) ?: defaultTone)
