@@ -31,6 +31,11 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -437,7 +442,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               modifier = Modifier.size(52.dp),
             ) {
               Icon(
-                androidx.compose.material.icons.Icons.Outlined.AttachFile,
+                Icons.Outlined.AttachFile,
                 contentDescription = "Attach a photo or file",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -448,7 +453,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             ) {
               androidx.compose.material3.DropdownMenuItem(
                 text = { Text("Take a photo") },
-                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.CameraAlt, null) },
+                leadingIcon = { Icon(Icons.Outlined.CameraAlt, null) },
                 onClick = {
                   attachMenu = false
                   launchCamera()
@@ -456,7 +461,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               )
               androidx.compose.material3.DropdownMenuItem(
                 text = { Text("Choose a photo") },
-                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Image, null) },
+                leadingIcon = { Icon(Icons.Outlined.Image, null) },
                 onClick = {
                   attachMenu = false
                   pickPhoto.launch(
@@ -469,7 +474,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               androidx.compose.material3.DropdownMenuItem(
                 text = { Text("Attach a text file") },
                 leadingIcon = {
-                  Icon(androidx.compose.material.icons.Icons.Outlined.Description, null)
+                  Icon(Icons.Outlined.Description, null)
                 },
                 onClick = {
                   attachMenu = false
@@ -980,12 +985,12 @@ private fun PendingChip(att: Attachment, app: OfflineAiApp, onRemove: () -> Unit
           contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         )
       } else {
-        Icon(androidx.compose.material.icons.Icons.Outlined.Description, null)
+        Icon(Icons.Outlined.Description, null)
       }
     },
     trailingIcon = {
       Icon(
-        androidx.compose.material.icons.Icons.Filled.Close,
+        Icons.Filled.Close,
         contentDescription = "Remove ${att.name}",
         modifier = Modifier.size(18.dp),
       )
@@ -1015,7 +1020,7 @@ private fun AttachmentsInBubble(list: List<Attachment>) {
         modifier = Modifier.padding(bottom = 6.dp),
       ) {
         Icon(
-          androidx.compose.material.icons.Icons.Outlined.Description,
+          Icons.Outlined.Description,
           contentDescription = null,
           modifier = Modifier.size(18.dp),
         )
