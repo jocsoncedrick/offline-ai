@@ -17,6 +17,8 @@ data class Profile(
   val answerLength: String = "",
   /** Anything else the assistant should always keep in mind, in the person's own words. */
   val notes: String = "",
+  /** How the assistant talks: [TEACHER], [COACH], [EXPERT], or "" for an everyday helper. */
+  val style: String = "",
 ) {
   /** Always safe to store and send to the model: trimmed, single-purpose, and not too long. */
   fun cleaned(): Profile =
@@ -28,6 +30,7 @@ data class Profile(
       replyLanguage = replyLanguage.takeIf { it in QuickOptions.LANGUAGES }.orEmpty(),
       answerLength = answerLength.takeIf { it == SHORT || it == DETAILED }.orEmpty(),
       notes = notes.trim().take(MAX_NOTES),
+      style = style.takeIf { it in STYLES }.orEmpty(),
     )
 
   /** Extra sentence(s) for the model's fixed instructions, or "" when nothing is filled in. */
@@ -49,6 +52,14 @@ data class Profile(
       DETAILED ->
         text += " The user prefers fuller answers: explain more, with steps or examples where they help, instead of keeping answers short."
     }
+    when (p.style) {
+      TEACHER ->
+        text += " Act as a patient teacher: explain step by step in simple words, check understanding with a short question at the end, and give a small example when it helps."
+      COACH ->
+        text += " Act as an encouraging coach: be warm and practical, break goals into small next steps, and end with one clear thing the user can do now."
+      EXPERT ->
+        text += " Act as a precise expert: be direct and exact, use the correct technical terms, and say when something is uncertain."
+    }
     if (p.notes.isNotEmpty()) {
       text += " The user asked you to keep this in mind when it is relevant: \"${oneLine(p.notes)}\""
     }
@@ -63,5 +74,9 @@ data class Profile(
     const val MAX_NOTES = 500
     const val SHORT = "short"
     const val DETAILED = "detailed"
+    const val TEACHER = "teacher"
+    const val COACH = "coach"
+    const val EXPERT = "expert"
+    val STYLES = listOf(TEACHER, COACH, EXPERT)
   }
 }

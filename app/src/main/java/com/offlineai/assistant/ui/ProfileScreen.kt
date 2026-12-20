@@ -57,6 +57,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   var replyLanguage by remember { mutableStateOf(saved.replyLanguage) }
   var answerLength by remember { mutableStateOf(saved.answerLength) }
   var notes by remember { mutableStateOf(saved.notes) }
+  var style by remember { mutableStateOf(saved.style) }
   var languageMenu by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -153,6 +154,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       val textSize by app.theme.textSize.collectAsStateWithLifecycle()
       AnswerAndLookSettings(
         answerLength = answerLength,
+        style = style,
+        onStyle = { style = it },
         themeMode = themeMode,
         textSize = textSize,
         onAnswerLength = { answerLength = it },
@@ -213,7 +216,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       Button(
         onClick = {
-          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes))
+          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes, style))
           onBack()
         },
         modifier = Modifier.fillMaxWidth(),
@@ -242,8 +245,17 @@ fun AnswerAndLookSettings(
   onAnswerLength: (String) -> Unit,
   onThemeMode: (com.offlineai.assistant.ThemeMode) -> Unit,
   onTextSize: (com.offlineai.assistant.TextSize) -> Unit,
+  style: String = "",
+  onStyle: (String) -> Unit = {},
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Text("How the AI talks", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for ((value, label) in
+        listOf("" to "Everyday", Profile.TEACHER to "Teacher", Profile.COACH to "Coach", Profile.EXPERT to "Expert")) {
+        FilterChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(label) })
+      }
+    }
     Text("Length of answers", style = MaterialTheme.typography.titleSmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       for ((value, label) in listOf(Profile.SHORT to "Short", "" to "Normal", Profile.DETAILED to "Detailed")) {
