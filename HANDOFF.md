@@ -144,8 +144,49 @@ CI run; the pictures are printed in the build log between SCREENSHOTS-BEGIN and 
 - **Quick actions:** "Explain simply" (#54).
 - **Sample pictures:** `ScreenshotTest` also draws a chat over two days with a stopped answer (#55).
 
+## Built on 20 Dec 2026, evening (PRs #60 to #104, CI green, not yet run on the phone)
+The sample pictures are now printed in the build log in lines of 60,000 characters (#97): one
+long line got cut by the log. To get them: save the job log
+(`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs > log.txt`), keep the lines
+between the two markers, drop the timestamp at the start of each line, join them, `base64 -d`
+into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` artifact.
+- **Quick actions:** Make a to-do list (#60), Meeting notes (#82). Rewrite has Clearer, Shorter,
+  More formal and Friendlier (#70); Summarise has Key points, Two sentences and Detailed (#71);
+  the last language, summary kind and rewrite style are remembered (`QuickActions`, #73).
+  Fix grammar can list what it changed (#86). One-tap follow-ups under the newest answer:
+  Shorter, Simpler, More detail (`FollowUps`, #85).
+- **Templates and backup:** save the message box as a template (#64); templates go into the
+  chat backup (#61).
+- **Chats:** room used by saved chats shown in settings (`ChatStorage`, #65); automatic titles
+  read better (`ChatTitles`, #72); the last chat is offered on the welcome screen (#69); full
+  dates in shared and PDF chats that run over several days (#68).
+- **Search:** every word in any order (#67), accents and Arabic vowel marks ignored (#75),
+  common Arabic spelling variants and Arabic-Indic digits matched (#80), names of attached
+  files found (#98).
+- **Calculator (`Calculator`, `Units`, `Dates`):** Arabic-Indic and Persian digits (#77), units
+  of length, weight, volume, temperature and speed (`Units`, #81), areas and file sizes (#94), date sums
+  such as "2026-12-20 + 90 days" and days between two dates (#83); the AI's tool description and the hints mention them (#84).
+- **Answers:** code blocks show their language (#76); Excel export keeps "1,200" as a number
+  (#78); Read aloud names code instead of reading it and reads tables row by row
+  (`AnswerFormat.spoken`, #87); saying "stop" or "that's all" ends hands-free (#88).
+- **Download:** rough time left for the model download (`DownloadEta`, #74).
+- **Web answers in Arabic:** weather, news, prices, rates and other lookups asked in Arabic are
+  recognised (`WebIntent`, #91), Arabic place names in `ARABIC_PLACES` are sent in English, and
+  Arabic follow-ups such as "وبكرة؟" carry on from a web answer (#93). Places outside that list
+  depend on the weather service's own name search, which was not checked.
+- **Files:** Excel .xlsx (`ExcelText`, #89), PowerPoint .pptx with speaker notes (`SlidesText`,
+  #90), saved web pages as words (`PageText`, #92), e-books .epub without DRM (`EbookText`, #95),
+  Windows "Unicode" text files (`TextDecoding`, #99), LibreOffice .odt/.ods/.odp (`OdfText`,
+  #100), Rich Text .rtf (`RtfText`, #101), and the text files in a .zip such as a WhatsApp chat
+  export (`ZipText`, #104). Up to three files can be picked at once (`AttachNotice`, #102), and a
+  note says when only the first part of a long file was read (#103). All of these can also be
+  shared to the app (#96 and the PRs above).
+- **Sample pictures:** Keep chats setting (#63), an answer with code (#79), an Excel question
+  with an area sum and an Arabic weather answer in dark mode (#97); dark pictures now draw text
+  in the right colour (#97). Pictures 01 to 17.
+
 ## Not built yet
-- Translated app labels, audio input, old .doc Word files (.docx is read by `WordText`).
+- Translated app labels, audio input, old binary Office files (.doc, .xls, .ppt) and .rar/.7z.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
