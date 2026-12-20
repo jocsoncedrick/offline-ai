@@ -13,16 +13,13 @@ object WhatsNew {
   val ITEMS =
     listOf(
       R.string.new_background,
-      R.string.new_buttons,
       R.string.new_links,
+      R.string.new_buttons,
       R.string.new_look,
       R.string.new_files,
+      R.string.new_picture,
       R.string.new_widget,
       R.string.new_calculator,
-      R.string.new_offline_rates,
-      R.string.new_picture,
-      R.string.new_assistant,
-      R.string.new_links_read,
     )
 
   private const val PREFS = "whats_new"
