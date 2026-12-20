@@ -101,11 +101,29 @@ GPU vs CPU, voice, app lock, and everything below.
   "Show reasoning". It is never sent back to the model as history.
 - The system prompt now ends with today's date and the phone's time (`Prompts.dateLine`).
 
+## Built on 20 Dec 2026 (PRs #21 to #28, CI green, not yet run on the phone)
+- **Engine 0.21.0 (PR #21):** LiteRT-LM upgraded from 0.18.1. The calls the app uses did not
+  change (`sendMessageAsync` still works). Fixes a Stop deadlock and lowers GPU memory use.
+- **Answer rendering and chat search (PR #23, merged through `test-all`):** answers are parsed
+  into blocks by `AnswerFormat.parse` and drawn by `AnswerContent` (headings, code blocks with
+  Copy, tables, italics). Copy, Share and Read aloud use `AnswerFormat.plain`. The history drawer
+  has "Search chats" (`ChatSearch`) and Today / Yesterday / older groups.
+- **Welcome screen and design (PRs #24, #26):** greeting by name, starting pills, model name in
+  the top bar, "sage and stone" colours, answers without bubbles, a + sheet for attachments,
+  Think harder, quick actions and templates. Less-used answer actions live in a ⋯ menu.
+- **Web search (PR #27, `web/`):** searches by itself for questions that go out of date, or for
+  every message when the globe button is on. Sources: Wikipedia, DuckDuckGo instant answers,
+  Open-Meteo (weather), ExchangeRate-API (currencies). Wi-Fi first, mobile data by default with a
+  switch to ask first. Only the search words leave the phone; sources are listed under answers.
+- **Long files and spreadsheets (PR #28):** text files and PDFs up to about 120,000 characters,
+  read in up to 10 parts with notes when they don't fit (`LongText`). Answer tables can be saved
+  as Excel or CSV from the ⋯ menu (`SpreadsheetExport`, formula-like text kept as text).
+
 ## Not built yet
 - Translated app labels, Word reading, audio input.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): hands-free voice chat, assistant
-  personas, chat search, a "hide from screenshots" switch, and Gemma 4's faster MTP model files
-  (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download).
+  personas, and Gemma 4's faster MTP model files (needs LiteRT-LM 0.21's
+  `SpeculativeDecodingConfig` and a new model download).
 
 Standing rules for every milestone: the app updates only through Google Play and
 never downloads executable code; large downloads use WorkManager, Wi-Fi only by
