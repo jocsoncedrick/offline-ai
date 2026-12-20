@@ -304,6 +304,54 @@ class ScreenshotTest {
     save("18-zip-chat-clock-and-hijri")
   }
 
+  @Test fun inviteWithVatAndBillSplit() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "When and where is this dinner? The bill will be about 1,200 AED before VAT, " +
+              "with a 10% tip, split between 4 of us.",
+            now,
+            attachments = listOf(Attachment("x", "Team dinner.ics", false)),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "The dinner is on **Thursday 24 December, 19:30 to 22:00** (Dubai time) at " +
+              "**Pierchic, Al Qasr**, organised by Sara Ali.\n\n" +
+              "- **With VAT:** 1,260 AED\n" +
+              "- **With the 10% tip:** 1,386 AED in all\n" +
+              "- **Each of 4 people:** 346.50 AED",
+            now,
+            calculations =
+              listOf(
+                "1200 AED with VAT = 1260 AED (1200 AED + 5% VAT of 60 AED)",
+                "1260 AED split 4 ways with 10% tip = 346.50 AED each for 4 " +
+                  "(1260 AED + 10% tip of 126 AED = 1386 AED)",
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("19-invite-vat-and-bill-split-dark")
+  }
+
   @Test fun arabicWeatherQuestion() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
