@@ -147,5 +147,6 @@ class AnswerFormatTest {
   @Test fun leavesDatesAndNumbersAlone() {
     assertEquals(emptyList<Pair<String, String>>(), links("On 2026-12-22 it costs 1 200 000 AED, 3 * 4 = 12, at 10:30."))
     assertEquals(emptyList<Pair<String, String>>(), links("Version 1.2.3 and the year 2027"))
+    assertEquals(emptyList<Pair<String, String>>(), links("The villa sold for 6000000 AED and the land for 8000000."))
   }
 }
