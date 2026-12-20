@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -66,6 +67,7 @@ fun HistoryDrawer(
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
   onRename: (ChatSummary) -> Unit,
+  onPin: (ChatSummary, Boolean) -> Unit = { _, _ -> },
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
   onOpenProfile: () -> Unit,
@@ -144,12 +146,13 @@ fun HistoryDrawer(
                 onDelete = onDelete,
                 onShare = onShare,
                 onRename = onRename,
+                onPin = onPin,
               )
             }
           }
         else ->
           LazyColumn(modifier = Modifier.weight(1f)) {
-            groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename)
+            groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename, onPin)
             item(key = "backup") {
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 DrawerLink("Back up chats to a file", onBackup)
@@ -274,9 +277,9 @@ private fun LazyListScope.groupedChats(
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
   onRename: (ChatSummary) -> Unit,
+  onPin: (ChatSummary, Boolean) -> Unit,
 ) {
-  val now = System.currentTimeMillis()
-  summaries.groupBy { ChatSearch.group(it.updatedAt, now) }.forEach { (heading, chats) ->
+  ChatSearch.sections(summaries).forEach { (heading, chats) ->
     item(key = "heading-$heading") {
       Text(
         heading,
@@ -286,13 +289,13 @@ private fun LazyListScope.groupedChats(
       )
     }
     items(chats, key = { it.id }) { summary ->
-      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare, onRename)
+      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare, onRename, onPin)
     }
   }
 }
 
 /**
- * One saved chat. Tap opens it; press and hold offers Rename, Share and Delete. During a search the matching
+ * One saved chat. Tap opens it; press and hold offers Pin, Rename, Share and Delete. During a search the matching
  * words show under the title.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -305,6 +308,7 @@ private fun ChatRow(
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
   onRename: (ChatSummary) -> Unit,
+  onPin: (ChatSummary, Boolean) -> Unit,
 ) {
   var menu by remember { mutableStateOf(false) }
   Box {
@@ -340,6 +344,14 @@ private fun ChatRow(
       }
     }
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+      DropdownMenuItem(
+        text = { Text(if (summary.pinned) "Unpin" else "Pin to top") },
+        leadingIcon = { Icon(Icons.Outlined.PushPin, null) },
+        onClick = {
+          menu = false
+          onPin(summary, !summary.pinned)
+        },
+      )
       DropdownMenuItem(
         text = { Text("Rename") },
         leadingIcon = { Icon(Icons.Outlined.Edit, null) },

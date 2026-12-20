@@ -20,6 +20,10 @@ class ChatRepository(context: Context) {
   private val dir = File(context.filesDir, "chats").apply { mkdirs() }
   /** Where [AttachmentStore] keeps photos and files, so backups can include them. */
   private val attachmentsDir = File(context.filesDir, "attachments")
+  /** The ids of pinned chats. Kept apart from the chat files so saving a chat never loses its pin. */
+  private val pins = context.getSharedPreferences("chat_pins", Context.MODE_PRIVATE)
+
+  private fun pinnedIds(): Set<String> = pins.getStringSet(KEY_PINNED, emptySet()).orEmpty()
 
   private val _summaries = MutableStateFlow<List<ChatSummary>>(emptyList())
   /** All saved chats, newest first. */
@@ -29,13 +33,15 @@ class ChatRepository(context: Context) {
 
   suspend fun loadSummaries() =
     withContext(Dispatchers.IO) {
+      val pinned = pinnedIds()
       val list =
         dir.listFiles { f -> f.name.endsWith(".json") }
           .orEmpty()
           .mapNotNull { f ->
             try {
               val o = JSONObject(f.readText())
-              ChatSummary(o.getString("id"), o.optString("title", "Chat"), o.optLong("updatedAt"))
+              val id = o.getString("id")
+              ChatSummary(id, o.optString("title", "Chat"), o.optLong("updatedAt"), id in pinned)
             } catch (e: Exception) {
               Log.w(TAG, "Skipping unreadable chat file ${f.name}")
               null
@@ -83,7 +89,7 @@ class ChatRepository(context: Context) {
       } catch (e: Exception) {
         Log.e(TAG, "Could not save chat", e)
       }
-      val summary = ChatSummary(chat.id, chat.title, chat.updatedAt)
+      val summary = ChatSummary(chat.id, chat.title, chat.updatedAt, chat.id in pinnedIds())
       _summaries.value =
         (listOf(summary) + _summaries.value.filter { it.id != chat.id }).sortedByDescending {
           it.updatedAt
@@ -101,8 +107,16 @@ class ChatRepository(context: Context) {
     return result
   }
 
+  /** Pins a chat to the top of the history list, or unpins it. */
+  fun setPinned(id: String, on: Boolean) {
+    val now = pinnedIds().toMutableSet().apply { if (on) add(id) else remove(id) }
+    pins.edit().putStringSet(KEY_PINNED, now).apply()
+    _summaries.value = _summaries.value.map { if (it.id == id) it.copy(pinned = on) else it }
+  }
+
   suspend fun delete(id: String) =
     withContext(Dispatchers.IO) {
+      if (id in pinnedIds()) setPinned(id, false)
       fileFor(id).delete()
       _summaries.value = _summaries.value.filter { it.id != id }
     }
@@ -110,10 +124,12 @@ class ChatRepository(context: Context) {
   suspend fun deleteAll() =
     withContext(Dispatchers.IO) {
       dir.listFiles()?.forEach { it.delete() }
+      pins.edit().remove(KEY_PINNED).apply()
       _summaries.value = emptyList()
     }
 
   companion object {
     private const val TAG = "OfflineAiChats"
+    private const val KEY_PINNED = "pinned"
   }
 }
