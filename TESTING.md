@@ -21,6 +21,17 @@ issue #3.
 - [ ] Restore the same backup again: "Your chats were already up to date."
 - [ ] Restore a file that isn't a backup (any other zip): "That file isn't an Offline AI
       backup."
+- [ ] Save a template, back up, delete the template, restore: the template comes back and
+      the message says "Added 1 saved template."
+- [ ] Type in the message box, open Templates and tap "Save message box text": it's added
+      to the list without sending.
+- [ ] Save a chat as PDF from its menu: the PDF opens and shows the whole chat.
+- [ ] Keep chats set to 7 days: chats not opened for longer go away, pinned ones stay. The
+      line under it shows how many chats there are and how much room they take.
+- [ ] Search chats for a word from an old answer: tapping the result opens the chat at that
+      answer, not at the bottom.
+- [ ] A chat used on two days shows "Yesterday" and "Today" headings.
+- [ ] Type a message, leave the app and come back: the text is still in the box.
 
 ## Files and sharing from other apps
 
@@ -41,10 +52,22 @@ issue #3.
       reads also stops it.
 - [ ] With "Hands-free conversation" on: speak a question, it's sent by itself, the answer
       is read, and the microphone opens again. Saying nothing ends it.
+- [ ] Reading speed Slower and Fastest change how fast answers are read.
+- [ ] Ask for an answer in Arabic and have it read aloud: it's read with an Arabic voice if
+      the phone has one (Settings, Text-to-speech), otherwise with the phone's language.
+- [ ] Set "Language you speak" to Arabic and speak Arabic: the words come out right. Set it
+      back to "Phone's language".
 
 ## Settings
 
 - [ ] Length of answers: Short gives one to three sentences; Detailed gives longer answers.
+- [ ] How the AI talks: Teacher explains step by step, Coach is encouraging, Expert is
+      precise.
+- [ ] Stop an answer early, then tap Continue: it carries on from where it stopped.
+- [ ] Paste a very long text (several pages) and ask about it: it's read in parts, like a
+      long file, without an error.
+- [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
+      numbered list of tasks.
 - [ ] Text size in chats: Small to Largest changes the chat text only, not the settings
       screen. Tables still fit or scroll sideways.
 - [ ] "Anything else the AI should know": write "I live in Dubai, use dirhams" and ask
