@@ -22,6 +22,7 @@ class ProfileStore(context: Context) {
       .putString("replyLanguage", p.replyLanguage)
       .putString("answerLength", p.answerLength)
       .putString("notes", p.notes)
+      .putString("style", p.style)
       .commit()
     _profile.value = p
   }
@@ -40,6 +41,7 @@ class ProfileStore(context: Context) {
         replyLanguage = prefs.getString("replyLanguage", "").orEmpty(),
         answerLength = prefs.getString("answerLength", "").orEmpty(),
         notes = prefs.getString("notes", "").orEmpty(),
+        style = prefs.getString("style", "").orEmpty(),
       )
       .cleaned()
 }

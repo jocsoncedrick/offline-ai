@@ -168,6 +168,7 @@ class ScreenshotTest {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AnswerAndLookSettings(
           answerLength = Profile.SHORT,
+          style = Profile.TEACHER,
           themeMode = ThemeMode.SYSTEM,
           textSize = TextSize.LARGE,
           onAnswerLength = {},
