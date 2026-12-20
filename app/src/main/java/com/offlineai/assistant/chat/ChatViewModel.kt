@@ -154,6 +154,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       repository.loadSummaries()
       deleteExpiredChats(announce = false)
+      deleteUnusedFiles()
       // A shorter time chosen in Settings applies straight away.
       repository.keepChats.drop(1).collect { deleteExpiredChats(announce = true) }
     }
@@ -298,6 +299,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (removed.size == 1) words(R.string.deleted_old_one)
         else words(R.string.deleted_old_many, removed.size.toString())
     }
+  }
+
+  /** Clears away photos and files that no chat uses any more, to free space on the phone. */
+  private suspend fun deleteUnusedFiles() {
+    val saved = repository.attachmentIdsInUse() ?: return
+    val open = (_messages.value.flatMap { it.attachments } + _pending.value).map { it.id }
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.deleteUnused(saved + open) }
   }
 
   private fun removeFilesOf(chat: Chat?) {
