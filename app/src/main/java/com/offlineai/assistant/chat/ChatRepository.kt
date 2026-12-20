@@ -106,9 +106,12 @@ class ChatRepository(context: Context) {
         }
     }
 
-  /** Writes every chat, with its photos and files, to [out]. Returns how many chats were saved. */
-  suspend fun backupTo(out: OutputStream): Int =
-    withContext(Dispatchers.IO) { ChatBackup.write(out, dir, attachmentsDir) }
+  /**
+   * Writes every chat, with its photos and files, and the saved templates ([templatesJson])
+   * to [out]. Returns how many chats were saved.
+   */
+  suspend fun backupTo(out: OutputStream, templatesJson: String? = null): Int =
+    withContext(Dispatchers.IO) { ChatBackup.write(out, dir, attachmentsDir, templatesJson) }
 
   /** Adds the chats in a backup to this phone. Returns null if it is not an Offline AI backup. */
   suspend fun restoreFrom(input: InputStream): ChatBackup.Result? {

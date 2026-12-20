@@ -17,6 +17,7 @@ object ChatBackup {
   private const val MARKER = "offline-ai-backup.txt"
   private const val CHATS = "chats/"
   private const val FILES = "attachments/"
+  private const val TEMPLATES = "templates.json"
 
   /** The largest single chat or file read from a backup. */
   const val MAX_ENTRY_BYTES = 25_000_000
@@ -28,10 +29,19 @@ object ChatBackup {
   private val ATTACHMENT = Regex("([A-Za-z0-9-]{1,64})\\.(jpg|txt)")
 
   /** What a restore did. */
-  data class Result(val added: Int, val updated: Int, val skipped: Int)
+  data class Result(
+    val added: Int,
+    val updated: Int,
+    val skipped: Int,
+    /** The saved templates in the backup, as [Templates.toJson] wrote them, if it had any. */
+    val templates: String? = null,
+  )
 
-  /** Writes every chat in [chatsDir] and every file in [filesDir] to [out]. Returns the number of chats. */
-  fun write(out: OutputStream, chatsDir: File, filesDir: File): Int {
+  /**
+   * Writes every chat in [chatsDir], every file in [filesDir] and the saved templates
+   * ([templatesJson], if any) to [out]. Returns the number of chats.
+   */
+  fun write(out: OutputStream, chatsDir: File, filesDir: File, templatesJson: String? = null): Int {
     var count = 0
     ZipOutputStream(out).use { zip ->
       zip.putNextEntry(ZipEntry(MARKER))
@@ -50,6 +60,11 @@ object ChatBackup {
         f.inputStream().use { it.copyTo(zip) }
         zip.closeEntry()
       }
+      if (!templatesJson.isNullOrBlank() && templatesJson != "[]") {
+        zip.putNextEntry(ZipEntry(TEMPLATES))
+        zip.write(templatesJson.toByteArray())
+        zip.closeEntry()
+      }
     }
     return count
   }
@@ -63,6 +78,7 @@ object ChatBackup {
     var added = 0
     var updated = 0
     var skipped = 0
+    var templates: String? = null
     var total = 0L
     ZipInputStream(input).use { zip ->
       // A backup always starts with its marker; anything else is left untouched.
@@ -101,6 +117,8 @@ object ChatBackup {
           } else {
             skipped++
           }
+        } else if (name == TEMPLATES) {
+          templates = bytes.toString(Charsets.UTF_8)
         } else if (name.startsWith(FILES)) {
           val file = name.removePrefix(FILES)
           if (!ATTACHMENT.matches(file)) continue
@@ -109,7 +127,7 @@ object ChatBackup {
         }
       }
     }
-    return Result(added, updated, skipped)
+    return Result(added, updated, skipped, templates)
   }
 
   /** The entry's bytes, or null if it is bigger than [limit]. */

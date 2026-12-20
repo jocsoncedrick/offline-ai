@@ -3,6 +3,8 @@ package com.offlineai.assistant
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatBackup
 import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.Template
+import com.offlineai.assistant.chat.Templates
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -98,5 +100,19 @@ class ChatBackupTest {
     assertNull(ChatBackup.read(ByteArrayInputStream(bytes.toByteArray()), chats, tempDir()))
     assertEquals(0, chats.list()!!.size)
     assertNull(ChatBackup.read(ByteArrayInputStream("hello".toByteArray()), chats, tempDir()))
+  }
+
+  @Test fun templatesTravelWithTheBackup() {
+    val chats = tempDir()
+    saveChat(chats, chat("a", "Trip", 10))
+    val json = Templates.toJson(listOf(Template("t1", "Weekly report", "Write my weekly report")))
+    val out = ByteArrayOutputStream()
+    ChatBackup.write(out, chats, tempDir(), json)
+    val result = ChatBackup.read(ByteArrayInputStream(out.toByteArray()), tempDir(), tempDir())
+    assertEquals("Write my weekly report", Templates.fromJson(result?.templates).single().text)
+
+    val noTemplates = ByteArrayOutputStream()
+    ChatBackup.write(noTemplates, chats, tempDir(), "[]")
+    assertNull(ChatBackup.read(ByteArrayInputStream(noTemplates.toByteArray()), tempDir(), tempDir())?.templates)
   }
 }

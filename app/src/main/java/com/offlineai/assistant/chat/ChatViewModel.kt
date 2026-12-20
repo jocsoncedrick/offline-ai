@@ -325,7 +325,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       val message =
         try {
           val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
-          val count = out.use { repository.backupTo(it) }
+          val count = out.use { repository.backupTo(it, app.templates.toJson()) }
           if (count == 1) "Saved 1 chat to the backup file." else "Saved $count chats to the backup file."
         } catch (e: Exception) {
           "The backup could not be saved. Please try another place."
@@ -341,14 +341,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         try {
           val input = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
           val result = input.use { repository.restoreFrom(it) }
+          val newTemplates = result?.templates?.let { app.templates.addFromBackup(it) } ?: 0
+          val templateNote =
+            when (newTemplates) {
+              0 -> ""
+              1 -> " Added 1 saved template."
+              else -> " Added $newTemplates saved templates."
+            }
           when {
             result == null -> "That file isn't an Offline AI backup."
-            result.added == 0 && result.updated == 0 -> "Your chats were already up to date."
+            result.added == 0 && result.updated == 0 ->
+              "Your chats were already up to date.$templateNote"
             else ->
               buildString {
                 append(if (result.added == 1) "Added 1 chat" else "Added ${result.added} chats")
                 if (result.updated > 0) append(" and updated ${result.updated}")
                 append(" from the backup.")
+                append(templateNote)
               }
           }
         } catch (e: Exception) {

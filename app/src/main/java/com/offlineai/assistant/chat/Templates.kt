@@ -25,6 +25,22 @@ object Templates {
 
   fun remove(list: List<Template>, id: String): List<Template> = list.filter { it.id != id }
 
+  /**
+   * Adds the [incoming] templates (from a backup) after the ones already saved. A text that
+   * is already saved is not added twice, and the list never grows past [MAX_COUNT]. Each
+   * added template gets a fresh id from [newId] so it can't clash with one on the phone.
+   */
+  fun merge(list: List<Template>, incoming: List<Template>, newId: () -> String): List<Template> {
+    val texts = list.map { it.text }.toMutableSet()
+    val added = mutableListOf<Template>()
+    for (t in incoming) {
+      val clean = t.text.trim().take(MAX_TEXT)
+      if (clean.isEmpty() || !texts.add(clean)) continue
+      added += Template(newId(), t.title.trim().take(MAX_TITLE).ifEmpty { titleFor(clean) }, clean)
+    }
+    return (list + added).take(MAX_COUNT)
+  }
+
   fun toJson(list: List<Template>): String =
     JSONArray()
       .also { arr ->

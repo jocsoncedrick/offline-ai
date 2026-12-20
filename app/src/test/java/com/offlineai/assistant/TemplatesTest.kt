@@ -45,4 +45,20 @@ class TemplatesTest {
     assertEquals(1, odd.rating)
     assertEquals(0, ChatMessage.fromJson(JSONObject("""{"id":"m","fromUser":false}""")).rating)
   }
+
+  @Test fun mergeAddsOnlyNewTextsAfterTheSavedOnes() {
+    val saved = listOf(Template("a", "Report", "Write my report"))
+    val incoming =
+      listOf(
+        Template("a", "Other", "Plan my week"),
+        Template("x", "Report again", "  Write my report  "),
+        Template("y", "", "   "),
+      )
+    var n = 0
+    val merged = Templates.merge(saved, incoming) { "new-${n++}" }
+    assertEquals(listOf("Write my report", "Plan my week"), merged.map { it.text })
+    assertEquals(listOf("a", "new-0"), merged.map { it.id })
+    val full = (1..Templates.MAX_COUNT).map { Template("s$it", "T", "Text $it") }
+    assertEquals(Templates.MAX_COUNT, Templates.merge(full, incoming) { "z" }.size)
+  }
 }
