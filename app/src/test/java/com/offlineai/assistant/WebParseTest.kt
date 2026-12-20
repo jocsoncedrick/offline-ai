@@ -94,12 +94,12 @@ class WebParseTest {
 
   @Test fun exchangeRateIsWorkedOutForTheAmount() {
     val json =
-      """{"result":"success","time_last_update_utc":"Sat, 20 Dec 2026 00:02:31 +0000",
+      """{"result":"success","time_last_update_utc":"Sun, 20 Dec 2026 00:02:31 +0000",
         "rates":{"USD":1,"AED":3.6725,"PHP":58.5}}"""
     val finding = WebParse.exchange(json, CurrencyQuestion(100.0, "USD", "AED"))!!
     assertTrue(finding.text, finding.text.contains("1 USD = 3.6725 AED"))
     assertTrue(finding.text, finding.text.contains("100 USD = 367.25 AED"))
-    assertTrue(finding.text, finding.text.contains("updated Sat, 20 Dec 2026 00:02:31 UTC"))
+    assertTrue(finding.text, finding.text.contains("updated Sun, 20 Dec 2026 00:02:31 UTC"))
     assertEquals("https://www.exchangerate-api.com", finding.url)
   }
 
@@ -181,9 +181,9 @@ class WebParseTest {
 
   @Test fun rssHeadlinesAreReadNewestFirst() {
     val xml = """<?xml version="1.0"?><rss><channel><title>x</title>
-      <item><title><![CDATA[Older story - BBC]]></title><pubDate>Sat, 20 Dec 2026 08:00:00 GMT</pubDate>
+      <item><title><![CDATA[Older story - BBC]]></title><pubDate>Sun, 20 Dec 2026 08:00:00 GMT</pubDate>
         <description>&lt;a href="x"&gt;Older story&lt;/a&gt;</description></item>
-      <item><title>Newer &amp; bigger story</title><pubDate>Sat, 20 Dec 2026 15:30:00 GMT</pubDate>
+      <item><title>Newer &amp; bigger story</title><pubDate>Sun, 20 Dec 2026 15:30:00 GMT</pubDate>
         <description><![CDATA[<p>Details of it.</p>]]></description></item>
       </channel></rss>"""
     val f = WebParse.rss(xml, "BBC News: world", "https://www.bbc.co.uk/news/world", 2000, java.time.Instant.parse("2026-12-20T16:00:00Z"))!!
