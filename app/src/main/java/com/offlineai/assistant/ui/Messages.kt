@@ -48,6 +48,7 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
 import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
@@ -86,6 +87,8 @@ import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.FollowUp
+import com.offlineai.assistant.chat.QuickOptions
+import com.offlineai.assistant.chat.TranslateFollowUp
 import com.offlineai.assistant.chat.Prompts
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
@@ -196,8 +199,8 @@ fun AssistantMessage(
   onSpeak: () -> Unit,
   /** Asks the AI to carry on with an answer that was stopped part-way. */
   onContinue: () -> Unit = {},
-  /** Sends a follow-up such as "Make it shorter" about this (the newest) answer. */
-  onFollowUp: (FollowUp) -> Unit = {},
+  /** Sends a follow-up such as "Make it shorter" about this (the newest) answer, as its prompt. */
+  onFollowUp: (String) -> Unit = {},
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     for (line in message.calculations) {
@@ -305,10 +308,19 @@ private fun AnswerActions(
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
   onSpeak: () -> Unit,
-  onFollowUp: (FollowUp) -> Unit,
+  onFollowUp: (String) -> Unit,
 ) {
   var more by remember { mutableStateOf(false) }
   val context = LocalContext.current
+  // The language last picked in Translate, so "Translate to …" offers the one they use.
+  val translateTo =
+    remember(message.text, more) {
+      val last =
+        context
+          .getSharedPreferences("quick_options", android.content.Context.MODE_PRIVATE)
+          .getString(QuickOptions.LANGUAGE, null)
+      TranslateFollowUp.target(message.text, last)
+    }
   val table = remember(message.text) { AnswerFormat.parse(message.text).filterIsInstance<AnswerBlock.Table>().firstOrNull() }
   // Small icons, packed close together, like a toolbar under the answer.
   CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) {
@@ -356,10 +368,18 @@ private fun AnswerActions(
                   },
                   onClick = {
                     more = false
-                    onFollowUp(f)
+                    onFollowUp(f.prompt)
                   },
                 )
               }
+              DropdownMenuItem(
+                text = { Text(TranslateFollowUp.label(translateTo)) },
+                leadingIcon = { Icon(Icons.Outlined.Translate, null) },
+                onClick = {
+                  more = false
+                  onFollowUp(TranslateFollowUp.prompt(translateTo))
+                },
+              )
               HorizontalDivider()
             }
             DropdownMenuItem(

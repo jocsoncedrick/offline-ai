@@ -95,6 +95,8 @@ issue #3.
       Umm al-Qura calendar (they may be a day off where the month follows the moon sighting).
 - [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
       numbered list of tasks.
+- [ ] Under the newest answer, ⋯ > "Translate to Arabic" (or the language last used in
+      Translate) sends a translation request; an Arabic answer offers "Translate to English".
 - [ ] Text size in chats: Small to Largest changes the chat text only, not the settings
       screen. Tables still fit or scroll sideways.
 - [ ] "Anything else the AI should know": write "I live in Dubai, use dirhams" and ask
