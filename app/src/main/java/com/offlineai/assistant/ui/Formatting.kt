@@ -73,3 +73,29 @@ fun reportAnswer(context: Context, question: String?, answer: String, modelName:
       .show()
   }
 }
+
+/** Saves a table from an answer as an Excel or CSV file and offers it to other apps. */
+fun shareTable(context: Context, table: AnswerBlock.Table, excel: Boolean) {
+  try {
+    val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() }
+    val name = if (excel) "table.xlsx" else "table.csv"
+    val bytes =
+      if (excel) com.offlineai.assistant.chat.SpreadsheetExport.xlsx(table.header, table.rows)
+      else com.offlineai.assistant.chat.SpreadsheetExport.csv(table.header, table.rows)
+    val file = java.io.File(dir, name).apply { writeBytes(bytes) }
+    val uri =
+      androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+    val send =
+      Intent(Intent.ACTION_SEND).apply {
+        type =
+          if (excel) "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          else "text/csv"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+    context.startActivity(Intent.createChooser(send, "Save or share spreadsheet"))
+  } catch (e: Exception) {
+    Toast.makeText(context, "The spreadsheet could not be saved.", Toast.LENGTH_LONG).show()
+  }
+}

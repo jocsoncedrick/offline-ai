@@ -286,6 +286,8 @@ private fun AnswerActions(
   onSpeak: () -> Unit,
 ) {
   var more by remember { mutableStateOf(false) }
+  val context = LocalContext.current
+  val table = remember(message.text) { AnswerFormat.parse(message.text).filterIsInstance<AnswerBlock.Table>().firstOrNull() }
   // Small icons, packed close together, like a toolbar under the answer.
   CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) {
     Row(
@@ -331,6 +333,24 @@ private fun AnswerActions(
                 onShare()
               },
             )
+            if (table != null) {
+              DropdownMenuItem(
+                text = { Text("Save table as Excel") },
+                leadingIcon = { Icon(Icons.Outlined.Share, null) },
+                onClick = {
+                  more = false
+                  shareTable(context, table, excel = true)
+                },
+              )
+              DropdownMenuItem(
+                text = { Text("Save table as CSV") },
+                leadingIcon = { Icon(Icons.Outlined.Share, null) },
+                onClick = {
+                  more = false
+                  shareTable(context, table, excel = false)
+                },
+              )
+            }
             DropdownMenuItem(
               text = { Text("Report a problem") },
               leadingIcon = { Icon(Icons.Outlined.Flag, null) },
