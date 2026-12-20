@@ -748,4 +748,19 @@ class ScreenshotTest {
     }
     save("25-model-problems-in-plain-words")
   }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicModelProblemsDark() {
+    show(dark = true) {
+      Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EngineBanner(
+          LlmEngine.State.Failed(false, "INVALID_ARGUMENT: Invalid magic number or failed to read", damaged = true),
+          onRetry = {},
+        )
+        EngineBanner(LlmEngine.State.Failed(true, "Out of memory"), onRetry = {})
+      }
+    }
+    save("29-arabic-model-problems-dark")
+  }
 }

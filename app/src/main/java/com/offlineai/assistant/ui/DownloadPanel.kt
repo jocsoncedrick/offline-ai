@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -71,9 +73,12 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
     val free = Device.freeStorageBytes(app.modelStore.dir)
     if (free < needed) {
       storageProblem =
-        "Not enough free storage. This phone has ${Device.formatSize(free)} free and the " +
-          "download needs about ${Device.formatSize(needed)}. Please free up at least " +
-          "${Device.formatSize(needed - free)} and try again."
+        context.getString(
+          R.string.not_enough_storage,
+          Device.formatSize(free),
+          Device.formatSize(needed),
+          Device.formatSize(needed - free),
+        )
     } else {
       storageProblem = null
       val needsPermission =
@@ -92,13 +97,13 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
     when (val s = state) {
       is DownloadState.NotStarted -> {
         Button(onClick = startOrResume, modifier = Modifier.fillMaxWidth()) {
-          Text("Download (${Device.formatSize(spec.sizeBytes)})")
+          Text(stringResource(R.string.download_size, Device.formatSize(spec.sizeBytes)))
         }
       }
       is DownloadState.Paused -> {
         ProgressLine(s.done, s.total)
-        Text("Paused. ${progressText(s.done, s.total)}")
-        Button(onClick = startOrResume, modifier = Modifier.fillMaxWidth()) { Text("Resume") }
+        Text(stringResource(R.string.paused, progressText(s.done, s.total)))
+        Button(onClick = startOrResume, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.resume)) }
       }
       is DownloadState.Waiting -> {
         if (s.done > 0) ProgressLine(s.done, s.total)
@@ -106,23 +111,23 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
         Text(
           when {
             s.wifiOnly && onMobileData ->
-              "Waiting for Wi-Fi. The download starts by itself when Wi-Fi is connected."
+              stringResource(R.string.waiting_wifi)
             !Device.isOnline(context) ->
-              "Waiting for an internet connection. The download starts by itself."
-            else -> "Starting the download…"
+              stringResource(R.string.waiting_internet)
+            else -> stringResource(R.string.starting_download)
           }
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedButton(onClick = { Downloads.pause(context, spec) }) { Text("Pause") }
+          OutlinedButton(onClick = { Downloads.pause(context, spec) }) { Text(stringResource(R.string.pause)) }
           if (s.wifiOnly && onMobileData) {
-            TextButton(onClick = { askMobileData = true }) { Text("Use mobile data instead") }
+            TextButton(onClick = { askMobileData = true }) { Text(stringResource(R.string.use_mobile_instead)) }
           }
         }
       }
       is DownloadState.Running -> {
         if (s.verifying) {
           LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-          Text("Checking the downloaded file…")
+          Text(stringResource(R.string.checking_file))
         } else {
           ProgressLine(s.done, s.total)
           var speed by remember { mutableStateOf<Double?>(null) }
@@ -137,16 +142,17 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
               reading = s.done to now
             }
           }
-          val left = DownloadEta.text(s.total - s.done, speed)
-          Text(progressText(s.done, s.total) + (left?.let { ". $it" } ?: ""))
-          OutlinedButton(onClick = { Downloads.pause(context, spec) }) { Text("Pause") }
+          val left = etaText(s.total - s.done, speed)
+          val progress = progressText(s.done, s.total)
+          Text(if (left == null) progress else stringResource(R.string.progress_eta, progress, left))
+          OutlinedButton(onClick = { Downloads.pause(context, spec) }) { Text(stringResource(R.string.pause)) }
         }
       }
       is DownloadState.Failed -> {
         Text(failureText(s.error), color = MaterialTheme.colorScheme.error)
-        Button(onClick = startOrResume, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+        Button(onClick = startOrResume, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.try_again)) }
       }
-      is DownloadState.Done -> Text("Downloaded and checked.")
+      is DownloadState.Done -> Text(stringResource(R.string.downloaded_checked))
     }
     storageProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
   }
@@ -156,11 +162,10 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
     val remaining = (spec.sizeBytes - saved).coerceAtLeast(0L)
     AlertDialog(
       onDismissRequest = { askMobileData = false },
-      title = { Text("Use mobile data?") },
+      title = { Text(stringResource(R.string.use_mobile_title)) },
       text = {
         Text(
-          "You are not on Wi-Fi. This download is ${Device.formatSize(remaining)}. On mobile " +
-            "data it may use up your data allowance or cost money."
+          stringResource(R.string.use_mobile_text, Device.formatSize(remaining))
         )
       },
       confirmButton = {
@@ -170,7 +175,7 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
             Downloads.start(context, spec, allowMobileData = true)
           }
         ) {
-          Text("Download on mobile data")
+          Text(stringResource(R.string.download_mobile))
         }
       },
       dismissButton = {
@@ -180,7 +185,7 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
             Downloads.start(context, spec, allowMobileData = false)
           }
         ) {
-          Text("Wait for Wi-Fi")
+          Text(stringResource(R.string.wait_wifi))
         }
       },
     )
@@ -193,26 +198,44 @@ private fun ProgressLine(done: Long, total: Long) {
   LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
 }
 
+@Composable
 private fun progressText(done: Long, total: Long): String {
   val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
-  return "${Device.formatSize(done)} of ${Device.formatSize(total)} ($percent%)"
+  return stringResource(R.string.progress, Device.formatSize(done), Device.formatSize(total), percent.toString())
 }
 
+/** "About 12 minutes left" and so on, in the app's language, or null before the speed is known. */
+@Composable
+private fun etaText(remaining: Long, bytesPerSecond: Double?): String? {
+  val minutes = DownloadEta.minutesLeft(remaining, bytesPerSecond) ?: return null
+  fun mins(m: Long): String = pluralStringResourceOf(R.plurals.eta_minutes, m)
+  return when {
+    minutes == 0L -> stringResource(R.string.eta_less_minute)
+    minutes < 60 -> stringResource(R.string.eta_about, mins(minutes))
+    minutes >= 24 * 60 -> stringResource(R.string.eta_day)
+    else -> {
+      val hours = pluralStringResourceOf(R.plurals.eta_hours, minutes / 60)
+      val rest = minutes % 60
+      if (rest == 0L) stringResource(R.string.eta_about, hours)
+      else stringResource(R.string.eta_about_two, hours, mins(rest))
+    }
+  }
+}
+
+@Composable
 private fun failureText(error: String): String =
   when (error) {
-    DownloadWorker.ERR_STORAGE ->
-      "The phone ran out of free storage. Free up some space and try again. " +
-        "The part already downloaded is kept."
-    DownloadWorker.ERR_NETWORK ->
-      "The download could not be completed. Check your internet connection and try again. " +
-        "The part already downloaded is kept."
-    DownloadWorker.ERR_VERIFY ->
-      "The downloaded file was damaged, so it was removed. Please download it again."
-    DownloadWorker.ERR_LOGIN ->
-      "The download site asked for a login, so the model could not be downloaded. " +
-        "Please report this to ${AppConfig.SUPPORT_EMAIL}."
-    DownloadWorker.ERR_NOT_FOUND ->
-      "The model file could not be found on the download site. " +
-        "Please report this to ${AppConfig.SUPPORT_EMAIL}."
-    else -> "Something went wrong with the download. Please try again."
+    DownloadWorker.ERR_STORAGE -> stringResource(R.string.err_storage)
+    DownloadWorker.ERR_NETWORK -> stringResource(R.string.err_network)
+    DownloadWorker.ERR_VERIFY -> stringResource(R.string.err_verify)
+    DownloadWorker.ERR_LOGIN -> stringResource(R.string.err_login, AppConfig.SUPPORT_EMAIL)
+    DownloadWorker.ERR_NOT_FOUND -> stringResource(R.string.err_not_found, AppConfig.SUPPORT_EMAIL)
+    else -> stringResource(R.string.err_other)
   }
+
+/** A plural label such as "3 minutes", with the number written in Western digits. */
+@Composable
+private fun pluralStringResourceOf(id: Int, count: Long): String {
+  val n = count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+  return LocalContext.current.resources.getQuantityString(id, n, n.toString())
+}
