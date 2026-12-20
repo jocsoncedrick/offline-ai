@@ -1,0 +1,21 @@
+name: api-probe
+on: push
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/api-probe'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: |
+          for v in 0.21.0; do
+            curl -sSfL -o l.aar https://dl.google.com/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v.aar
+            unzip -o -q l.aar classes.jar
+            echo "== classes $v"; unzip -l classes.jar | awk '{print $4}' | grep -i "class$" | grep -iv '\$\$' | head -200
+            mkdir -p c && cd c && unzip -o -q ../classes.jar && cd ..
+            for k in Content Contents EngineConfig Backend ConversationConfig SamplerConfig Engine Conversation; do
+              f=$(find c -name "$k.class" | head -1); [ -n "$f" ] && { echo "== javap $k"; javap -cp c $(echo ${f#c/} | sed 's/\.class$//; s|/|.|g'); }
+            done
+            for f in $(find c -name 'Content$*.class'); do echo "== javap $f"; javap -cp c "$(echo ${f#c/} | sed 's/\.class$//; s|/|.|g')"; done
+          done
+          curl -sSfL https://dl.google.com/android/maven2/com/google/ai/edge/litertlm/group-index.xml || true
