@@ -1,13 +1,12 @@
 package com.offlineai.assistant
 
 import android.app.Application
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -74,7 +73,9 @@ class ScreenshotTest {
   private fun show(dark: Boolean, content: @Composable () -> Unit) {
     compose.setContent {
       OfflineAiTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+        // A Surface, like the app's Scaffold, so text without its own colour is drawn in the
+        // theme's text colour (light on dark) rather than black.
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
       }
     }
     compose.waitForIdle()
