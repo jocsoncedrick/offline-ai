@@ -385,3 +385,16 @@ says so.
   card, because the app doesn't hold their numbers.
 - Everyday questions ("emergency fund", "fire my employee", "police clearance") don't show it.
   Pictures 46 and 47.
+## Why the app closed last time (CI green, not yet run on the phone)
+
+- `ProblemReport` reads Android's own record of why the app last closed (ApplicationExitInfo,
+  Android 11 and up). A crash (including one inside the AI library's native code), freezing, or
+  running out of memory while the app was on screen or writing an answer shows a card once on the
+  next new-chat screen, with Share details and Dismiss. Picture 48.
+- Being closed for memory in the background is normal and is not shown.
+- The details hold no chat text: the kind of problem, time, app version, phone model, Android
+  version, memory figures and, for a Kotlin crash, the class and code lines (no error messages,
+  since those can quote what was typed).
+- The first launch after updating skips older records, so nothing old shows up.
+- Useful for the phone test: if the app closes while loading E4B, the report says whether it was
+  memory.
