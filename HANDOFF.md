@@ -218,13 +218,43 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Sample pictures:** old .doc, .xls and .ppt files with a cheque split (21) and sunrise, sunset
   and Qibla in dark mode (22), #138.
 
+## Built on 20 Dec 2026, late night (PRs #139 to #147, CI green, not yet run on the phone)
+- **Calculators:** end-of-service gratuity for UAE private-sector staff (#139) and savings with
+  compound interest (#140).
+- **Keyboard (#141):** the keyboard closes after sending, and Enter sends (Shift+Enter makes a new
+  line). Mark asked for this after seeing the keyboard cover answers.
+- **Theme (#142):** Light / Dark / System is the first choice in Settings, with a quick moon or sun
+  switch in the side menu. Pictures 23 and 24.
+- **Saved emails (#143):** .eml and Outlook .msg files (`MailText`, on `OleFile`). Sender, date,
+  subject and body are read; names of attached files are listed but not read.
+- **Web answers (#144):** when search results do not cover the question, the model still answers
+  from what it knows and says so.
+- **Answers finish in the background (#145, `answer/`):** `BackgroundAnswers` counts answers being
+  written and starts `AnswerService`, a foreground service (type specialUse) with a "Writing your
+  answer" notification and a 20-minute partial wake lock. The model no longer unloads while an
+  answer is being written. If the app is not on screen when it finishes, a "Your answer is ready"
+  notification shows a short preview (hidden when app lock or "Hide from screenshots" is on).
+  Needs the phone: Samsung battery limits and the notification permission.
+- **Virtual phone test (#146):** `.github/workflows/device-test.yml` runs `PhoneTest` (3 tests:
+  first launch, chat menu and theme, theme kept after closing) on an Android 14 emulator after
+  every merge to main, and prints its pictures between PHONE-PICTURES-BEGIN and -END. Build with
+  `-Pemulator` to add the x86_64 library.
+- **Model problems in plain words (#147):** `engineProblem()` explains low memory, a missing file
+  or a damaged file, with the raw error behind Details. A damaged or missing file offers
+  "Download again" (after a confirm). Picture 25.
+- **Model comparison (branch `model-compare`, never merge):** 12 prompts on a cloud CPU with
+  llama.cpp. Gemma 4 E2B 10/12, E4B 11/12, Qwen 3.5 4B 11/12, Qwen 3.5 2B 6/12, Phi-4 Mini 6/12
+  (Phi-4 Mini pretends to call the calculator). Gemma 4 stays the default; Mark has not asked to
+  change it.
+- **Icon and colour ideas (branch `icon-colour-options`, never merge):** Midnight, Desert and
+  Graphite previews for Mark to pick from on 21 Dec. The real icon and colours are unchanged
+  until he picks.
+
 ## Not built yet
-- Translated app labels, audio input, .rar/.7z files and prayer times.
+- Translated app labels, audio input, .rar/.7z files. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
-- Answers do not finish in the background: the model unloads 5 seconds after the app is left
-  (`AppConfig.UNLOAD_DELAY_MS`), so a "your answer is ready" notification would need that changed.
 
 Standing rules for every milestone: the app updates only through Google Play and
 never downloads executable code; large downloads use WorkManager, Wi-Fi only by
