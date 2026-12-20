@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Looks things up on free services that need no account or key: Wikipedia, DuckDuckGo's
- * instant answers, Open-Meteo for weather, ExchangeRate-API for currencies and ESPN's public
+ * instant answers, Open-Meteo for weather, ExchangeRate-API for currencies, Google News and BBC RSS feeds for headlines and ESPN's public
  * site data for sports schedules and results. Only the search words are sent; never the chat.
  */
 class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
@@ -172,17 +172,37 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
   }
 
   /**
-   * News: Wikipedia's list of the big stories of the day. A question about a topic gets
-   * the topic's pages first, then the list.
+   * News: real headlines from public RSS feeds (Google News for a topic or the top stories,
+   * BBC World), plus Wikipedia's list of the big stories. A question about a topic also gets
+   * the topic's encyclopedia pages.
    */
   private suspend fun news(query: String, question: String, maxChars: Int, call: Call): List<WebFinding> =
     coroutineScope {
-      val topical = WebIntent.newsTopic(question) != null
-      val feed = async { newsFeed(maxChars, call) }
-      val topic = if (topical) async { general(query, question, maxChars, call) } else null
-      val headlines = listOfNotNull(feed.await())
-      if (topical) topic!!.await() + headlines else headlines.ifEmpty { general(query, question, maxChars, call) }
+      val topic = WebIntent.newsTopic(question) ?: WebIntent.newsTopic(query)
+      val google = async { rssFeed(googleNewsUrl(topic), if (topic == null) "Google News: top stories" else "Google News: $topic", "https://news.google.com/", maxChars, call) }
+      val bbc = async { if (topic == null) rssFeed(BBC_WORLD, "BBC News: world", "https://www.bbc.co.uk/news/world", maxChars, call) else null }
+      val wiki = async { newsFeed(maxChars, call) }
+      val background = if (topic != null) async { general(topic, question, maxChars, call) } else null
+      val headlines = listOfNotNull(google.await(), bbc.await())
+      val encyclopedia = listOfNotNull(wiki.await())
+      val extra = background?.await().orEmpty()
+      val all = headlines + extra + encyclopedia
+      // Never end empty-handed just because the feeds failed: try the general sources.
+      all.ifEmpty { general(query, question, maxChars, call) }
     }
+
+  private fun googleNewsUrl(topic: String?): String {
+    val country = Locale.getDefault().country.takeIf { it.length == 2 }?.uppercase(Locale.US) ?: "US"
+    val lang = Locale.getDefault().language.takeIf { it.length == 2 } ?: "en"
+    val edition = "hl=$lang&gl=$country&ceid=$country:$lang"
+    return if (topic == null) "https://news.google.com/rss?$edition"
+    else "https://news.google.com/rss/search?q=${encode(topic + " when:7d")}&$edition"
+  }
+
+  private fun rssFeed(url: String, label: String, page: String, maxChars: Int, call: Call): WebFinding? {
+    val xml = fetch(url, call) ?: return null
+    return runCatching { WebParse.rss(xml, label, page, maxChars, java.time.Instant.now()) }.getOrNull()
+  }
 
   /** Wikipedia's "In the news" for today, or yesterday if today's list is not out yet. */
   private fun newsFeed(maxChars: Int, call: Call): WebFinding? {
@@ -269,7 +289,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       conn.connectTimeout = minOf(CONNECT_TIMEOUT_MS.toLong(), left).toInt()
       conn.readTimeout = minOf(READ_TIMEOUT_MS.toLong(), left).toInt()
       conn.setRequestProperty("User-Agent", userAgent)
-      conn.setRequestProperty("Accept", "application/json")
+      conn.setRequestProperty("Accept", "application/json, application/rss+xml, application/xml;q=0.9, */*;q=0.5")
       val code = conn.responseCode
       if (code !in 200..299) return null
       call.reached = true
@@ -313,7 +333,8 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     /** A season's games come with logos and links for every game, so they are larger. */
     const val MAX_SPORTS_BYTES = 4_000_000
     const val MIN_REQUEST_MS = 500L
-    const val MAX_FINDINGS = 5
+    const val MAX_FINDINGS = 6
+    const val BBC_WORLD = "https://feeds.bbci.co.uk/news/world/rss.xml"
     const val MAX_PLACE_TRIES = 6
   }
 }

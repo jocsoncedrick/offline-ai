@@ -94,12 +94,12 @@ class WebParseTest {
 
   @Test fun exchangeRateIsWorkedOutForTheAmount() {
     val json =
-      """{"result":"success","time_last_update_utc":"Sat, 20 Dec 2026 00:02:31 +0000",
+      """{"result":"success","time_last_update_utc":"Sun, 20 Dec 2026 00:02:31 +0000",
         "rates":{"USD":1,"AED":3.6725,"PHP":58.5}}"""
     val finding = WebParse.exchange(json, CurrencyQuestion(100.0, "USD", "AED"))!!
     assertTrue(finding.text, finding.text.contains("1 USD = 3.6725 AED"))
     assertTrue(finding.text, finding.text.contains("100 USD = 367.25 AED"))
-    assertTrue(finding.text, finding.text.contains("updated Sat, 20 Dec 2026 00:02:31 UTC"))
+    assertTrue(finding.text, finding.text.contains("updated Sun, 20 Dec 2026 00:02:31 UTC"))
     assertEquals("https://www.exchangerate-api.com", finding.url)
   }
 
@@ -177,5 +177,25 @@ class WebParseTest {
     assertEquals("example.com", WebSource("x", "https://www.example.com/page").site)
     assertEquals("en.wikipedia.org", WebSource("x", "https://en.wikipedia.org/wiki/Dubai").site)
     assertNotNull(WebSource("x", "not a web address").site)
+  }
+
+  @Test fun rssHeadlinesAreReadNewestFirst() {
+    val xml = """<?xml version="1.0"?><rss><channel><title>x</title>
+      <item><title><![CDATA[Older story - BBC]]></title><pubDate>Sun, 20 Dec 2026 08:00:00 GMT</pubDate>
+        <description>&lt;a href="x"&gt;Older story&lt;/a&gt;</description></item>
+      <item><title>Newer &amp; bigger story</title><pubDate>Sun, 20 Dec 2026 15:30:00 GMT</pubDate>
+        <description><![CDATA[<p>Details of it.</p>]]></description></item>
+      </channel></rss>"""
+    val f = WebParse.rss(xml, "BBC News: world", "https://www.bbc.co.uk/news/world", 2000, java.time.Instant.parse("2026-12-20T16:00:00Z"))!!
+    val lines = f.text.lines()
+    assertEquals("BBC News: world", f.title)
+    assertTrue(f.text, lines[0].contains("20 Dec 2026 16:00 UTC"))
+    assertTrue(f.text, lines[1].startsWith("- Newer & bigger story (20 Dec 2026 15:30 UTC) — Details of it."))
+    assertTrue(f.text, lines[2].startsWith("- Older story - BBC (20 Dec 2026 08:00 UTC)"))
+  }
+
+  @Test fun rssWithNoStoriesIsNull() {
+    assertNull(WebParse.rss("<rss><channel></channel></rss>", "x", "https://x", 500, java.time.Instant.now()))
+    assertNull(WebParse.rss("not xml at all", "x", "https://x", 500, java.time.Instant.now()))
   }
 }

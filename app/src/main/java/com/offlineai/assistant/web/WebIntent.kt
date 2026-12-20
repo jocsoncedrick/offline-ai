@@ -15,7 +15,9 @@ object WebIntent {
   private val NEWS =
     Regex(
       "\\b(news|headlines?|breaking|current events|" +
-        "happening (now|today|right now|in the world)|going on in the world)\\b"
+        "happening (now|today|right now|in the world)|going on in the world|" +
+        "what('s| is| has)? (just )?happened (today|yesterday|last night|this week|recently|lately)|" +
+        "what('s| is) going on (in|with|today|now|right now))\\b"
     )
   /** Words that mean the answer changes over time and a book cannot have it. */
   private val FRESH =
@@ -109,7 +111,10 @@ object WebIntent {
   fun classify(text: String): WebNeed {
     val t = text.lowercase().trim()
     if (t.length > MAX_QUESTION_CHARS || DATE_ONLY.matches(t)) return WebNeed.NONE
-    if (TASK.containsMatchIn(t) || ARABIC_TASK.containsMatchIn(t) || !looksLikeLookup(t)) {
+    // "Summarise the latest news" is a request for the news, not a job on the person's own text.
+    val newsRequest = isNewsRequest(t)
+    if ((!newsRequest && (TASK.containsMatchIn(t) || ARABIC_TASK.containsMatchIn(t))) ||
+        (!newsRequest && !looksLikeLookup(t))) {
       return WebNeed.NONE
     }
     val codes = Currencies.find(t).map { it.second }.distinct()
@@ -125,6 +130,15 @@ object WebIntent {
     if (TIME_BOUND.containsMatchIn(t) && TIME_NOUN.containsMatchIn(t)) return WebNeed.GENERAL
     return WebNeed.NONE
   }
+
+  /** Words that show the person means text they already have, not the news of the day. */
+  private val OWN_TEXT =
+    Regex("\\b(article|pasted|text|following|below|above|attached|file|document|email|essay|story i)\\b")
+
+  /** A short message that asks for the news with a task word, such as "summarise today's news". */
+  private fun isNewsRequest(t: String): Boolean =
+    NEWS.containsMatchIn(t) && t.split(Regex("\\s+")).size <= 15 && !OWN_TEXT.containsMatchIn(t) &&
+      !ABOUT_ME.containsMatchIn(t)
 
   /** Whether a message asks for something to be found out, rather than telling or asking for a job. */
   private fun looksLikeLookup(t: String): Boolean {
@@ -294,6 +308,31 @@ object WebIntent {
     return place
   }
 
+  private const val MONTH =
+    "(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)"
+  private val DATES =
+    listOf(
+      Regex("\\b\\d{4}-\\d{1,2}-\\d{1,2}\\b"),
+      Regex("\\b\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b"),
+      Regex("\\b\\d{1,2}(st|nd|rd|th)?\\s+(of\\s+)?$MONTH\\b(,?\\s+\\d{4})?"),
+      Regex("\\b$MONTH\\s+\\d{1,2}(st|nd|rd|th)?\\b(,?\\s+\\d{4})?"),
+      Regex("\\b$MONTH\\s+\\d{4}\\b"),
+    )
+  private val YEAR_AFTER_WORD = Regex("\\b(in|of|by|since|during|year|for)\\s+((19|20)\\d{2})\\b")
+
+  /**
+   * The text with dates taken out, so "dollar to dirham on 20 December 2026" is not read as
+   * 20 dollars. A year is kept when a currency follows it ("in 2000 dollars").
+   */
+  private fun withoutDates(text: String): String {
+    var t = text
+    for (date in DATES) t = date.replace(t, " ")
+    return YEAR_AFTER_WORD.replace(t) { m ->
+      val rest = t.substring(m.range.last + 1).trimStart()
+      if (Currencies.find(rest.take(16)).any { it.first <= 1 }) m.value else m.groupValues[1] + " "
+    }
+  }
+
   private val NUMBER = Regex("(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*(k|thousand|million)?\\b")
 
   /**
@@ -303,7 +342,7 @@ object WebIntent {
    *   currency of the phone's country.
    */
   fun currency(text: String, defaultTo: String): CurrencyQuestion? {
-    val t = westernDigits(text.lowercase())
+    val t = withoutDates(westernDigits(text.lowercase()))
     val found = Currencies.find(t, home = defaultTo)
     if (found.isEmpty()) return null
     val number = NUMBER.find(t)
