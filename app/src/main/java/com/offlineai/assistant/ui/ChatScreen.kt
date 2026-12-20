@@ -111,8 +111,15 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val snackbar = remember { SnackbarHostState() }
   val listState = rememberLazyListState()
 
-  var input by rememberSaveable { mutableStateOf("") }
+  // The message box starts with any text left unsent last time.
+  var input by rememberSaveable { mutableStateOf(app.drafts.text) }
   var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+  // Keep the unsent text, half a second after the last key, so closing the app doesn't lose it.
+  // An edit of an earlier question isn't kept, since it belongs to that message.
+  LaunchedEffect(input, editingId) {
+    kotlinx.coroutines.delay(500)
+    app.drafts.save(if (editingId == null) input else "")
+  }
   var historyQuery by rememberSaveable { mutableStateOf("") }
   var sheetAction by remember { mutableStateOf<QuickAction?>(null) }
   var sheetEditing by remember { mutableStateOf<ChatMessage?>(null) }

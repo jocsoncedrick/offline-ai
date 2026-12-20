@@ -74,6 +74,7 @@ class OfflineAiApp : Application() {
 
   /** The person's voice choices. */
   lateinit var voiceSettings: com.offlineai.assistant.voice.VoiceSettings
+  lateinit var drafts: com.offlineai.assistant.chat.DraftStore
     private set
 
   /** Looks things up on the web when a question needs up-to-date information. */
@@ -108,6 +109,7 @@ class OfflineAiApp : Application() {
     templates = TemplateStore(this)
     webSettings = com.offlineai.assistant.web.WebSettings(this)
     voiceSettings = com.offlineai.assistant.voice.VoiceSettings(this)
+    drafts = com.offlineai.assistant.chat.DraftStore(this)
     attachments = com.offlineai.assistant.chat.AttachmentStore(this)
     com.offlineai.assistant.update.UpdateWorker.schedule(this, updates.enabled.value)
     theme = ThemeStore(this)
