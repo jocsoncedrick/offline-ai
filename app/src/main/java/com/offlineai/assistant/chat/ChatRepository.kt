@@ -121,6 +121,13 @@ class ChatRepository(context: Context) {
   }
 
   /** One line saying how many chats are saved and how much room they and their files take. */
+  /** How many chats are saved, and how many bytes they and their files use. */
+  suspend fun storageCounts(): Pair<Int, Long> =
+    withContext(Dispatchers.IO) {
+      val chats = dir.listFiles().orEmpty().count { it.isFile && it.name.endsWith(".json") }
+      chats to ChatStorage.bytesIn(dir, attachmentsDir)
+    }
+
   suspend fun storageUsed(): String =
     withContext(Dispatchers.IO) {
       val chats = dir.listFiles().orEmpty().count { it.isFile && it.name.endsWith(".json") }

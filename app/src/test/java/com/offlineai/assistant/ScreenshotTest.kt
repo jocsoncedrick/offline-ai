@@ -691,6 +691,34 @@ class ScreenshotTest {
     save("09-privacy-lock-on-dark")
   }
 
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicSettings() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AnswerAndLookSettings(
+          answerLength = Profile.SHORT,
+          style = Profile.TEACHER,
+          textSize = TextSize.LARGE,
+          onAnswerLength = {},
+          onTextSize = {},
+        )
+        VoiceSettingsSection(
+          readAloud = true,
+          handsFree = false,
+          speed = com.offlineai.assistant.voice.SpeechSpeed.NORMAL,
+          onReadAloud = {},
+          onHandsFree = {},
+          onSpeed = {},
+          listenLanguage = "ar-AE",
+        )
+        PrivacySettings(lockOn = false, canLock = true, hideScreens = true, onLockChange = {}, onHideScreensChange = {})
+        KeepChatsSetting(keep = com.offlineai.assistant.chat.KeepChats.DAYS_30, onKeep = {})
+      }
+    }
+    save("28-arabic-settings")
+  }
+
   @Test fun privacyAndKeepChats() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

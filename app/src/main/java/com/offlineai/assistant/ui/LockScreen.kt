@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -57,7 +59,7 @@ fun authenticate(
 /** Shown instead of the chat while the app is locked. */
 @Composable
 fun LockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
-  val ask = { authenticate(activity, "Unlock Offline AI", onUnlocked, onFailure = {}) }
+  val ask = { authenticate(activity, activity.getString(R.string.unlock_title), onUnlocked, onFailure = {}) }
   LaunchedEffect(Unit) { ask() }
   Scaffold { inner ->
     Column(
@@ -65,12 +67,12 @@ fun LockScreen(activity: FragmentActivity, onUnlocked: () -> Unit) {
       verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      Text("Offline AI is locked", style = MaterialTheme.typography.headlineSmall)
+      Text(stringResource(R.string.locked), style = MaterialTheme.typography.headlineSmall)
       Text(
-        "Use your fingerprint, face or screen lock to open it.",
+        stringResource(R.string.locked_detail),
         textAlign = TextAlign.Center,
       )
-      Button(onClick = { ask() }) { Text("Unlock") }
+      Button(onClick = { ask() }) { Text(stringResource(R.string.unlock)) }
     }
   }
 }
