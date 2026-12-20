@@ -12,7 +12,7 @@ import org.xml.sax.helpers.DefaultHandler
  * Reads the cells of an Excel file (.xlsx) on the phone, so the AI can work with a table. An
  * .xlsx file is a zip archive: the sheets are in xl/worksheets/, repeated text in
  * xl/sharedStrings.xml and the sheet names in xl/workbook.xml. Formulas are not worked out;
- * the value Excel saved with them is used. Old .xls files are not supported.
+ * the value Excel saved with them is used. Old .xls files are read by [XlsText].
  */
 object ExcelText {
   /** The most XML that is read in all, so a damaged or hostile file can't fill memory. */
