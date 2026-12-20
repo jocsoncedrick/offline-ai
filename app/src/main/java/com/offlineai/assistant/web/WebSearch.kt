@@ -175,8 +175,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           coroutineScope {
             urls.map { url ->
               async {
-                val html = fetch(url, call, MAX_PAGE_BYTES, mapOf("Accept" to "text/html,application/xhtml+xml,text/plain;q=0.8"))
-                  ?: return@async null
+                val html = fetchPage(url, call) ?: return@async null
                 if (!looksLikePage(html)) return@async null
                 val text = PageLinks.readable(html)
                 if (text.length < PageLinks.MIN_TEXT) return@async null
@@ -372,6 +371,27 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
   ): String? = send(url, call, maxBytes, headers)?.takeIf { it.first in 200..299 }?.second
 
   /**
+   * Reads a page someone pasted, following up to [MAX_REDIRECTS] redirects by hand so that every
+   * step is checked: none may lead to the phone itself or a home or office network.
+   */
+  private fun fetchPage(start: String, call: Call): String? {
+    var url = start
+    repeat(MAX_REDIRECTS + 1) {
+      val host = runCatching { URL(url).host }.getOrNull() ?: return null
+      if (!PageLinks.isPublic(url) || !PageLinks.reachesPublicAddress(host)) return null
+      val answer =
+        send(url, call, MAX_PAGE_BYTES, mapOf("Accept" to "text/html,application/xhtml+xml,text/plain;q=0.8"), follow = false)
+          ?: return null
+      val (code, body) = answer
+      if (code in 200..299) return body
+      if (code !in 300..399 || body.isEmpty()) return null
+      url = runCatching { URL(URL(url), body).toString() }.getOrNull() ?: return null
+      if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+    }
+    return null
+  }
+
+  /**
    * Reads a web address and returns its status code with its text (empty after an error).
    * Returns null if it cannot be reached in time.
    */
@@ -380,6 +400,8 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     call: Call,
     maxBytes: Int,
     headers: Map<String, String>,
+    /** When false, a redirect is returned as its status code with its Location as the text. */
+    follow: Boolean = true,
   ): Pair<Int, String>? {
     val left = call.timeLeft()
     if (left < MIN_REQUEST_MS) return null
@@ -389,10 +411,12 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       call.track(conn)
       conn.connectTimeout = minOf(CONNECT_TIMEOUT_MS.toLong(), left).toInt()
       conn.readTimeout = minOf(READ_TIMEOUT_MS.toLong(), left).toInt()
+      conn.instanceFollowRedirects = follow
       conn.setRequestProperty("User-Agent", userAgent)
       conn.setRequestProperty("Accept", "application/json")
       for ((name, value) in headers) conn.setRequestProperty(name, value)
       val code = conn.responseCode
+      if (!follow && code in 300..399) return code to conn.getHeaderField("Location").orEmpty()
       if (code !in 200..299) return code to ""
       call.reached = true
       conn.inputStream.use { input ->
@@ -434,6 +458,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     const val MAX_BYTES = 1_000_000
     /** News and blog pages carry a lot of code around their text. */
     const val MAX_PAGE_BYTES = 3_000_000
+    const val MAX_REDIRECTS = 5
     /** A season's games come with logos and links for every game, so they are larger. */
     const val MAX_SPORTS_BYTES = 4_000_000
     const val MIN_REQUEST_MS = 500L

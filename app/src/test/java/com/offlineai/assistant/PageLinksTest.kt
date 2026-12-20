@@ -86,4 +86,14 @@ class PageLinksTest {
     assertTrue(prompt.endsWith("Message: Summarise this https://example.ae/a"))
     assertTrue(WebPrompt.linkUnreadable("Summarise https://x.example").contains("could not read the page"))
   }
+
+  @Test
+  fun privateAddressesAreRefused() {
+    val private = listOf("127.0.0.1", "10.1.2.3", "192.168.1.1", "172.20.0.5", "169.254.1.1", "100.100.1.1", "::1", "fd12::1", "0.0.0.0")
+    for (a in private) org.junit.Assert.assertTrue(a, com.offlineai.assistant.web.PageLinks.isPrivate(java.net.InetAddress.getByName(a)))
+    for (a in listOf("8.8.8.8", "94.200.1.1", "2001:4860:4860::8888")) {
+      org.junit.Assert.assertFalse(a, com.offlineai.assistant.web.PageLinks.isPrivate(java.net.InetAddress.getByName(a)))
+    }
+    org.junit.Assert.assertFalse(com.offlineai.assistant.web.PageLinks.reachesPublicAddress("localhost"))
+  }
 }

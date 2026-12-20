@@ -39,6 +39,28 @@ object PageLinks {
     return '.' in host
   }
 
+  /**
+   * False when [host] leads to the phone itself or a home or office network, after looking up its
+   * address. A public-sounding name can still point to a private address.
+   */
+  fun reachesPublicAddress(host: String): Boolean {
+    val addresses = runCatching { java.net.InetAddress.getAllByName(host) }.getOrNull() ?: return false
+    return addresses.isNotEmpty() && addresses.none { isPrivate(it) }
+  }
+
+  fun isPrivate(address: java.net.InetAddress): Boolean {
+    if (address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress ||
+      address.isAnyLocalAddress || address.isMulticastAddress) return true
+    val bytes = address.address
+    if (bytes.size == 4) {
+      val a = bytes[0].toInt() and 0xff
+      val b = bytes[1].toInt() and 0xff
+      return a == 0 || (a == 100 && b in 64..127)
+    }
+    // IPv6 unique local addresses (fc00::/7).
+    return (bytes[0].toInt() and 0xfe) == 0xfc
+  }
+
   /** The page's title, from its og:title or title tag. */
   fun title(html: String): String {
     val og =
