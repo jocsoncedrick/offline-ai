@@ -174,7 +174,13 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
-      VoiceSettingsSection(readAloud = readAloud, onReadAloud = { app.voiceSettings.setReadAloud(it) })
+      val handsFree by app.voiceSettings.handsFree.collectAsStateWithLifecycle()
+      VoiceSettingsSection(
+        readAloud = readAloud,
+        handsFree = handsFree,
+        onReadAloud = { app.voiceSettings.setReadAloud(it) },
+        onHandsFree = { app.voiceSettings.setHandsFree(it) },
+      )
       PrivacySettings(
         lockOn = lockOn,
         canLock = canUseLock(context),
@@ -249,9 +255,14 @@ fun AnswerAndLookSettings(
   }
 }
 
-/** The "Read answers to spoken questions" switch. */
+/** The "Read answers to spoken questions" and "Hands-free conversation" switches. */
 @Composable
-fun VoiceSettingsSection(readAloud: Boolean, onReadAloud: (Boolean) -> Unit) {
+fun VoiceSettingsSection(
+  readAloud: Boolean,
+  handsFree: Boolean,
+  onReadAloud: (Boolean) -> Unit,
+  onHandsFree: (Boolean) -> Unit,
+) {
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("Voice", style = MaterialTheme.typography.titleSmall)
     SettingSwitch(
@@ -259,8 +270,17 @@ fun VoiceSettingsSection(readAloud: Boolean, onReadAloud: (Boolean) -> Unit) {
       detail =
         "When you ask with the microphone, the answer is read aloud with the phone's voice. " +
           "Tap the stop button under the answer to stop it.",
-      checked = readAloud,
+      checked = readAloud || handsFree,
       onChange = onReadAloud,
+      enabled = !handsFree,
+    )
+    SettingSwitch(
+      title = "Hands-free conversation",
+      detail =
+        "After you speak, your question is sent by itself, the answer is read aloud, and the " +
+          "microphone opens again for your next question. Tap stop, or say nothing, to end it.",
+      checked = handsFree,
+      onChange = onHandsFree,
     )
   }
 }

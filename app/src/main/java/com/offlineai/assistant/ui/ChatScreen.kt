@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -133,6 +134,9 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   // True while the message box holds words that were spoken, so the answer can be read aloud.
   var dictated by remember { mutableStateOf(false) }
   var readNextAnswer by remember { mutableStateOf(false) }
+  // Hands-free conversation: send a spoken question by itself, and listen again after the answer.
+  var autoSend by remember { mutableStateOf(false) }
+  var listenAfterId by remember { mutableStateOf<String?>(null) }
   val startDictation = {
     // Stop any answer being read aloud, so the microphone doesn't hear the phone's own voice.
     app.speaker.stop()
@@ -140,6 +144,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       onText = {
         input = SpeechText.append(input, it)
         dictated = true
+        if (app.voiceSettings.handsFree.value) autoSend = true
       },
       onProblem = { message -> scope.launch { snackbar.showSnackbar(message) } },
     )
@@ -214,16 +219,45 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
   val answering = streaming != null
 
+  val sendMessage: () -> Unit = {
+    if (vm.send(input, replaceFromId = editingId)) {
+      val voice = app.voiceSettings
+      readNextAnswer = dictated && (voice.readAloud.value || voice.handsFree.value)
+      dictated = false
+      input = ""
+      editingId = null
+    }
+  }
+
+  // Hands-free: once the answer has been read to its end, listen for the next question.
+  val currentOnMic by rememberUpdatedState(onMic)
+  LaunchedEffect(Unit) {
+    app.speaker.finished.collect { id ->
+      if (id == listenAfterId) {
+        listenAfterId = null
+        if (app.voiceSettings.handsFree.value && !listening) currentOnMic()
+      }
+    }
+  }
+
   // Reads the answer to a spoken question aloud when "Read answers to spoken questions" is on.
   LaunchedEffect(answering) {
     if (answering || !readNextAnswer) return@LaunchedEffect
     readNextAnswer = false
     val last = vm.messages.value.lastOrNull() ?: return@LaunchedEffect
     if (!last.fromUser && !last.isError && !last.stopped) {
+      if (app.voiceSettings.handsFree.value) listenAfterId = last.id
       app.speaker.toggle(last.id, plainAnswer(last.text))
     }
   }
   val ready = engineState is LlmEngine.State.Ready
+
+  // Hands-free: a question that was just spoken is sent as soon as the microphone stops.
+  LaunchedEffect(autoSend) {
+    if (!autoSend) return@LaunchedEffect
+    autoSend = false
+    if (ready && !answering && input.isNotBlank()) sendMessage()
+  }
 
   val startNewChat = {
     vm.newChat()
@@ -519,14 +553,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           listening = listening,
           onMic = onMic,
           onPlus = { showTools = true },
-          onSend = {
-            if (vm.send(input, replaceFromId = editingId)) {
-              readNextAnswer = dictated && app.voiceSettings.readAloud.value
-              dictated = false
-              input = ""
-              editingId = null
-            }
-          },
+          onSend = sendMessage,
           onStop = { vm.stop() },
         )
       }

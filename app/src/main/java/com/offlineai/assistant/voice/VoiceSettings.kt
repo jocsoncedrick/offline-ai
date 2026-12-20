@@ -17,7 +17,20 @@ class VoiceSettings(context: Context) {
     prefs.edit().putBoolean(KEY_READ_ALOUD, on).apply()
   }
 
+  private val _handsFree = MutableStateFlow(prefs.getBoolean(KEY_HANDS_FREE, false))
+  /**
+   * A spoken question is sent by itself, its answer is read aloud, and the microphone opens
+   * again for the next question.
+   */
+  val handsFree: StateFlow<Boolean> = _handsFree
+
+  fun setHandsFree(on: Boolean) {
+    _handsFree.value = on
+    prefs.edit().putBoolean(KEY_HANDS_FREE, on).apply()
+  }
+
   private companion object {
     const val KEY_READ_ALOUD = "read_spoken_answers"
+    const val KEY_HANDS_FREE = "hands_free"
   }
 }

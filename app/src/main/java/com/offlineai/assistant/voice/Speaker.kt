@@ -20,6 +20,10 @@ class Speaker(private val context: Context) {
   /** The id of the message being read aloud, or null. */
   val speakingId: StateFlow<String?> = _speakingId
 
+  private val _finished = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+  /** The id of each message read to its end. Not sent when reading is stopped. */
+  val finished: kotlinx.coroutines.flow.SharedFlow<String> = _finished
+
   /** Starts reading [text]. Reading the same message again stops it. */
   fun toggle(id: String, text: String) {
     if (_speakingId.value == id) {
@@ -81,7 +85,10 @@ class Speaker(private val context: Context) {
       override fun onStart(utteranceId: String?) {}
 
       override fun onDone(utteranceId: String?) {
-        if (utteranceId?.endsWith("|last") == true) _speakingId.value = null
+        if (utteranceId?.endsWith("|last") == true) {
+          _speakingId.value = null
+          _finished.tryEmit(utteranceId.substringBeforeLast('|'))
+        }
       }
 
       @Deprecated("Deprecated in Java")

@@ -174,7 +174,7 @@ class ScreenshotTest {
           onThemeMode = {},
           onTextSize = {},
         )
-        VoiceSettingsSection(readAloud = true, onReadAloud = {})
+        VoiceSettingsSection(readAloud = true, handsFree = false, onReadAloud = {}, onHandsFree = {})
       }
     }
     save("11-settings-answers-text-size-voice")
