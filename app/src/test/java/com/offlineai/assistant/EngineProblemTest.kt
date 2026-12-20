@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.offlineai.assistant.download.DownloadEta
 import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.ui.engineProblemRes
+import com.offlineai.assistant.ui.etaText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,5 +57,18 @@ class EngineProblemTest {
     assertEquals("دقيقتان", res.getQuantityString(R.plurals.eta_minutes, 2, "2"))
     assertEquals("5 دقائق", res.getQuantityString(R.plurals.eta_minutes, 5, "5"))
     assertEquals("12 دقيقة", res.getQuantityString(R.plurals.eta_minutes, 12, "12"))
+  }
+
+  @Test fun timeLeftInEnglish() {
+    assertEquals("Less than a minute left", etaText(res, 0))
+    assertEquals("About 1 minute left", etaText(res, 1))
+    assertEquals("About 2 hours 5 minutes left", etaText(res, 125))
+    assertEquals("More than a day left", etaText(res, 2000))
+  }
+
+  @Test
+  @Config(qualifiers = "ar")
+  fun timeLeftInArabic() {
+    assertEquals("يتبقى نحو ساعتان و5 دقائق", etaText(res, 125))
   }
 }

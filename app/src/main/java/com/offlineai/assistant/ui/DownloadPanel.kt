@@ -206,36 +206,25 @@ private fun progressText(done: Long, total: Long): String {
 
 /** "About 12 minutes left" and so on, in the app's language, or null before the speed is known. */
 @Composable
-private fun etaText(remaining: Long, bytesPerSecond: Double?): String? {
-  val minutes = DownloadEta.minutesLeft(remaining, bytesPerSecond) ?: return null
-  fun mins(m: Long): String = pluralStringResourceOf(R.plurals.eta_minutes, m)
+private fun etaText(remaining: Long, bytesPerSecond: Double?): String? =
+  etaText(LocalContext.current.resources, DownloadEta.minutesLeft(remaining, bytesPerSecond))
+
+/** The words for [minutes] left; numbers stay in Western digits. */
+fun etaText(res: android.content.res.Resources, minutes: Long?): String? {
+  if (minutes == null) return null
+  fun plural(id: Int, count: Long): String {
+    val n = count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    return res.getQuantityString(id, n, n.toString())
+  }
   return when {
-    minutes == 0L -> stringResource(R.string.eta_less_minute)
-    minutes < 60 -> stringResource(R.string.eta_about, mins(minutes))
-    minutes >= 24 * 60 -> stringResource(R.string.eta_day)
+    minutes == 0L -> res.getString(R.string.eta_less_minute)
+    minutes < 60 -> res.getString(R.string.eta_about, plural(R.plurals.eta_minutes, minutes))
+    minutes >= 24 * 60 -> res.getString(R.string.eta_day)
     else -> {
-      val hours = pluralStringResourceOf(R.plurals.eta_hours, minutes / 60)
+      val hours = plural(R.plurals.eta_hours, minutes / 60)
       val rest = minutes % 60
-      if (rest == 0L) stringResource(R.string.eta_about, hours)
-      else stringResource(R.string.eta_about_two, hours, mins(rest))
+      if (rest == 0L) res.getString(R.string.eta_about, hours)
+      else res.getString(R.string.eta_about_two, hours, plural(R.plurals.eta_minutes, rest))
     }
   }
-}
-
-@Composable
-private fun failureText(error: String): String =
-  when (error) {
-    DownloadWorker.ERR_STORAGE -> stringResource(R.string.err_storage)
-    DownloadWorker.ERR_NETWORK -> stringResource(R.string.err_network)
-    DownloadWorker.ERR_VERIFY -> stringResource(R.string.err_verify)
-    DownloadWorker.ERR_LOGIN -> stringResource(R.string.err_login, AppConfig.SUPPORT_EMAIL)
-    DownloadWorker.ERR_NOT_FOUND -> stringResource(R.string.err_not_found, AppConfig.SUPPORT_EMAIL)
-    else -> stringResource(R.string.err_other)
-  }
-
-/** A plural label such as "3 minutes", with the number written in Western digits. */
-@Composable
-private fun pluralStringResourceOf(id: Int, count: Long): String {
-  val n = count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-  return LocalContext.current.resources.getQuantityString(id, n, n.toString())
 }
