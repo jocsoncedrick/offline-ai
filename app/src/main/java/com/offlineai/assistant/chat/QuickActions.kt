@@ -35,7 +35,7 @@ enum class QuickAction(
   MATH(
     "math",
     "Solve math",
-    "Type a math problem, a unit conversion, a date or a time in another city",
+    "Type a math problem, a conversion, a date, VAT, a bill to split or a loan",
     usesCalculator = true,
   );
 
@@ -310,7 +310,7 @@ object Prompts {
         wrap(
           listOf(
             "Solve the problem below.",
-            "For every piece of arithmetic, unit conversion or date sum, call the calculate tool and use the result it returns. Never work out numbers yourself.",
+            "For every piece of arithmetic, unit conversion, date sum, percentage, VAT sum, bill split or loan payment, call the calculate tool and use the result it returns. Never work out numbers yourself.",
             "Show the steps briefly, then finish with a line that begins \"Answer:\".",
           ),
           "Problem:",
