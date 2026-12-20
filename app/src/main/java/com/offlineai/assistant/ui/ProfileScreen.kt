@@ -190,7 +190,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         title = "Read answers to spoken questions",
         detail =
           "When you ask with the microphone, the answer is read aloud with the phone's voice. " +
-            "Tap the speaker under the answer to stop it.",
+            "Tap the stop button under the answer to stop it.",
         checked = readAloud,
         onChange = { app.voiceSettings.setReadAloud(it) },
       )
