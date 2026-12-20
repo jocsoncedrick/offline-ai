@@ -9,16 +9,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
+import com.offlineai.assistant.chat.Profile
+import com.offlineai.assistant.ui.AnswerAndLookSettings
+import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
 import com.offlineai.assistant.ui.HistoryDrawer
 import com.offlineai.assistant.ui.OfflineAiTheme
@@ -72,9 +78,9 @@ class ScreenshotTest {
   }
 
   @Composable
-  private fun History() {
+  private fun History(summaries: List<ChatSummary> = chats) {
     HistoryDrawer(
-      summaries = chats,
+      summaries = summaries,
       searchResults = null,
       query = "",
       onQueryChange = {},
@@ -102,6 +108,24 @@ class ScreenshotTest {
   }
 
   @Test fun conversation() {
+    show(dark = false) { Conversation() }
+    save("03-conversation")
+  }
+
+  @Test fun conversationLargestText() {
+    show(dark = false) {
+      val density = LocalDensity.current
+      CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * TextSize.LARGEST.scale)
+      ) {
+        Conversation()
+      }
+    }
+    save("12-conversation-largest-text")
+  }
+
+  @Composable
+  private fun Conversation() {
     val question = ChatMessage("q", true, "What's 250 dirhams in euros, and the weather in Muscat?", now)
     val answer =
       ChatMessage(
@@ -116,23 +140,44 @@ class ScreenshotTest {
             WebSource("Open-Meteo", "https://open-meteo.com"),
           ),
       )
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+      UserMessage(question, canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+      AssistantMessage(
+        answer,
+        canRegenerate = true,
+        speaking = false,
+        onCopy = {},
+        onShare = {},
+        onRegenerate = {},
+        onReport = {},
+        onRate = {},
+        onSpeak = {},
+      )
+    }
+  }
+
+  @Test fun historyPinnedAndBackup() {
+    val withPins =
+      listOf(ChatSummary("p", "Lease for the new flat", now - 40 * day, pinned = true)) + chats
+    show(dark = false) { History(withPins) }
+    save("10-history-pinned-and-backup")
+  }
+
+  @Test fun answerAndVoiceSettings() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        UserMessage(question, canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
-        AssistantMessage(
-          answer,
-          canRegenerate = true,
-          speaking = false,
-          onCopy = {},
-          onShare = {},
-          onRegenerate = {},
-          onReport = {},
-          onRate = {},
-          onSpeak = {},
+        AnswerAndLookSettings(
+          answerLength = Profile.SHORT,
+          themeMode = ThemeMode.SYSTEM,
+          textSize = TextSize.LARGE,
+          onAnswerLength = {},
+          onThemeMode = {},
+          onTextSize = {},
         )
+        VoiceSettingsSection(readAloud = true, onReadAloud = {})
       }
     }
-    save("03-conversation")
+    save("11-settings-answers-text-size-voice")
   }
 
   @Test fun historyList() {
