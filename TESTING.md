@@ -39,6 +39,8 @@ issue #3.
 
 - [ ] Tap attach, then pick two or three files at once (long-press the first one in the file
       picker): all are attached. Picking more than three adds the first three and says so.
+- [ ] Attach a very long file (a PDF of more than 30 pages or a long book): a note says only its
+      first part was read.
 - [ ] Attach a Word (.docx) file and ask for a summary. Tables in the file come through.
 - [ ] Attach an Excel (.xlsx) file and ask what is in it. Each sheet comes through as rows of cells.
 - [ ] Attach a PowerPoint (.pptx) file and ask for a summary. Each slide and its speaker notes come through.

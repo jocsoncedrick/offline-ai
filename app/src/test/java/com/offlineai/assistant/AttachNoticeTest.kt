@@ -24,4 +24,14 @@ class AttachNoticeTest {
       AttachNotice.forBatch(emptyList(), 4, 3),
     )
   }
+
+  @Test
+  fun longFilesSayOnlyTheFirstPartWasRead() {
+    assertEquals(
+      "Report.pdf is long, so only its first part (about 20,000 words) was read.",
+      AttachNotice.partRead("Report.pdf", 120_000),
+    )
+    assertEquals(true, AttachNotice.reachedLimit(119_000, 120_000))
+    assertEquals(false, AttachNotice.reachedLimit(40_000, 120_000))
+  }
 }

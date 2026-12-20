@@ -165,7 +165,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     viewModelScope.launch {
       when (val r = store.addImage(uri)) {
-        is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+        is AttachResult.Added -> {
+          _pending.value = _pending.value + r.attachment
+          r.note?.let { _notice.value = it }
+        }
         is AttachResult.Problem -> _notice.value = r.message
       }
       done()
@@ -179,7 +182,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     viewModelScope.launch {
       when (val r = store.addFile(uri)) {
-        is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+        is AttachResult.Added -> {
+          _pending.value = _pending.value + r.attachment
+          r.note?.let { _notice.value = it }
+        }
         is AttachResult.Problem -> _notice.value = r.message
       }
     }
@@ -195,15 +201,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     viewModelScope.launch {
       val problems = mutableListOf<String>()
+      val notes = mutableListOf<String>()
       for (uri in uris.take(room)) {
         when (val r = store.addFile(uri)) {
-          is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+          is AttachResult.Added -> {
+            _pending.value = _pending.value + r.attachment
+            r.note?.let { notes.add(it) }
+          }
           is AttachResult.Problem -> problems.add(r.message)
         }
       }
-      AttachNotice.forBatch(problems, (uris.size - room).coerceAtLeast(0), MAX_FILES)?.let {
-        _notice.value = it
-      }
+      val told =
+        listOfNotNull(
+          AttachNotice.forBatch(problems, (uris.size - room).coerceAtLeast(0), MAX_FILES),
+          notes.joinToString(" ").ifEmpty { null },
+        )
+      if (told.isNotEmpty()) _notice.value = told.joinToString(" ")
     }
   }
 

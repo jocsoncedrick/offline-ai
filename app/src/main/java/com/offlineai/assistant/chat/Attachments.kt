@@ -25,7 +25,8 @@ data class Attachment(val id: String, val name: String, val isImage: Boolean) {
 
 /** The result of trying to attach something. */
 sealed interface AttachResult {
-  data class Added(val attachment: Attachment) : AttachResult
+  /** [note] is told to the person, for example when only the first part of a long file was read. */
+  data class Added(val attachment: Attachment, val note: String? = null) : AttachResult
 
   data class Problem(val message: String) : AttachResult
 }
@@ -113,20 +114,32 @@ class AttachmentStore(private val context: Context) {
             else -> decoded.take(MAX_TEXT_CHARS)
           }
         if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
-        val att = Attachment(UUID.randomUUID().toString(), name, false)
-        fileFor(att).writeText(text)
-        AttachResult.Added(att)
+        val plain = !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded)
+        val cut =
+          raw.size >= MAX_FILE_BYTES ||
+            (if (plain) decoded.length > MAX_TEXT_CHARS
+            else AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+        saved(name, text, cut)
       } catch (e: Exception) {
         AttachResult.Problem("That file could not be opened.")
       }
     }
 
+  /** Keeps a file's text for the chat, with a note when only its first part was read. */
+  private fun saved(name: String, text: String, cut: Boolean): AttachResult {
+    val att = Attachment(UUID.randomUUID().toString(), name, false)
+    fileFor(att).writeText(text)
+    return AttachResult.Added(att, if (cut) AttachNotice.partRead(name, text.length) else null)
+  }
+
   private fun addPdf(uri: Uri, name: String): AttachResult {
     return try {
       com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
+      var pages = 0
       val text =
         context.contentResolver.openInputStream(uri)?.use { input ->
           com.tom_roush.pdfbox.pdmodel.PDDocument.load(input).use { doc ->
+            pages = doc.numberOfPages
             val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
             stripper.endPage = MAX_PDF_PAGES
             stripper.getText(doc)
@@ -138,9 +151,7 @@ class AttachmentStore(private val context: Context) {
           "$name has no text the AI can read (it may be a scan). Take a photo of the page instead."
         )
       }
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(clean.take(MAX_TEXT_CHARS))
-      AttachResult.Added(att)
+      saved(name, clean.take(MAX_TEXT_CHARS), cut = pages > MAX_PDF_PAGES || clean.length > MAX_TEXT_CHARS)
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be protected or damaged.")
     }
@@ -152,9 +163,7 @@ class AttachmentStore(private val context: Context) {
         context.contentResolver.openInputStream(uri)?.use { WordText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem("$name could not be read. It may not be a Word file.")
       if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(text)
-      AttachResult.Added(att)
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be protected or damaged.")
     }
@@ -166,9 +175,7 @@ class AttachmentStore(private val context: Context) {
         context.contentResolver.openInputStream(uri)?.use { ExcelText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem("$name could not be read. It may not be an Excel file.")
       if (text.isBlank()) return AttachResult.Problem("$name has no cells the AI can read.")
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(text)
-      AttachResult.Added(att)
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be protected or damaged.")
     }
@@ -180,9 +187,7 @@ class AttachmentStore(private val context: Context) {
         context.contentResolver.openInputStream(uri)?.use { SlidesText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem("$name could not be read. It may not be a PowerPoint file.")
       if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(text)
-      AttachResult.Added(att)
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be protected or damaged.")
     }
@@ -194,9 +199,7 @@ class AttachmentStore(private val context: Context) {
         context.contentResolver.openInputStream(uri)?.use { OdfText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem("$name could not be read. It may not be an OpenDocument file.")
       if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(text)
-      AttachResult.Added(att)
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be password-protected or damaged.")
     }
@@ -208,9 +211,7 @@ class AttachmentStore(private val context: Context) {
         context.contentResolver.openInputStream(uri)?.use { EbookText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem("$name could not be read. It may not be an e-book.")
       if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
-      val att = Attachment(UUID.randomUUID().toString(), name, false)
-      fileFor(att).writeText(text)
-      AttachResult.Added(att)
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: EbookText.Locked) {
       AttachResult.Problem("$name is locked by the shop that sold it, so the AI can't read it.")
     } catch (e: Exception) {
