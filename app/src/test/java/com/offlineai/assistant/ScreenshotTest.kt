@@ -1171,6 +1171,8 @@ class ScreenshotTest {
       }
     }
     save("47-arabic-emergency-numbers-dark")
+  }
+
   @Test fun closedLastTimeCard() {
     show(dark = false) {
       com.offlineai.assistant.ui.Welcome(
