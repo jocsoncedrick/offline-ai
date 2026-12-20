@@ -248,3 +248,8 @@ issue #3.
 
 - Ask a question, open the answer's ⋯ menu and check the speed lines. Close and reopen the app: they are still there.
 - Ask the same question with E2B and with E4B and note both numbers.
+
+## Open in email app
+
+- Ask "Write an email to someone@example.com asking for a day off". Tap Open in email app: Gmail (or Samsung Email) opens with the address, subject and text filled in.
+- Ask in Arabic, such as "اكتب ايميل لمديري أطلب إجازة". The button shows and the text is in Arabic.

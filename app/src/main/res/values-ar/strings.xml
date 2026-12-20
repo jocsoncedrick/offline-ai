@@ -506,4 +506,8 @@
     <string name="answer_took">استغرقت الإجابة %1$s ثانية</string>
     <string name="answer_speed_detail">أول الكلمات بعد %1$s ث، ثم نحو %2$s كلمة في الثانية</string>
     <string name="answer_first_words">أول الكلمات بعد %1$s ث</string>
+    <string name="open_in_email_app">فتح في تطبيق البريد</string>
+    <string name="email_to">إلى %1$s</string>
+    <string name="email_you_send">تراجعها وترسلها بنفسك</string>
+    <string name="no_mail_app_found">لم يُعثر على تطبيق بريد في هذا الهاتف.</string>
 </resources>
