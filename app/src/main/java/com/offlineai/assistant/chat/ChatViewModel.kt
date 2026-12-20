@@ -522,7 +522,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       running?.join()
       repository.deleteAll()
-      store.deleteAll()
+      // A photo or file attached but not sent yet stays, ready to send.
+      val keep = _pending.value.map { it.id }.toSet()
+      kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        store.deleteUnused(keep, now = System.currentTimeMillis() + 1, minAgeMs = 0)
+      }
     }
   }
 
