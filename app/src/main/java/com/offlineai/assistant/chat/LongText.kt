@@ -30,11 +30,14 @@ object LongText {
 
   /**
    * Whether a message too long to hold at once can be read in parts. That only works where the
-   * answer can be written from notes: an ordinary message, Summarise or Explain simply. Fixing,
-   * translating or rewriting needs every word, so those still ask for a shorter text.
+   * answer can be written from notes: an ordinary message, Summarise, Explain simply or Meeting
+   * notes. Fixing, translating or rewriting needs every word, so those still ask for a shorter text.
    */
   fun canReadInParts(action: QuickAction?): Boolean =
-    action == null || action == QuickAction.SUMMARISE || action == QuickAction.EXPLAIN
+    action == null ||
+      action == QuickAction.SUMMARISE ||
+      action == QuickAction.EXPLAIN ||
+      action == QuickAction.MEETING
 
   /** The start of a long pasted message on one line, to tell the notes what the person wants. */
   fun opening(text: String, max: Int = 300): String {
