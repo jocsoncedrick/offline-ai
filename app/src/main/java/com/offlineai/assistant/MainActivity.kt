@@ -43,9 +43,14 @@ class MainActivity : FragmentActivity() {
     readShortcut(intent)
   }
 
-  /** Picks up the "New chat", "Ask by voice" and "Record a voice note" shortcuts on the app icon. */
+  /**
+   * Picks up the "New chat", "Ask by voice" and "Record a voice note" shortcuts on the app icon,
+   * and the assistant button.
+   */
   private fun readShortcut(intent: Intent?) {
-    val action = intent?.action ?: return
+    var action = intent?.action ?: return
+    // Opened as the phone's assistant (side or home button held): start a new chat.
+    if (action == Intent.ACTION_ASSIST) action = OfflineAiApp.SHORTCUT_NEW_CHAT
     if (action in OfflineAiApp.SHORTCUTS) {
       (application as OfflineAiApp).shortcut.value = action
     }

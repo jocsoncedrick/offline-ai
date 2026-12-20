@@ -65,6 +65,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Lets Offline AI be picked as the phone's digital assistant app, so pressing and
+                 holding the side or home button opens a new chat. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- "New chat" and "Ask by voice" when the app icon is pressed and held. -->
             <meta-data
                 android:name="android.app.shortcuts"

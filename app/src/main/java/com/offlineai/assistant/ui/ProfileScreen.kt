@@ -205,6 +205,11 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         listenLanguage = listenLanguage,
         onListenLanguage = { app.voiceSettings.setListenLanguage(it) },
       )
+      var isAssistant by remember { mutableStateOf(PhoneAssistant.isHeld(context)) }
+      androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        isAssistant = PhoneAssistant.isHeld(context)
+      }
+      AssistantSetting(isAssistant = isAssistant, onOpenSettings = { PhoneAssistant.openSettings(context) })
       PrivacySettings(
         lockOn = lockOn,
         canLock = canUseLock(context),
@@ -343,6 +348,22 @@ fun VoiceSettingsSection(
       for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
         FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
       }
+    }
+  }
+}
+
+/** Picking Offline AI as the phone's digital assistant, so holding the side button opens it. */
+@Composable
+fun AssistantSetting(isAssistant: Boolean, onOpenSettings: () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(stringResource(R.string.phone_assistant), style = MaterialTheme.typography.titleSmall)
+    Text(
+      stringResource(if (isAssistant) R.string.phone_assistant_on else R.string.phone_assistant_detail),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
+      Text(stringResource(if (isAssistant) R.string.phone_assistant_change else R.string.phone_assistant_set))
     }
   }
 }

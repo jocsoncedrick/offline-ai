@@ -526,4 +526,10 @@
     <string name="picture_footer">أجاب عنه Offline AI بدون إنترنت</string>
     <string name="picture_failed">تعذّر إنشاء الصورة. جرّب المشاركة كنص.</string>
     <string name="new_picture">شارك أي إجابة كصورة من قائمة ⋯</string>
+    <string name="phone_assistant">مساعد الهاتف</string>
+    <string name="phone_assistant_detail">اختر Offline AI كتطبيق المساعد الرقمي، ليفتح الضغط المطوّل على الزر الجانبي محادثة جديدة. في سامسونج، اضبط الزر الجانبي على المساعد الرقمي أيضاً.</string>
+    <string name="phone_assistant_on">Offline AI هو مساعد هاتفك. اضغط مطولاً على الزر الجانبي لبدء محادثة جديدة.</string>
+    <string name="phone_assistant_set">فتح إعدادات الهاتف</string>
+    <string name="phone_assistant_change">التغيير من إعدادات الهاتف</string>
+    <string name="new_assistant">اجعل Offline AI مساعد هاتفك من الإعدادات</string>
 </resources>

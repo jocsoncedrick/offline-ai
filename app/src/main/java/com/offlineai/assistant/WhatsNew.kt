@@ -20,6 +20,7 @@ object WhatsNew {
       R.string.new_widget,
       R.string.new_calculator,
       R.string.new_picture,
+      R.string.new_assistant,
     )
 
   private const val PREFS = "whats_new"

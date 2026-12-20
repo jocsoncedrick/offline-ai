@@ -1137,4 +1137,14 @@ class ScreenshotTest {
     }
     save("42-send-message")
   }
+
+  @Test fun phoneAssistantSetting() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        com.offlineai.assistant.ui.AssistantSetting(isAssistant = false, onOpenSettings = {})
+        com.offlineai.assistant.ui.AssistantSetting(isAssistant = true, onOpenSettings = {})
+      }
+    }
+    save("45-phone-assistant-setting-dark")
+  }
 }
