@@ -257,3 +257,7 @@ issue #3.
 ## More calculator units
 
 - Ask "how many grams is 2 tola of gold", "32 psi in bar", "500 calories in kJ" and "150 hp in kW". The answer shows the calculator line.
+
+## Send in WhatsApp
+
+- Ask "Write a WhatsApp message to my landlord that the AC is broken". Tap Send in WhatsApp: WhatsApp opens its contact list with the text ready. Pick a contact and check the text before sending.

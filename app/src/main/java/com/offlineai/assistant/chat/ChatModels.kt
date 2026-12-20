@@ -41,6 +41,8 @@ data class ChatMessage(
   val speed: AnswerSpeed? = null,
   /** An email the person asked the AI to write, offered as a button for their email app. */
   val email: EmailDraft? = null,
+  /** A WhatsApp or text message the person asked the AI to write, offered as a button. */
+  val textMessage: MessageDraft? = null,
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -64,6 +66,7 @@ data class ChatMessage(
       if (places.isNotEmpty()) put("places", JSONArray().also { a -> places.forEach { a.put(it.toJson()) } })
       speed?.let { put("speed", it.toJson()) }
       email?.let { put("email", it.toJson()) }
+      textMessage?.let { put("textMessage", it.toJson()) }
     }
 
   companion object {
@@ -112,6 +115,7 @@ data class ChatMessage(
           } ?: emptyList(),
         speed = AnswerSpeed.fromJson(o.optJSONObject("speed")),
         email = EmailDraft.fromJson(o.optJSONObject("email")),
+        textMessage = MessageDraft.fromJson(o.optJSONObject("textMessage")),
       )
     }
   }

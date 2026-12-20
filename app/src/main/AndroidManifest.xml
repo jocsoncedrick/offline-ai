@@ -19,6 +19,9 @@
 
     <!-- Needed to find an email app for the "Report this answer" button. -->
     <queries>
+        <!-- To offer "Send in WhatsApp" for a message the AI wrote, only when WhatsApp is installed. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <!-- Needed to find the phone's text-to-speech voice for reading answers aloud. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
