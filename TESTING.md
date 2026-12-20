@@ -227,3 +227,11 @@ issue #3.
 - [ ] Press and hold the app icon: "Record a voice note" opens a new chat with the recorder.
 - [ ] On the E4B model too, if it is downloaded.
 
+## Calendar, timer and alarm
+- [ ] Ask "Remind me about the dentist on Tuesday at 10": an "Add to calendar" button shows with
+      the right day and time, and tapping it opens the calendar with the event filled in.
+- [ ] The answer never says the event was saved; it is saved only when you tap Save in the calendar.
+- [ ] Ask "Set a 10 minute timer for the eggs": a "Start 10:00 timer" button opens the clock app.
+- [ ] Ask "Wake me at 6:30": a "Set alarm for 06:30" button opens the clock app on that alarm.
+- [ ] Ask the same in Arabic: the buttons show, with Arabic labels when the app is in Arabic.
+- [ ] Close the app and open the chat again: the buttons are still there.
