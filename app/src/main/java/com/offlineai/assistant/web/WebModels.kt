@@ -72,4 +72,6 @@ object WebUse {
   const val FAILED = "failed"
   /** The search worked but found nothing useful. */
   const val NOTHING = "nothing"
+  /** A link in the message could not be opened or read. */
+  const val LINK_FAILED = "link_failed"
 }

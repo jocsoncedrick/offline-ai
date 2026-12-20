@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
@@ -151,6 +152,42 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
         }
       fromSports + direct + fromPages + wikiNew + rest
     }
+
+  /**
+   * Reads the pages behind links pasted into a message, for the model to answer from.
+   * A page that can't be reached, isn't a web page or has too little text is left out.
+   */
+  suspend fun readLinks(urls: List<String>, maxChars: Int): WebResults =
+    withContext(Dispatchers.IO) {
+      val call = Call(System.currentTimeMillis() + AppConfig.WEB_TIMEOUT_MS)
+      val watch = coroutineContext[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
+      try {
+        val each = (maxChars / urls.size.coerceAtLeast(1)).coerceAtLeast(400)
+        val pages =
+          coroutineScope {
+            urls.map { url ->
+              async {
+                val html = fetch(url, call, MAX_PAGE_BYTES, mapOf("Accept" to "text/html,application/xhtml+xml,text/plain;q=0.8"))
+                  ?: return@async null
+                if (!looksLikePage(html)) return@async null
+                val text = PageLinks.readable(html)
+                if (text.length < PageLinks.MIN_TEXT) return@async null
+                val title = PageLinks.title(html).ifEmpty { WebSource.siteOf(url) }
+                WebFinding(title, url, WebParse.cut(text, each))
+              }
+            }.awaitAll().filterNotNull()
+          }
+        WebResults(urls.joinToString(" "), pages, call.reached)
+      } finally {
+        watch?.dispose()
+      }
+    }
+
+  /** True for a web page or plain text, false for a PDF, picture or other file. */
+  private fun looksLikePage(body: String): Boolean {
+    val start = body.take(1024)
+    return !start.startsWith("%PDF") && start.none { it == '\u0000' }
+  }
 
   /** One search with the person's own web search service. Empty if it fails. */
   private fun fromProvider(provider: SearchProvider, query: String, maxChars: Int, call: Call): List<WebFinding> {
@@ -384,6 +421,8 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     const val CONNECT_TIMEOUT_MS = 5_000
     const val READ_TIMEOUT_MS = 7_000
     const val MAX_BYTES = 1_000_000
+    /** News and blog pages carry a lot of code around their text. */
+    const val MAX_PAGE_BYTES = 3_000_000
     /** A season's games come with logos and links for every game, so they are larger. */
     const val MAX_SPORTS_BYTES = 4_000_000
     const val MIN_REQUEST_MS = 500L

@@ -533,4 +533,7 @@
     <string name="phone_assistant_change">التغيير من إعدادات الهاتف</string>
     <string name="new_assistant">اجعل Offline AI مساعد هاتفك من الإعدادات</string>
     <string name="n_stop">إيقاف</string>
+    <string name="reading_link">جارٍ قراءة الرابط…</string>
+    <string name="link_failed">تعذّر فتح الرابط، لذلك لم يطّلع الذكاء الاصطناعي على تلك الصفحة.</string>
+    <string name="new_links_read">الصق رابط صفحة واسأل عنها، مثل \"لخّص هذا\"</string>
 </resources>

@@ -514,4 +514,7 @@
     <string name="phone_assistant_change">Change in phone settings</string>
     <string name="new_assistant">Set Offline AI as your phone\'s assistant in Settings</string>
     <string name="n_stop">Stop</string>
+    <string name="reading_link">Reading the link…</string>
+    <string name="link_failed">The link couldn\'t be opened, so the AI hasn\'t seen that page.</string>
+    <string name="new_links_read">Paste a web link and ask about the page, such as \"Summarise this\"</string>
 </resources>

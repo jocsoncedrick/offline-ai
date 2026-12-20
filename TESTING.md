@@ -279,3 +279,8 @@ issue #3.
 1. Ask for something long, then switch to another app.
 2. Pull down the notification shade: "Writing your answer" has a **Stop** button.
 3. Tap it and open the app: the answer stops where it was, with Continue under it.
+## Reading a pasted link
+
+1. Copy a news article link (for example from Gulf News or The National) and send "Summarise this" with the link.
+2. The status should say "Reading the link…", and the answer should match the article, with the page under Sources.
+3. Try a link to a page that needs a sign-in: the answer should say it couldn't read the page.

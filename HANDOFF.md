@@ -355,3 +355,14 @@ are cut at 5,400 pixels with "…". Pictures 43 and 44 come from `AnswerPictureT
 "Digital assistant app" list. When opened that way it starts a new chat (it is mapped to the New
 chat shortcut). Android doesn't let apps ask for the assistant role, so Settings has a "Phone
 assistant" section whose button opens the default-apps screen (`ui/PhoneAssistant.kt`).
+
+## Reading pasted links
+
+A message with an http or https link (up to two) reads those pages instead of searching:
+`web/PageLinks.kt` finds the links (never the phone itself or home-network addresses), and keeps
+the page's article or main text without menus, scripts, headers and footers;
+`WebSearch.readLinks` fetches them (3 MB cap, same time limit as searches). The model gets the
+text with `WebPrompt.withPages`; a page that can't be read gets `WebPrompt.linkUnreadable` and
+the note "The link couldn't be opened". This follows the same rules as web search: automatic
+search on, the mobile-data question, and offline notes. Pages built only by scripts read as
+unreadable.

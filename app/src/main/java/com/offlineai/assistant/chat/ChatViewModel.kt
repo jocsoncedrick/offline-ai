@@ -651,6 +651,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private fun wantsWeb(text: String, earlier: List<ChatMessage>): Boolean {
     if (_webSearch.value) return true
     if (!app.webSettings.auto.value) return false
+    // A pasted link: read the page it leads to.
+    if (com.offlineai.assistant.web.PageLinks.find(text).isNotEmpty()) return true
     if (WebIntent.classify(text) != WebNeed.NONE) return true
     // A short follow-up ("and tomorrow?") to an answer that used the web searches again.
     val last = earlier.lastOrNull()
@@ -1012,6 +1014,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         )
       }
     }
+    val links = com.offlineai.assistant.web.PageLinks.find(question)
+    if (links.isNotEmpty()) return readLinks(links, prompt, mine)
     if (mine == generation) _status.value = words(R.string.searching_web)
     val query = writeQuery(question, earlier)
     if (stopped.get()) return WebStep(prompt, emptyList(), WebUse.NONE)
@@ -1040,6 +1044,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.UNREACHABLE), emptyList(), WebUse.FAILED)
       else ->
         WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.NOTHING_FOUND), emptyList(), WebUse.NOTHING)
+    }
+  }
+
+  /** Reads the pages behind links pasted into the message and puts their text in front of the model. */
+  private suspend fun readLinks(links: List<String>, prompt: String, mine: Int): WebStep {
+    if (mine == generation) _status.value = words(R.string.reading_link)
+    val room = (maxPromptTokens() - Prompts.estimateTokens(prompt) - WEB_SPARE_TOKENS) * CHARS_PER_TOKEN
+    val budget = room.coerceAtMost(AppConfig.MAX_WEB_CHARS)
+    if (budget < MIN_WEB_CHARS) return WebStep(prompt, emptyList(), WebUse.NONE)
+    val results = app.web.readLinks(links, budget)
+    return if (results.findings.isNotEmpty()) {
+      WebStep(WebPrompt.withPages(prompt, results), results.findings.map { it.source }, WebUse.SEARCHED)
+    } else {
+      WebStep(WebPrompt.linkUnreadable(prompt), emptyList(), WebUse.LINK_FAILED)
     }
   }
 
