@@ -173,3 +173,33 @@ issue #3.
 - [ ] Ask "Which way is the Qibla?" with no city: it uses Dubai (the phone's time zone) and says
       about 258 degrees, west-southwest.
 - [ ] Ask "sunset in London on 2027-06-21": about 21:21, London time.
+
+## Gratuity and savings
+
+- [ ] Ask "My gratuity after 6 years on 12,000 basic?": the answer uses the calculator and gives
+      the amount in dirhams.
+- [ ] Ask "10,000 at 4% a year for 5 years, compounded monthly": about 12,210.
+
+## Keyboard and theme
+
+- [ ] Type a question and press Enter: it sends and the keyboard closes, so the answer is in view.
+- [ ] Shift+Enter (on a keyboard that has Shift) starts a new line instead of sending.
+- [ ] Settings > Theme: Light, Dark and System each change the app at once, and the choice is
+      kept after closing the app. The moon or sun in the side menu switches too.
+
+## Answers in the background
+
+- [ ] Ask something long, then switch to another app while it writes. A "Writing your answer"
+      notification shows.
+- [ ] Wait: a "Your answer is ready" notification arrives with the start of the answer. Tap it:
+      the app opens on the finished answer.
+- [ ] With app lock on, the ready notification says only "Open Offline AI to read it."
+- [ ] On the Samsung, try it with the battery set to "Optimised" and to "Unrestricted". Note
+      whether the answer still finishes with the screen off.
+- [ ] If Android asks to allow notifications, say No once: the answer still finishes, with no
+      notification.
+
+## Model problems
+
+- [ ] With a working model, the Model screen reads normally and shows no "Download again"
+      button. (A damaged file can't easily be made on a phone; the virtual phone test covers it.)
