@@ -160,8 +160,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         onChange = { app.webSettings.setAuto(it) },
       )
       SettingSwitch(
-        title = "Use mobile data without asking",
-        detail = "Otherwise the app asks first when you're not on Wi-Fi.",
+        title = "Search on mobile data",
+        detail = "Wi-Fi is used first. Without Wi-Fi, mobile data is used if it has internet; turn this off to be asked first.",
         checked = mobileData,
         onChange = { app.webSettings.setMobileData(it) },
       )

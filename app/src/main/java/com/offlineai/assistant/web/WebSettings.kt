@@ -12,8 +12,8 @@ class WebSettings(context: Context) {
   /** Search by itself, when online, for questions about news, weather, prices and the like. */
   val auto: StateFlow<Boolean> = _auto
 
-  private val _mobileData = MutableStateFlow(prefs.getBoolean(KEY_MOBILE_DATA, false))
-  /** Search on mobile data without asking first. Wi-Fi never needs asking. */
+  private val _mobileData = MutableStateFlow(prefs.getBoolean(KEY_MOBILE_DATA, true))
+  /** Search on mobile data when there is no Wi-Fi (on by default). If off, the app asks first. */
   val mobileData: StateFlow<Boolean> = _mobileData
 
   fun setAuto(on: Boolean) {
@@ -28,6 +28,6 @@ class WebSettings(context: Context) {
 
   private companion object {
     const val KEY_AUTO = "auto_search"
-    const val KEY_MOBILE_DATA = "mobile_data"
+    const val KEY_MOBILE_DATA = "mobile_data_search"
   }
 }
