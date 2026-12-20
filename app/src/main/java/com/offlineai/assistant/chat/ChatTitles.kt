@@ -15,4 +15,10 @@ object ChatTitles {
     val one = input.replace(Regex("\\s+"), " ").trim()
     return one.take(MAX_LENGTH).trim().ifEmpty { null }
   }
+
+  /** A file name made from a chat's title, safe on every phone and computer, ending in .[extension]. */
+  fun fileName(title: String, extension: String): String {
+    val safe = title.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim()
+    return safe.take(MAX_LENGTH).trim().ifEmpty { "Chat" } + "." + extension
+  }
 }

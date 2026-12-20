@@ -35,4 +35,11 @@ class ChatTitlesTest {
     assertEquals("My name", back.title)
     assertFalse(Chat.fromJson(JSONObject("""{"id":"c","title":"T"}""")).renamed)
   }
+
+  @Test
+  fun fileNamesDropCharactersPhonesAndComputersRefuse() {
+    assertEquals("Trip to Oman.pdf", ChatTitles.fileName("Trip to Oman", "pdf"))
+    assertEquals("AED EUR rate.pdf", ChatTitles.fileName("AED/EUR: rate?", "pdf"))
+    assertEquals("Chat.pdf", ChatTitles.fileName("  ***  ", "pdf"))
+  }
 }
