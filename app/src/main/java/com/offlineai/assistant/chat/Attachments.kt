@@ -98,7 +98,11 @@ class AttachmentStore(private val context: Context) {
             "$name isn't a text file, so the AI can't read it. Text files work best."
           )
         }
-        val text = raw.toString(Charsets.UTF_8).take(MAX_TEXT_CHARS)
+        val decoded = raw.toString(Charsets.UTF_8)
+        // A saved web page: its words only, not its code.
+        val text =
+          if (PageText.isSavedPage(name, decoded)) PageText.extract(decoded, MAX_TEXT_CHARS)
+          else decoded.take(MAX_TEXT_CHARS)
         if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
         val att = Attachment(UUID.randomUUID().toString(), name, false)
         fileFor(att).writeText(text)
