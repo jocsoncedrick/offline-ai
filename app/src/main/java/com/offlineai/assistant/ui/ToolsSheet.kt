@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.Summarize
 import androidx.compose.material.icons.outlined.Translate
@@ -51,6 +52,7 @@ fun QuickAction.icon(): ImageVector =
     QuickAction.SUMMARISE -> Icons.Outlined.Summarize
     QuickAction.TRANSLATE -> Icons.Outlined.Translate
     QuickAction.REWRITE -> Icons.Outlined.AutoFixHigh
+    QuickAction.EXPLAIN -> Icons.Outlined.School
     QuickAction.MATH -> Icons.Outlined.Calculate
   }
 
