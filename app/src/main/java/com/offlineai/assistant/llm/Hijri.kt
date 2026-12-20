@@ -38,10 +38,32 @@ internal object Hijri {
   private val FROM_NUMBERS = Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2}) (?:hijri|ah)(?: (?:to|in) (?:gregorian|western)(?: date)?)?\\??$")
   private val FROM_WORDS = Regex("^(\\d{1,2}) ([a-z ]{3,20}?) (\\d{4})(?: ah| hijri)?(?: (?:to|in) (?:gregorian|western)(?: date)?)?\\??$")
 
+  private val UNTIL_DATE = Regex("^(?:how many )?days (?:until|till|to|left until|left to) (\\d{1,2}) ([a-z ]{3,20}?) (\\d{4})(?: ah| hijri)?\\??$")
+  private val UNTIL_NAMED = Regex("^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?([a-z -]{3,30}?)\\??$")
+
+  /** Yearly days by their usual names: Hijri month and day. */
+  private val NAMED: Map<String, Pair<Int, Int>> =
+    mapOf(
+      "ramadan" to (9 to 1), "ramadhan" to (9 to 1), "ramzan" to (9 to 1),
+      "eid" to (10 to 1), "eid al fitr" to (10 to 1), "eid ul fitr" to (10 to 1), "eid fitr" to (10 to 1),
+      "eid al adha" to (12 to 10), "eid ul adha" to (12 to 10), "eid adha" to (12 to 10),
+      "arafah" to (12 to 9), "arafat" to (12 to 9), "day of arafah" to (12 to 9),
+      "islamic new year" to (1 to 1), "hijri new year" to (1 to 1), "muharram" to (1 to 1),
+    )
+
   /** The answer if [text] asks for a Hijri date or converts one, or null if it does not. */
   fun evaluate(text: String, today: LocalDate = LocalDate.now()): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
     if (TODAY.matches(t)) return toHijri(today)
+    UNTIL_DATE.matchEntire(t)?.let { m ->
+      val month = SPELLINGS[simple(m.groupValues[2])] ?: return null
+      return countdown(m.groupValues[3].toInt(), month, m.groupValues[1].toInt(), today)
+    }
+    UNTIL_NAMED.matchEntire(t)?.let { m ->
+      val (month, day) = NAMED[simple(m.groupValues[1])] ?: return null
+      val year = nextYear(month, day, today)
+      return countdown(year, month, day, today)
+    }
     TO_HIJRI.matchEntire(t)?.let { m ->
       // A plain date with no "hijri" is a date sum's job, not this one.
       if (!t.contains("hijri") && !t.contains("islamic")) return null
@@ -85,6 +107,34 @@ internal object Hijri {
         throw Calculator.CalcException("$day ${MONTHS.getOrElse(month - 1) { "month $month" }} $year AH is not a date on this phone's Hijri calendar")
       }
     return "$date, ${weekday(date)} ($NOTE)"
+  }
+
+  /** The Hijri year in which [month] and [day] next come, today or later. */
+  private fun nextYear(month: Int, day: Int, today: LocalDate): Int {
+    val year =
+      try {
+        HijrahDate.from(today).get(ChronoField.YEAR)
+      } catch (e: DateTimeException) {
+        throw Calculator.CalcException("Today is outside the Hijri calendar on this phone")
+      }
+    val thisYear = runCatching { LocalDate.from(HijrahDate.of(year, month, day)) }.getOrNull()
+    return if (thisYear != null && !thisYear.isBefore(today)) year else year + 1
+  }
+
+  private fun countdown(year: Int, month: Int, day: Int, today: LocalDate): String {
+    val date =
+      try {
+        LocalDate.from(HijrahDate.of(year, month, day))
+      } catch (e: DateTimeException) {
+        throw Calculator.CalcException("$day ${MONTHS.getOrElse(month - 1) { "month $month" }} $year AH is not a date on this phone's Hijri calendar")
+      }
+    val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
+    val hijri = "$day ${MONTHS[month - 1]} $year AH"
+    return when {
+      days == 0L -> "today: $hijri is $date ($NOTE)"
+      days < 0 -> "${-days} days ago: $hijri was ${weekday(date)} $date ($NOTE)"
+      else -> "$days " + (if (days == 1L) "day" else "days") + " from today ($today) to $hijri, ${weekday(date)} $date ($NOTE)"
+    }
   }
 
   private fun weekday(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
