@@ -763,4 +763,47 @@ class ScreenshotTest {
     }
     save("29-arabic-model-problems-dark")
   }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicQuickActionAndOfflineNote() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "اعتذر لفريق العمل عن تأخير التقرير إلى يوم الخميس",
+            now,
+            action = "email",
+            options = mapOf("tone" to "friendly", "length" to "short"),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "مرحبًا فريق العمل،\n\nأعتذر عن تأخير التقرير. سأرسله يوم الخميس",
+            now,
+            stopped = true,
+            calculations = listOf("3 + 2 = 5"),
+            web = com.offlineai.assistant.chat.WebUse.OFFLINE,
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("30-arabic-quick-action-and-offline-note")
+  }
 }

@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -87,12 +89,12 @@ fun QuickActionSheet(
           .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(action.label, style = MaterialTheme.typography.headlineSmall)
+      Text(stringResource(action.labelRes()), style = MaterialTheme.typography.headlineSmall)
 
       OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        label = { Text(action.inputHint) },
+        label = { Text(stringResource(action.hintRes())) },
         modifier = Modifier.fillMaxWidth(),
         minLines = 3,
         maxLines = 8,
@@ -104,12 +106,12 @@ fun QuickActionSheet(
             if (pasted.isNotEmpty()) text = if (text.isBlank()) pasted else text + "\n" + pasted
           }
         ) {
-          Text("Paste")
+          Text(stringResource(R.string.paste))
         }
-        if (text.isNotEmpty()) TextButton(onClick = { text = "" }) { Text("Clear") }
+        if (text.isNotEmpty()) TextButton(onClick = { text = "" }) { Text(stringResource(R.string.clear)) }
       }
 
-      val extraHint = action.extraHint
+      val extraHint = action.extraHintRes()?.let { stringResource(it) }
       if (extraHint != null) {
         OutlinedTextField(
           value = extra,
@@ -122,42 +124,42 @@ fun QuickActionSheet(
       }
 
       if (action == QuickAction.EMAIL) {
-        Text("Tone", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.tone), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           FilterChip(
             selected = tone == QuickOptions.TONE_FORMAL,
             onClick = { tone = QuickOptions.TONE_FORMAL },
-            label = { Text("Formal") },
+            label = { Text(stringResource(R.string.tone_formal)) },
           )
           FilterChip(
             selected = tone == QuickOptions.TONE_FRIENDLY,
             onClick = { tone = QuickOptions.TONE_FRIENDLY },
-            label = { Text("Friendly") },
+            label = { Text(stringResource(R.string.tone_friendly)) },
           )
         }
-        Text("Length", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.length), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           FilterChip(
             selected = length == QuickOptions.LENGTH_SHORT,
             onClick = { length = QuickOptions.LENGTH_SHORT },
-            label = { Text("Short") },
+            label = { Text(stringResource(R.string.length_short)) },
           )
           FilterChip(
             selected = length == QuickOptions.LENGTH_LONG,
             onClick = { length = QuickOptions.LENGTH_LONG },
-            label = { Text("Long") },
+            label = { Text(stringResource(R.string.length_long)) },
           )
         }
       }
 
       if (action == QuickAction.SUMMARISE) {
-        Text("Summary", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.summary), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          for ((key, label) in QuickOptions.SUMMARIES) {
+          for ((key, _) in QuickOptions.SUMMARIES) {
             FilterChip(
               selected = summary == key,
               onClick = { summary = key },
-              label = { Text(label) },
+              label = { Text(stringResource(summaryRes(key))) },
             )
           }
         }
@@ -171,31 +173,31 @@ fun QuickActionSheet(
               if (grammarChanges == QuickOptions.GRAMMAR_CHANGES_LIST) QuickOptions.GRAMMAR_CHANGES_NONE
               else QuickOptions.GRAMMAR_CHANGES_LIST
           },
-          label = { Text("List what was changed") },
+          label = { Text(stringResource(R.string.list_changes)) },
         )
       }
 
       if (action == QuickAction.REWRITE) {
-        Text("Make it", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.make_it), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          for ((key, label) in QuickOptions.REWRITE_STYLES) {
+          for ((key, _) in QuickOptions.REWRITE_STYLES) {
             FilterChip(
               selected = rewriteStyle == key,
               onClick = { rewriteStyle = key },
-              label = { Text(label) },
+              label = { Text(stringResource(rewriteStyleRes(key))) },
             )
           }
         }
       }
 
       if (action == QuickAction.TRANSLATE) {
-        Text("Translate into", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.translate_into), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           for (name in QuickOptions.LANGUAGES) {
             FilterChip(
               selected = language == name,
               onClick = { language = name },
-              label = { Text(name) },
+              label = { Text(languageName(name)) },
             )
           }
         }
@@ -221,7 +223,7 @@ fun QuickActionSheet(
         enabled = text.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Text(if (editing != null) "Try again" else action.label)
+        Text(if (editing != null) stringResource(R.string.try_again) else stringResource(action.labelRes()))
       }
     }
   }

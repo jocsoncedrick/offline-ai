@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,9 +92,9 @@ fun ToolsSheet(
           .navigationBarsPadding()
     ) {
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SourceTile(Icons.Outlined.CameraAlt, "Camera", photosEnabled, onCamera, Modifier.weight(1f))
-        SourceTile(Icons.Outlined.Image, "Photos", photosEnabled, onPhotos, Modifier.weight(1f))
-        SourceTile(Icons.Outlined.Description, "Files", photosEnabled, onFiles, Modifier.weight(1f))
+        SourceTile(Icons.Outlined.CameraAlt, stringResource(R.string.camera), photosEnabled, onCamera, Modifier.weight(1f))
+        SourceTile(Icons.Outlined.Image, stringResource(R.string.photos), photosEnabled, onPhotos, Modifier.weight(1f))
+        SourceTile(Icons.Outlined.Description, stringResource(R.string.files), photosEnabled, onFiles, Modifier.weight(1f))
       }
       Spacer(Modifier.height(12.dp))
 
@@ -114,9 +116,9 @@ fun ToolsSheet(
           )
           Spacer(Modifier.size(16.dp))
           Column(Modifier.weight(1f)) {
-            Text("Think harder", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.think_harder), style = MaterialTheme.typography.bodyLarge)
             Text(
-              "Reasons step by step first. Slower, better for tricky questions.",
+              stringResource(R.string.think_harder_detail),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -139,13 +141,13 @@ fun ToolsSheet(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
               )
             }
-            SheetRow(action.icon(), action.label) { onAction(action) }
+            SheetRow(action.icon(), stringResource(action.labelRes())) { onAction(action) }
           }
           HorizontalDivider(
             modifier = Modifier.padding(start = 56.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
           )
-          SheetRow(Icons.Outlined.Bookmarks, "Templates", onTemplates)
+          SheetRow(Icons.Outlined.Bookmarks, stringResource(R.string.templates), onTemplates)
         }
       }
       Spacer(Modifier.height(16.dp))
