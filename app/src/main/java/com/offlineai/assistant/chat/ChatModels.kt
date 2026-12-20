@@ -126,4 +126,10 @@ data class Chat(
 }
 
 /** The short entry shown in the chat history list. */
-data class ChatSummary(val id: String, val title: String, val updatedAt: Long)
+data class ChatSummary(
+  val id: String,
+  val title: String,
+  val updatedAt: Long,
+  /** Pinned chats stay at the top of the history list. */
+  val pinned: Boolean = false,
+)

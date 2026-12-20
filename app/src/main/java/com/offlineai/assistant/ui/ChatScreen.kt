@@ -267,6 +267,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         onDelete = { chatToDelete = it },
         onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, "Share chat") } },
         onRename = { chatToRename = it },
+        onPin = { summary, on -> vm.setPinned(summary.id, on) },
         onDeleteAll = { confirmDeleteAll = true },
         onOpenModel = {
           scope.launch { drawerState.close() }

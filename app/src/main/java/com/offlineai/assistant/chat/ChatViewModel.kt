@@ -264,6 +264,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun setPinned(id: String, on: Boolean) = repository.setPinned(id, on)
+
   fun deleteChat(id: String) {
     if (id == chatId) {
       val running = job

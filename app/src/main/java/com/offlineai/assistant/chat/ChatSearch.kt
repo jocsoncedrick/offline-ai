@@ -42,6 +42,23 @@ object ChatSearch {
 
   private val WHITESPACE = Regex("\\s+")
 
+  const val PINNED = "Pinned"
+
+  /**
+   * The history list's sections in order: pinned chats first under "Pinned", then the rest under
+   * headings from [group]. Each section keeps the newest chat first.
+   */
+  fun sections(
+    summaries: List<ChatSummary>,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+  ): List<Pair<String, List<ChatSummary>>> {
+    val newestFirst = summaries.sortedByDescending { it.updatedAt }
+    val (pinned, rest) = newestFirst.partition { it.pinned }
+    val byDay = rest.groupBy { group(it.updatedAt, now, zone) }.toList()
+    return if (pinned.isEmpty()) byDay else listOf(PINNED to pinned) + byDay
+  }
+
   /** The heading a chat goes under in the history list, from when it was last used. */
   fun group(
     updatedAt: Long,
