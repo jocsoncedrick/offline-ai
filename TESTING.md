@@ -82,4 +82,6 @@ issue #3.
 - [ ] With web answers on, ask "كيف الجو في دبي غداً؟": it looks up Dubai's weather.
 - [ ] Ask "ما آخر الأخبار؟" and "كم يساوي ١٠٠ دولار بالدرهم؟": it looks up the news and the
       exchange rate.
+- [ ] After the Dubai weather answer, send "وبكرة؟" or "وماذا عن أبوظبي": it looks up the
+      weather again for the new day or place.
 - [ ] Ask "اكتب رسالة عن الطقس الجميل": it writes the message without going online.
