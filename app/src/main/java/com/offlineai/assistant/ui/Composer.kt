@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -38,6 +39,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,10 +107,22 @@ fun Composer(
         value = input,
         onValueChange = onInput,
         modifier =
-          Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+          Modifier.fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            // On a physical keyboard, Enter sends and Shift+Enter starts a new line.
+            .onPreviewKeyEvent { event ->
+              val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
+              if (!enter || event.isShiftPressed) return@onPreviewKeyEvent false
+              if (event.type == KeyEventType.KeyDown && canSend && !answering) onSend()
+              true
+            },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        // The keyboard's Enter key sends the message, like the send button.
+        keyboardOptions =
+          KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { if (canSend && !answering) onSend() }),
         maxLines = 7,
         decorationBox = { field ->
           Box {
