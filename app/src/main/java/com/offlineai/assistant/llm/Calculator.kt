@@ -18,7 +18,8 @@ import java.math.RoundingMode
  * splits such as "split 450 between 4" (see [Bill]), percentage questions such as
  * "percent change from 80 to 100" (see [Percents]) and loan payments such as "monthly payment
  * on 100000 at 4% for 5 years" (see [Loan]). Ages and "days until" a date count from today's
- * date on the phone (see [Ages]).
+ * date on the phone (see [Ages]). Sunrise, sunset and the Qibla direction for a city are worked
+ * out on the phone too (see [Sun]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -33,6 +34,7 @@ object Calculator {
     if (expression.length > 500) throw CalcException("The expression is too long")
     Clocks.evaluate(westernDigits(expression))?.let { return it }
     Hijri.evaluate(westernDigits(expression))?.let { return it }
+    Sun.evaluate(westernDigits(expression))?.let { return it }
     Ages.evaluate(westernDigits(expression))?.let { return it }
     Loan.evaluate(westernDigits(expression))?.let { return it }
     Savings.evaluate(westernDigits(expression))?.let { return it }
