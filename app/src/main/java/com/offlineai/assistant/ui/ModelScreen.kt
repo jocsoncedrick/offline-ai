@@ -97,7 +97,7 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
                 }
               }
             is LlmEngine.State.Loading -> Text("Loading…")
-            is LlmEngine.State.Failed -> Text("The model could not be loaded: ${s.detail}")
+            is LlmEngine.State.Failed -> Text(engineProblem(s))
             is LlmEngine.State.NotLoaded -> Text("Not loaded.")
           }
         }

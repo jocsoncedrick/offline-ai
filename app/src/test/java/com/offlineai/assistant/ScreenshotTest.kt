@@ -29,6 +29,8 @@ import com.offlineai.assistant.ui.AnswerAndLookSettings
 import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
 import com.offlineai.assistant.ui.DayHeading
+import com.offlineai.assistant.ui.EngineBanner
+import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.ui.HistoryDrawer
 import com.offlineai.assistant.ui.KeepChatsSetting
 import com.offlineai.assistant.ui.OfflineAiTheme
@@ -675,5 +677,19 @@ class ScreenshotTest {
       }
     }
     save("14-privacy-and-keep-chats")
+  }
+
+  @Test fun damagedModelFile() {
+    show(dark = false) {
+      Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EngineBanner(
+          LlmEngine.State.Failed(false, "INVALID_ARGUMENT: Invalid magic number or failed to read", damaged = true),
+          onRetry = {},
+        )
+        EngineBanner(LlmEngine.State.Failed(false, "Failed to create engine: INTERNAL"), onRetry = {})
+        EngineBanner(LlmEngine.State.Failed(true, "Out of memory"), onRetry = {})
+      }
+    }
+    save("25-model-problems-in-plain-words")
   }
 }

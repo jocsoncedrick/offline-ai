@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -665,7 +666,7 @@ private fun AttachmentsInMessage(list: List<Attachment>) {
 
 /** Shown above the chat while the model loads, or when it could not start. */
 @Composable
-fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
+fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -> Unit = {}) {
   when (state) {
     is LlmEngine.State.Ready -> Unit
     is LlmEngine.State.Loading,
@@ -682,7 +683,32 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-    is LlmEngine.State.Failed ->
+    is LlmEngine.State.Failed -> {
+      var showDetail by remember(state) { mutableStateOf(false) }
+      var confirmRedownload by remember(state) { mutableStateOf(false) }
+      if (confirmRedownload) {
+        AlertDialog(
+          onDismissRequest = { confirmRedownload = false },
+          title = { Text("Download the AI model again?") },
+          text = {
+            Text(
+              "The damaged file is deleted first, then the app offers the download again. " +
+                "It is a large download, so Wi-Fi is best."
+            )
+          },
+          confirmButton = {
+            TextButton(
+              onClick = {
+                confirmRedownload = false
+                onRedownload()
+              }
+            ) {
+              Text("Delete and download")
+            }
+          },
+          dismissButton = { TextButton(onClick = { confirmRedownload = false }) { Text("Cancel") } },
+        )
+      }
       Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -690,22 +716,47 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
       ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-          Text(
-            if (state.lowMemory) {
-              "The phone does not have enough free memory to start the AI model. " +
-                "Close other apps and try again."
+          Text(engineProblem(state), style = MaterialTheme.typography.bodyMedium)
+          if (showDetail) {
+            Text(
+              state.detail.take(300),
+              style = MaterialTheme.typography.bodySmall,
+              modifier = Modifier.padding(top = 6.dp, end = 8.dp),
+            )
+          }
+          Row(
+            modifier = Modifier.align(Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            if (!state.lowMemory && !showDetail) {
+              TextButton(onClick = { showDetail = true }) { Text("Details") }
+            }
+            if (state.damaged) {
+              TextButton(onClick = { confirmRedownload = true }) { Text("Download again") }
             } else {
-              "The AI model could not be started. (${state.detail.take(200)})"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-          )
-          TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
-            Text("Try again")
+              TextButton(onClick = onRetry) { Text("Try again") }
+            }
           }
         }
       }
+    }
   }
 }
+
+/** What went wrong when the model would not start, in plain words. */
+fun engineProblem(state: LlmEngine.State.Failed): String =
+  when {
+    state.lowMemory ->
+      "The phone does not have enough free memory to start the AI model. " +
+        "Close other apps and try again."
+    state.damaged ->
+      "The AI model file looks damaged or incomplete, perhaps because its download was cut off. " +
+        "Download it again to fix this."
+    state.detail == "The model file is missing." ->
+      "The AI model file is missing from the phone. Download it again to fix this."
+    else ->
+      "The AI model could not be started. Try again, and restart the phone if it keeps happening."
+  }
 
 /** A gentle suggestion to start over when a chat gets long. */
 @Composable
