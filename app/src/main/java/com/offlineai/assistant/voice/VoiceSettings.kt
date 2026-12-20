@@ -40,6 +40,20 @@ object ListenLanguages {
   fun clean(tag: String?): String = tag?.takeIf { t -> ALL.any { it.first == t } }.orEmpty()
 
   fun label(tag: String): String = ALL.firstOrNull { it.first == tag }?.second ?: ALL.first().second
+
+  /**
+   * The language to listen in. A language picked in Settings wins. With none picked, it follows
+   * the app's own language when one is set (so an Arabic app hears Arabic even on an English
+   * phone), and otherwise the phone's language ("").
+   */
+  fun effective(listen: String, app: com.offlineai.assistant.AppLanguage): String =
+    clean(listen).ifEmpty {
+      when (app) {
+        com.offlineai.assistant.AppLanguage.ARABIC -> "ar-AE"
+        com.offlineai.assistant.AppLanguage.ENGLISH -> "en-US"
+        com.offlineai.assistant.AppLanguage.SYSTEM -> ""
+      }
+    }
 }
 
 /** The person's voice choices, kept on the phone. */

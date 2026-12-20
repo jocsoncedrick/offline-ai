@@ -502,4 +502,5 @@
     <string name="widget_ask">اسأل Offline AI</string>
     <string name="widget_description">ابدأ محادثة أو اسأل بصوتك أو سجّل رسالة صوتية من الشاشة الرئيسية.</string>
     <string name="tile_label">اسأل Offline AI</string>
+    <string name="same_as_app_language">مثل لغة التطبيق (%1$s)</string>
 </resources>

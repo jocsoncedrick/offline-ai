@@ -483,4 +483,5 @@
     <string name="widget_ask">Ask Offline AI</string>
     <string name="widget_description">Start a chat, ask by voice or record a voice note from your home screen.</string>
     <string name="tile_label">Ask Offline AI</string>
+    <string name="same_as_app_language">Same as the app (%1$s)</string>
 </resources>

@@ -479,7 +479,14 @@ fun languageName(english: String): String {
 /** A speech language tag ("ar-AE"), or "" for the phone's language, shown in the app's language. */
 @Composable
 fun listenLanguageName(tag: String): String {
-  if (tag.isEmpty()) return stringResource(R.string.phone_language)
+  if (tag.isEmpty()) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return when (com.offlineai.assistant.Languages.get(context)) {
+      com.offlineai.assistant.AppLanguage.SYSTEM -> stringResource(R.string.phone_language)
+      com.offlineai.assistant.AppLanguage.ARABIC -> stringResource(R.string.same_as_app_language, "العربية")
+      com.offlineai.assistant.AppLanguage.ENGLISH -> stringResource(R.string.same_as_app_language, "English")
+    }
+  }
   val shown = LocalConfiguration.current.locales[0]
   return java.util.Locale.forLanguageTag(tag).getDisplayLanguage(shown).replaceFirstChar { it.titlecase(shown) }
 }
