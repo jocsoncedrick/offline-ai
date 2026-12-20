@@ -30,6 +30,11 @@ import com.offlineai.assistant.ui.SetupScreen
 
 /** The app's single window. It shows first-run setup until a model is on the phone. */
 class MainActivity : FragmentActivity() {
+  /** Shows the app's labels in the language chosen in Settings. */
+  override fun attachBaseContext(newBase: android.content.Context) {
+    super.attachBaseContext(Languages.wrap(newBase))
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)

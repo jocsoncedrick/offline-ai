@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -115,7 +117,7 @@ fun HistoryDrawer(
           }
           Spacer(Modifier.size(12.dp))
           Text(
-            "New chat",
+            stringResource(R.string.new_chat_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
           )
@@ -132,16 +134,16 @@ fun HistoryDrawer(
         summaries.isEmpty() ->
           Column(Modifier.weight(1f)) {
             Text(
-              "No saved chats yet. Chats are stored only on this phone.",
+              stringResource(R.string.no_chats_yet),
               modifier = Modifier.padding(12.dp),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            DrawerLink("Restore chats from a backup", onRestore)
+            DrawerLink(stringResource(R.string.restore_chats), onRestore)
           }
         results != null && results.isEmpty() ->
           Text(
-            "No chats contain \"${query.trim()}\".",
+            stringResource(R.string.no_chats_contain, query.trim()),
             modifier = Modifier.weight(1f).padding(12.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -168,9 +170,9 @@ fun HistoryDrawer(
             groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf, onSaveWord)
             item(key = "backup") {
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
-                DrawerLink("Back up chats to a file", onBackup)
-                DrawerLink("Restore chats from a backup", onRestore)
-                DrawerLink("Delete all chats", onDeleteAll)
+                DrawerLink(stringResource(R.string.backup_chats), onBackup)
+                DrawerLink(stringResource(R.string.restore_chats), onRestore)
+                DrawerLink(stringResource(R.string.delete_all_chats), onDeleteAll)
               }
             }
           }
@@ -209,13 +211,13 @@ fun HistoryDrawer(
             Spacer(Modifier.size(12.dp))
             Column {
               Text(
-                profileName.trim().ifEmpty { "Your profile" },
+                profileName.trim().ifEmpty { stringResource(R.string.your_profile) },
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
-                "Settings and profile",
+                stringResource(R.string.settings_and_profile),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -226,7 +228,7 @@ fun HistoryDrawer(
           IconButton(onClick = onToggleTheme) {
             Icon(
               if (darkNow) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-              contentDescription = if (darkNow) "Switch to light theme" else "Switch to dark theme",
+              contentDescription = stringResource(if (darkNow) R.string.switch_light else R.string.switch_dark),
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
@@ -234,7 +236,7 @@ fun HistoryDrawer(
         IconButton(onClick = onOpenModel) {
           Icon(
             Icons.Outlined.Memory,
-            contentDescription = "AI model",
+            contentDescription = stringResource(R.string.ai_model),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
@@ -273,7 +275,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
           Box {
             if (query.isEmpty()) {
               Text(
-                "Search chats",
+                stringResource(R.string.search_chats),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -284,7 +286,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
       )
       if (query.isNotEmpty()) {
         IconButton(onClick = { onQueryChange("") }) {
-          Icon(Icons.Filled.Close, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+          Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search), modifier = Modifier.size(18.dp))
         }
       }
     }
@@ -306,7 +308,7 @@ private fun LazyListScope.groupedChats(
   ChatSearch.sections(summaries).forEach { (heading, chats) ->
     item(key = "heading-$heading") {
       Text(
-        heading,
+        historyHeading(heading),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 4.dp),
@@ -345,8 +347,8 @@ private fun ChatRow(
         Modifier.fillMaxWidth()
           .clip(RoundedCornerShape(12.dp))
           .combinedClickable(
-            onClickLabel = "Open chat",
-            onLongClickLabel = "Chat options",
+            onClickLabel = stringResource(R.string.open_chat),
+            onLongClickLabel = stringResource(R.string.chat_options),
             onClick = { onOpen(summary.id) },
             onLongClick = { menu = true },
           ),
@@ -371,7 +373,7 @@ private fun ChatRow(
     }
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
       DropdownMenuItem(
-        text = { Text(if (summary.pinned) "Unpin" else "Pin to top") },
+        text = { Text(stringResource(if (summary.pinned) R.string.unpin else R.string.pin_to_top)) },
         leadingIcon = { Icon(Icons.Outlined.PushPin, null) },
         onClick = {
           menu = false
@@ -379,7 +381,7 @@ private fun ChatRow(
         },
       )
       DropdownMenuItem(
-        text = { Text("Rename") },
+        text = { Text(stringResource(R.string.rename)) },
         leadingIcon = { Icon(Icons.Outlined.Edit, null) },
         onClick = {
           menu = false
@@ -387,7 +389,7 @@ private fun ChatRow(
         },
       )
       DropdownMenuItem(
-        text = { Text("Share chat") },
+        text = { Text(stringResource(R.string.share_chat)) },
         leadingIcon = { Icon(Icons.Outlined.Share, null) },
         onClick = {
           menu = false
@@ -395,7 +397,7 @@ private fun ChatRow(
         },
       )
       DropdownMenuItem(
-        text = { Text("Save as PDF") },
+        text = { Text(stringResource(R.string.save_pdf)) },
         leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, null) },
         onClick = {
           menu = false
@@ -403,7 +405,7 @@ private fun ChatRow(
         },
       )
       DropdownMenuItem(
-        text = { Text("Save as Word") },
+        text = { Text(stringResource(R.string.save_word)) },
         leadingIcon = { Icon(Icons.Outlined.Description, null) },
         onClick = {
           menu = false
@@ -411,7 +413,7 @@ private fun ChatRow(
         },
       )
       DropdownMenuItem(
-        text = { Text("Delete") },
+        text = { Text(stringResource(R.string.delete)) },
         leadingIcon = { Icon(Icons.Outlined.Delete, null) },
         onClick = {
           menu = false
@@ -435,3 +437,16 @@ private fun DrawerLink(text: String, onClick: () -> Unit) {
         .padding(horizontal = 12.dp, vertical = 8.dp),
   )
 }
+
+/** A history heading from [ChatSearch.sections], in the app's language. */
+@Composable
+fun historyHeading(heading: String): String =
+  when (heading) {
+    ChatSearch.PINNED -> stringResource(R.string.heading_pinned)
+    "Today" -> stringResource(R.string.heading_today)
+    "Yesterday" -> stringResource(R.string.heading_yesterday)
+    "Previous 7 days" -> stringResource(R.string.heading_week)
+    "Previous 30 days" -> stringResource(R.string.heading_month)
+    "Older" -> stringResource(R.string.heading_older)
+    else -> heading
+  }

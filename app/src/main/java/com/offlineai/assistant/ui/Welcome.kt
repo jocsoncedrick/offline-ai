@@ -1,5 +1,10 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,17 +41,24 @@ import java.time.LocalTime
 
 /** The greeting at the top of a new chat. */
 object Greeting {
-  fun text(hour: Int, name: String): String {
-    val first = name.trim().substringBefore(' ')
-    if (first.isEmpty()) return "How can I help you today?"
-    val hello =
-      when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..17 -> "Good afternoon"
-        in 18..22 -> "Good evening"
-        else -> "Hello"
-      }
-    return "$hello, $first"
+  /** The first name to greet, or "" when no name was given. */
+  fun firstName(name: String): String = name.trim().substringBefore(' ')
+
+  /** "Good morning", "Good afternoon", "Good evening" or "Hello", for the hour of the day. */
+  @StringRes
+  fun partOfDay(hour: Int): Int =
+    when (hour) {
+      in 5..11 -> R.string.good_morning
+      in 12..17 -> R.string.good_afternoon
+      in 18..22 -> R.string.good_evening
+      else -> R.string.hello
+    }
+
+  /** The whole greeting, such as "Good morning, Mark", in the app's language. */
+  fun text(resources: Resources, hour: Int, name: String): String {
+    val first = firstName(name)
+    if (first.isEmpty()) return resources.getString(R.string.help_today)
+    return resources.getString(R.string.greeting_named, resources.getString(partOfDay(hour)), first)
   }
 }
 
@@ -61,7 +73,8 @@ fun Welcome(
   recent: ChatSummary? = null,
   onOpenRecent: () -> Unit = {},
 ) {
-  val greeting = remember(name) { Greeting.text(LocalTime.now().hour, name) }
+  val resources = LocalContext.current.resources
+  val greeting = remember(name, resources) { Greeting.text(resources, LocalTime.now().hour, name) }
   Column(
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
     verticalArrangement = Arrangement.Center,
@@ -78,12 +91,12 @@ fun Welcome(
       horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      StarterPill(QuickAction.EMAIL.icon(), "Write an email") { onAction(QuickAction.EMAIL) }
-      StarterPill(QuickAction.SUMMARISE.icon(), "Summarise") { onAction(QuickAction.SUMMARISE) }
-      StarterPill(Icons.Outlined.Image, "Ask about a photo", enabled = photosEnabled, onClick = onPhoto)
-      StarterPill(QuickAction.MATH.icon(), "Solve maths") { onAction(QuickAction.MATH) }
-      StarterPill(QuickAction.TRANSLATE.icon(), "Translate") { onAction(QuickAction.TRANSLATE) }
-      StarterPill(QuickAction.GRAMMAR.icon(), "Fix grammar") { onAction(QuickAction.GRAMMAR) }
+      StarterPill(QuickAction.EMAIL.icon(), stringResource(R.string.start_email)) { onAction(QuickAction.EMAIL) }
+      StarterPill(QuickAction.SUMMARISE.icon(), stringResource(R.string.start_summarise)) { onAction(QuickAction.SUMMARISE) }
+      StarterPill(Icons.Outlined.Image, stringResource(R.string.start_photo), enabled = photosEnabled, onClick = onPhoto)
+      StarterPill(QuickAction.MATH.icon(), stringResource(R.string.start_maths)) { onAction(QuickAction.MATH) }
+      StarterPill(QuickAction.TRANSLATE.icon(), stringResource(R.string.start_translate)) { onAction(QuickAction.TRANSLATE) }
+      StarterPill(QuickAction.GRAMMAR.icon(), stringResource(R.string.start_grammar)) { onAction(QuickAction.GRAMMAR) }
     }
     if (recent != null) {
       Spacer(Modifier.height(20.dp))
@@ -91,7 +104,7 @@ fun Welcome(
         Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
         Text(
-          "Continue: " + recent.title.ifBlank { "your last chat" },
+          stringResource(R.string.continue_chat, recent.title.ifBlank { stringResource(R.string.your_last_chat) }),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )

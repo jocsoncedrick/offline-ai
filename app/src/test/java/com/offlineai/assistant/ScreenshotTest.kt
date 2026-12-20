@@ -25,6 +25,7 @@ import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.Profile
 import com.offlineai.assistant.ui.ThemePicker
+import com.offlineai.assistant.ui.LanguagePicker
 import com.offlineai.assistant.ui.AnswerAndLookSettings
 import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
@@ -123,6 +124,33 @@ class ScreenshotTest {
   @Test fun themeSettingDark() {
     show(dark = true) { ThemeSettings(ThemeMode.DARK, darkNow = true) }
     save("24-theme-setting-dark")
+  }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicWelcome() {
+    show(dark = false) {
+      Column {
+        LanguagePicker(AppLanguage.ARABIC, onLanguage = {}, modifier = Modifier.padding(16.dp))
+        Box(Modifier.weight(1f)) {
+          Welcome(
+            name = "Mark",
+            onAction = {},
+            onPhoto = {},
+            photosEnabled = true,
+            recent = ChatSummary("t", "رحلة إلى عُمان", 1),
+          )
+        }
+      }
+    }
+    save("26-arabic-welcome")
+  }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicSideMenuDark() {
+    show(dark = true) { ThemeSettings(ThemeMode.DARK, darkNow = true) }
+    save("27-arabic-side-menu-dark")
   }
 
   @Test fun welcomeLight() {

@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import android.app.Activity
+import com.offlineai.assistant.Languages
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,6 +83,16 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
     ) {
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       ThemePicker(mode = themeMode, onMode = { app.theme.set(it) })
+      LanguagePicker(
+        language = remember { Languages.get(context) },
+        onLanguage = { choice ->
+          if (choice != Languages.get(context)) {
+            Languages.set(context, choice)
+            // Redraw every screen with the new labels and reading direction.
+            (context as? Activity)?.recreate()
+          }
+        },
+      )
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
       Text("Your profile", style = MaterialTheme.typography.titleSmall)
       Text(
