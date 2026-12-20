@@ -507,4 +507,10 @@
     <string name="picture_footer">Answered offline by Offline AI</string>
     <string name="picture_failed">Couldn\'t make the picture. Try sharing as text.</string>
     <string name="new_picture">Share an answer as a picture from its ⋯ menu</string>
+    <string name="phone_assistant">Phone assistant</string>
+    <string name="phone_assistant_detail">Pick Offline AI as your digital assistant app, so pressing and holding the side button opens a new chat. On Samsung, set the side button to Digital assistant too.</string>
+    <string name="phone_assistant_on">Offline AI is your phone\'s assistant. Press and hold the side button to start a new chat.</string>
+    <string name="phone_assistant_set">Open phone settings</string>
+    <string name="phone_assistant_change">Change in phone settings</string>
+    <string name="new_assistant">Set Offline AI as your phone\'s assistant in Settings</string>
 </resources>

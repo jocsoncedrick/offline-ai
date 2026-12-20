@@ -267,3 +267,9 @@ issue #3.
 1. Ask anything, then tap ⋯ under the answer and choose **Share as picture**.
 2. Pick WhatsApp and check the picture shows the question, the whole answer and the footer.
 3. Try an Arabic answer: it should read right to left.
+## Phone assistant
+
+1. Settings, Phone assistant, tap **Open phone settings**.
+2. Choose Digital assistant app and pick Offline AI. On Samsung, also set Side button, Press and hold, to Digital assistant.
+3. Press and hold the side button: Offline AI should open on a new chat.
+4. Back in Settings the section should say Offline AI is your phone's assistant.

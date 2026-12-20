@@ -349,3 +349,9 @@ The ⋯ menu under an answer has **Share as picture**. `ui/AnswerPicture.kt` dra
 bubble, the answer (plain text, Arabic right to left) and a small footer on a 1080-pixel-wide PNG,
 saves it in `cache/exports/` and opens the share sheet through the FileProvider. Very long answers
 are cut at 5,400 pixels with "…". Pictures 43 and 44 come from `AnswerPictureTest`.
+## Phone assistant
+
+`MainActivity` has an `ACTION_ASSIST` intent filter, so Offline AI shows in the phone's
+"Digital assistant app" list. When opened that way it starts a new chat (it is mapped to the New
+chat shortcut). Android doesn't let apps ask for the assistant role, so Settings has a "Phone
+assistant" section whose button opens the default-apps screen (`ui/PhoneAssistant.kt`).
