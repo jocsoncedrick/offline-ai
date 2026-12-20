@@ -373,3 +373,15 @@ exactly with no internet. Every successful rate lookup also saves that currency'
 `files/rates/`, and when the phone is offline (or the rate service fails) a currency question is
 answered from it, saying the rate's date and that it may be out of date. The note under the answer
 says so.
+
+## Emergency numbers (CI green, not yet run on the phone)
+
+- When a question sounds urgent (an accident, a fire, an ambulance, someone not breathing, in
+  English or Arabic), a red card under it shows 999 Police, 998 Ambulance, 997 Fire (Civil
+  Defence) and 996 Coastguard straight away, before the AI writes anything. Numbers are fixed in
+  `chat/Emergency.kt`, taken from u.ae on 20 Dec 2026.
+- Tapping a number opens the phone app with it filled in; it never calls by itself.
+- Only shown when the phone's network, SIM or language setting says UAE. Other countries show no
+  card, because the app doesn't hold their numbers.
+- Everyday questions ("emergency fund", "fire my employee", "police clearance") don't show it.
+  Pictures 46 and 47.

@@ -1147,4 +1147,29 @@ class ScreenshotTest {
     }
     save("45-phone-assistant-setting-dark")
   }
+
+  @Test fun emergencyNumbers() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "Car accident near Mall of the Emirates, my friend is bleeding badly", now),
+          canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {},
+        )
+        com.offlineai.assistant.ui.EmergencyCard(com.offlineai.assistant.chat.Emergency.UAE)
+      }
+    }
+    save("46-emergency-numbers")
+  }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicEmergencyNumbers() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(ChatMessage("q", true, "يوجد حريق في المطبخ، ماذا أفعل؟", now), canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+        com.offlineai.assistant.ui.EmergencyCard(com.offlineai.assistant.chat.Emergency.UAE)
+      }
+    }
+    save("47-arabic-emergency-numbers-dark")
+  }
 }

@@ -535,4 +535,12 @@
     <string name="reading_link">جارٍ قراءة الرابط…</string>
     <string name="link_failed">تعذّر فتح الرابط، لذلك لم يطّلع الذكاء الاصطناعي على تلك الصفحة.</string>
     <string name="web_saved_rates">بدون إنترنت: يعتمد هذا على أسعار الربط الثابتة بالدولار أو آخر أسعار حفظها التطبيق.</string>
+    <string name="sos_title">في حالات الطوارئ، اتصل بـ:</string>
+    <string name="sos_police">الشرطة</string>
+    <string name="sos_ambulance">الإسعاف</string>
+    <string name="sos_fire">الإطفاء (الدفاع المدني)</string>
+    <string name="sos_coastguard">خفر السواحل</string>
+    <string name="sos_detail">الضغط على الرقم يفتح تطبيق الهاتف، ولن يتم الاتصال حتى تضغط على زر الاتصال.</string>
+    <string name="sos_call">اتصل بـ %1$s، %2$s</string>
+    <string name="new_emergency">تظهر أرقام الطوارئ في الإمارات فورًا عند الأسئلة العاجلة، قبل الإجابة.</string>
 </resources>
