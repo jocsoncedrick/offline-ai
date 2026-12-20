@@ -85,6 +85,54 @@ object WebParse {
     )
   }
 
+
+  private val RSS_ITEM = Regex("<item\\b[^>]*>(.*?)</item>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+  private fun rssTag(item: String, tag: String): String {
+    val m =
+      Regex("<$tag\\b[^>]*>(.*?)</$tag>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        .find(item) ?: return ""
+    val raw = m.groupValues[1].trim()
+    val inner = Regex("^<!\\[CDATA\\[(.*)]]>$", RegexOption.DOT_MATCHES_ALL).find(raw)?.groupValues?.get(1) ?: raw
+    return plainText(decodeEntities(inner))
+  }
+  private val RSS_DATE = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.US)
+
+  /**
+   * Headlines from an RSS news feed (BBC, Google News and the like): title, source and
+   * time of each story, newest first. Returns null when the feed has no stories.
+   *
+   * @param label how the feed is named to the model, such as "BBC News: world".
+   * @param pageUrl the page a person can open for this feed.
+   */
+  fun rss(xml: String, label: String, pageUrl: String, maxChars: Int, now: java.time.Instant): WebFinding? {
+    data class Story(val title: String, val when_: java.time.ZonedDateTime?, val summary: String)
+    val stories =
+      RSS_ITEM.findAll(xml)
+        .mapNotNull { m ->
+          val item = m.groupValues[1]
+          val title = rssTag(item, "title")
+          if (title.isEmpty()) return@mapNotNull null
+          val date =
+            rssTag(item, "pubDate").takeIf { it.isNotEmpty() }?.let {
+              runCatching { java.time.ZonedDateTime.parse(it, DateTimeFormatter.RFC_1123_DATE_TIME) }.getOrNull()
+            }
+          // Google's descriptions only repeat the title as a link; keep other short ones.
+          val summary = rssTag(item, "description").takeIf { it.isNotEmpty() && !it.startsWith(title.take(20)) && !title.startsWith(it.take(20)) }.orEmpty()
+          Story(title, date, summary)
+        }
+        .toList()
+    if (stories.isEmpty()) return null
+    val sorted = if (stories.all { it.when_ != null }) stories.sortedByDescending { it.when_!!.toInstant() } else stories
+    val lines =
+      sorted.take(MAX_NEWS_ITEMS).map { s ->
+        val at = s.when_?.withZoneSameInstant(java.time.ZoneOffset.UTC)?.format(RSS_DATE)?.let { " ($it UTC)" }.orEmpty()
+        val more = if (s.summary.isEmpty()) "" else " — " + cut(s.summary, 160)
+        "- ${s.title}$at$more"
+      }
+    val head = "$label, headlines read just now (${now.atZone(java.time.ZoneOffset.UTC).format(RSS_DATE)} UTC):"
+    return WebFinding(label, pageUrl, cut(head + "\n" + lines.joinToString("\n"), maxChars))
+  }
+
   /** The text of a piece of web page code, without tags, comments or entities. */
   fun plainText(html: String): String {
     val noTags = html.replace(COMMENT_ALL, "").replace(TAG, "")

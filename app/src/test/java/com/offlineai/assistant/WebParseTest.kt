@@ -178,4 +178,24 @@ class WebParseTest {
     assertEquals("en.wikipedia.org", WebSource("x", "https://en.wikipedia.org/wiki/Dubai").site)
     assertNotNull(WebSource("x", "not a web address").site)
   }
+
+  @Test fun rssHeadlinesAreReadNewestFirst() {
+    val xml = """<?xml version="1.0"?><rss><channel><title>x</title>
+      <item><title><![CDATA[Older story - BBC]]></title><pubDate>Sat, 20 Dec 2026 08:00:00 GMT</pubDate>
+        <description>&lt;a href="x"&gt;Older story&lt;/a&gt;</description></item>
+      <item><title>Newer &amp; bigger story</title><pubDate>Sat, 20 Dec 2026 15:30:00 GMT</pubDate>
+        <description><![CDATA[<p>Details of it.</p>]]></description></item>
+      </channel></rss>"""
+    val f = WebParse.rss(xml, "BBC News: world", "https://www.bbc.co.uk/news/world", 2000, java.time.Instant.parse("2026-12-20T16:00:00Z"))!!
+    val lines = f.text.lines()
+    assertEquals("BBC News: world", f.title)
+    assertTrue(f.text, lines[0].contains("20 Dec 2026 16:00 UTC"))
+    assertTrue(f.text, lines[1].startsWith("- Newer & bigger story (20 Dec 2026 15:30 UTC) — Details of it."))
+    assertTrue(f.text, lines[2].startsWith("- Older story - BBC (20 Dec 2026 08:00 UTC)"))
+  }
+
+  @Test fun rssWithNoStoriesIsNull() {
+    assertNull(WebParse.rss("<rss><channel></channel></rss>", "x", "https://x", 500, java.time.Instant.now()))
+    assertNull(WebParse.rss("not xml at all", "x", "https://x", 500, java.time.Instant.now()))
+  }
 }

@@ -209,4 +209,23 @@ class WebIntentTest {
     assertEquals("Abu Dhabi", WebIntent.weatherPlace("وماذا عن أبوظبي"))
     assertNull(WebIntent.weatherPlace("وبكرة؟"))
   }
+
+  @Test fun summariseTheNewsIsStillNews() {
+    assertEquals(WebNeed.NEWS, need("summarise the latest news"))
+    assertEquals(WebNeed.NEWS, need("Summarize today's news headlines"))
+    assertEquals(WebNeed.NEWS, need("Tell me the news"))
+    assertEquals(WebNeed.NEWS, need("what happened today?"))
+    assertEquals(WebNeed.NEWS, need("what's going on in the world"))
+    assertEquals(WebNeed.NONE, need("summarise this news article for me"))
+    assertEquals(WebNeed.NONE, need("Explain the news article I pasted earlier"))
+  }
+
+  @Test fun aDateInACurrencyQuestionIsNotTheAmount() {
+    assertEquals(CurrencyQuestion(1.0, "USD", "AED"), WebIntent.currency("dollar to dirham on 20 December 2026", "PHP"))
+    assertEquals(CurrencyQuestion(1.0, "USD", "AED"), WebIntent.currency("usd to aed on december 20th", "PHP"))
+    assertEquals(CurrencyQuestion(1.0, "EUR", "USD"), WebIntent.currency("euro to dollar rate in 2026", "PHP"))
+    assertEquals(CurrencyQuestion(1.0, "EUR", "USD"), WebIntent.currency("euro to dollar 2026-12-20", "PHP"))
+    assertEquals(CurrencyQuestion(100.0, "USD", "AED"), WebIntent.currency("100 usd to aed on 20 december", "PHP"))
+    assertEquals(CurrencyQuestion(2000.0, "USD", "AED"), WebIntent.currency("2000 dollars in dirhams", "PHP"))
+  }
 }
