@@ -181,7 +181,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       Text(
         "A search sends only a few search words to Wikipedia and DuckDuckGo, or to Open-Meteo " +
-          "for weather and ExchangeRate-API for currencies. Your chats stay on this phone. " +
+          "for weather, ExchangeRate-API for currencies and ESPN for sports schedules. Your " +
+          "chats stay on this phone. " +
           "Offline, the AI answers from what it already knows.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

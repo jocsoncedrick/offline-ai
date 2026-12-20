@@ -15,9 +15,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
- * Looks things up on free services that need no account or key, and that are meant to be
- * used by apps: Wikipedia, DuckDuckGo's instant answers, Open-Meteo for weather and
- * ExchangeRate-API for currencies. Only the search words are sent; never the chat.
+ * Looks things up on free services that need no account or key: Wikipedia, DuckDuckGo's
+ * instant answers, Open-Meteo for weather, ExchangeRate-API for currencies and ESPN's public
+ * site data for sports schedules and results. Only the search words are sent; never the chat.
  */
 class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
 
@@ -63,14 +63,14 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
         // are only the fallback when that service has none.
         WebNeed.WEATHER ->
           listOfNotNull(weather(query, question, homeCity, call)).ifEmpty {
-            general(query, maxChars, call)
+            general(query, question, maxChars, call)
           }
         WebNeed.CURRENCY ->
           listOfNotNull(currency("$question $query", localCurrency, call)).ifEmpty {
-            general(query, maxChars, call)
+            general(query, question, maxChars, call)
           }
         WebNeed.NEWS -> news(query, question, maxChars, call)
-        else -> general(query, maxChars, call)
+        else -> general(query, question, maxChars, call)
       }
     return WebResults(query, fit(found, maxChars), call.reached)
   }
@@ -101,9 +101,17 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     }
   }
 
-  private suspend fun general(query: String, maxChars: Int, call: Call): List<WebFinding> =
+  private suspend fun general(
+    query: String,
+    question: String,
+    maxChars: Int,
+    call: Call,
+  ): List<WebFinding> =
     coroutineScope {
       val q = encode(query)
+      val about = "$question $query"
+      // A question about games also reads the teams' schedules, which an encyclopedia lacks.
+      val sports = if (Sports.looksLikeSports(about)) async { sports(about, maxChars, call) } else null
       val each = (maxChars / 2).coerceAtLeast(400)
       val wiki = async {
         fetch(
@@ -119,13 +127,49 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           call,
         )?.let { runCatching { WebParse.duckDuckGo(it, query, each) }.getOrNull() }.orEmpty()
       }
+      val fromSports = sports?.await().orEmpty()
       val fromWiki = wiki.await()
       val fromDuck = duck.await()
-      // A direct answer first, then the encyclopedia, then anything else DuckDuckGo had.
+      // Live schedules first, then a direct answer, the encyclopedia, and anything else
+      // DuckDuckGo had.
       val direct = fromDuck.filter { it.title == "DuckDuckGo answer" }
       val rest = fromDuck.filter { it.title != "DuckDuckGo answer" && fromWiki.none { w -> same(w.url, it.url) } }
-      direct + fromWiki + rest
+      fromSports + direct + fromWiki + rest
     }
+
+  /** The next games and latest results of the teams a question names, from ESPN. */
+  private suspend fun sports(text: String, maxChars: Int, call: Call): List<WebFinding> =
+    coroutineScope {
+      val named = Sports.namedLeagues(text)
+      val leagues = named.ifEmpty { Sports.LEAGUES }
+      val teams =
+        leagues
+          .map { league -> async { league to teamList(league, call) } }
+          .flatMap { it.await().second }
+      val found = Sports.findTeams(text, teams)
+      val each = (maxChars / 2).coerceAtLeast(400)
+      found
+        .map { team ->
+          async {
+            val answers = Sports.scheduleUrls(team).mapNotNull { fetch(it, call, MAX_SPORTS_BYTES) }
+            runCatching {
+                Sports.schedule(team, answers, java.time.ZoneId.systemDefault(), java.time.Instant.now(), each)
+              }
+              .getOrNull()
+          }
+        }
+        .mapNotNull { it.await() }
+    }
+
+  /** A league's teams, read once and kept for a week: teams rarely change. */
+  private fun teamList(league: Sports.League, call: Call): List<Sports.Team> {
+    val kept = teamCache[league.code]
+    if (kept != null && System.currentTimeMillis() - kept.first < TEAMS_KEPT_MS) return kept.second
+    val json = fetch(Sports.teamsUrl(league), call, MAX_SPORTS_BYTES) ?: return kept?.second.orEmpty()
+    val teams = runCatching { Sports.teams(json, league) }.getOrNull().orEmpty()
+    if (teams.isNotEmpty()) teamCache[league.code] = System.currentTimeMillis() to teams
+    return teams.ifEmpty { kept?.second.orEmpty() }
+  }
 
   /**
    * News: Wikipedia's list of the big stories of the day. A question about a topic gets
@@ -135,9 +179,9 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     coroutineScope {
       val topical = WebIntent.newsTopic(question) != null
       val feed = async { newsFeed(maxChars, call) }
-      val topic = if (topical) async { general(query, maxChars, call) } else null
+      val topic = if (topical) async { general(query, question, maxChars, call) } else null
       val headlines = listOfNotNull(feed.await())
-      if (topical) topic!!.await() + headlines else headlines.ifEmpty { general(query, maxChars, call) }
+      if (topical) topic!!.await() + headlines else headlines.ifEmpty { general(query, question, maxChars, call) }
     }
 
   /** Wikipedia's "In the news" for today, or yesterday if today's list is not out yet. */
@@ -215,7 +259,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
   }
 
   /** Reads a web address. Returns null if it cannot be reached or answers with an error. */
-  private fun fetch(url: String, call: Call): String? {
+  private fun fetch(url: String, call: Call, maxBytes: Int = MAX_BYTES): String? {
     val left = call.timeLeft()
     if (left < MIN_REQUEST_MS) return null
     var conn: HttpURLConnection? = null
@@ -237,7 +281,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           if (n < 0) break
           out.write(buffer, 0, n)
           // A service that sends its answer drop by drop must not outlast the search.
-          if (out.size() > MAX_BYTES || call.timeLeft() <= 0) return null
+          if (out.size() > maxBytes || call.timeLeft() <= 0) return null
         }
         out.toString("UTF-8")
       }
@@ -260,9 +304,14 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       b.removePrefix("https://").removePrefix("http://").trimEnd('/')
 
   private companion object {
+    /** Each league's teams, with when they were read. Shared by every search in the app. */
+    val teamCache = ConcurrentHashMap<String, Pair<Long, List<Sports.Team>>>()
+    const val TEAMS_KEPT_MS = 7L * 24 * 60 * 60 * 1000
     const val CONNECT_TIMEOUT_MS = 5_000
     const val READ_TIMEOUT_MS = 7_000
     const val MAX_BYTES = 1_000_000
+    /** A season's games come with logos and links for every game, so they are larger. */
+    const val MAX_SPORTS_BYTES = 4_000_000
     const val MIN_REQUEST_MS = 500L
     const val MAX_FINDINGS = 5
     const val MAX_PLACE_TRIES = 6
