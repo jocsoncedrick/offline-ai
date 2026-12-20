@@ -314,15 +314,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       return false
     }
 
-    val prompt =
-      withFiles(Prompts.build(action, body, options, extra, profileStore.profile.value), attached)
+    val plain = Prompts.build(action, body, options, extra, profileStore.profile.value)
+    var prompt = withFiles(plain, attached)
     val limit = maxPromptTokens()
     val size = Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS
+    var longFiles = emptyList<Pair<String, String>>()
     if (size > limit) {
-      val words = (limit * 0.6).toInt() / 50 * 50
-      _notice.value =
-        "That text is too long for the AI to read in one go. Please shorten it to about $words words."
-      return false
+      val files = attached.filter { !it.isImage }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
+      if (files.isNotEmpty() && attached.none { it.isImage } && Prompts.estimateTokens(plain) < limit / 2) {
+        // Too long to hold at once: the file is read in parts instead.
+        longFiles = files
+        prompt = plain
+      } else {
+        val words = (limit * 0.6).toInt() / 50 * 50
+        _notice.value =
+          "That text is too long for the AI to read in one go. Please shorten it to about $words words."
+        return false
+      }
     }
 
     var earlier = _messages.value
@@ -347,6 +355,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       images = imagesOf(attached),
       question = body,
       webWanted = action == null && attached.isEmpty() && wantsWeb(body, earlier),
+      longFiles = longFiles,
     )
     return true
   }
@@ -405,6 +414,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     images: List<ByteArray> = emptyList(),
     question: String = "",
     webWanted: Boolean = false,
+    longFiles: List<Pair<String, String>> = emptyList(),
   ) {
     val mine = ++generation
     val stopped = AtomicBoolean(false)
@@ -429,6 +439,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         var webUse = WebUse.NONE
         try {
           var finalPrompt = prompt
+          if (longFiles.isNotEmpty()) {
+            finalPrompt = readLongFiles(prompt, question, longFiles, mine, stopped)
+            if (mine == generation) _status.value = null
+          }
           if (webWanted) {
             val search = async {
               try {
@@ -542,6 +556,54 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           updateSuggestion()
         }
       }
+  }
+
+  /**
+   * Reads files that are too long to hold at once, one part at a time, and returns the
+   * message with short notes on each part in place of the files.
+   */
+  private suspend fun readLongFiles(
+    prompt: String,
+    request: String,
+    files: List<Pair<String, String>>,
+    mine: Int,
+    stopped: AtomicBoolean,
+  ): String {
+    val chunkChars = ((maxPromptTokens() - 500) * CHARS_PER_TOKEN).coerceAtLeast(1500)
+    val all = files.map { (name, text) -> name to LongText.chunks(text, chunkChars) }
+    val total = minOf(all.sumOf { it.second.size }, LongText.MAX_CHUNKS).coerceAtLeast(1)
+    val noteTokens = ((maxPromptTokens() - Prompts.estimateTokens(prompt) - 250) / total).coerceIn(60, 350)
+    var left = LongText.MAX_CHUNKS
+    var done = 0
+    var skipped = false
+    val notes = mutableListOf<Pair<String, List<String>>>()
+    for ((name, parts) in all) {
+      if (left == 0) {
+        skipped = true
+        break
+      }
+      val use = parts.take(left)
+      if (use.size < parts.size) skipped = true
+      left -= use.size
+      val written = mutableListOf<String>()
+      use.forEachIndexed { i, chunk ->
+        if (stopped.get()) throw Stopped()
+        done++
+        if (mine == generation) _status.value = "Reading $name, part $done of $total…"
+        val sb = StringBuilder()
+        engine.generate(
+          "You write short, accurate notes on documents.",
+          emptyList(),
+          LongText.notesPrompt(name, i + 1, use.size, request, chunk),
+          emptyList(),
+          maxTokens = noteTokens,
+        ) { piece -> synchronized(sb) { sb.append(piece) } }
+        written += synchronized(sb) { sb.toString() }
+      }
+      notes += name to written
+    }
+    if (stopped.get()) throw Stopped()
+    return LongText.withNotes(prompt, notes, skipped)
   }
 
   /** Stops an answer that has not started yet, such as during a web search. */

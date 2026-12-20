@@ -153,8 +153,8 @@ class AttachmentStore(private val context: Context) {
 
   companion object {
     const val MAX_IMAGE_SIDE = 1024
-    const val MAX_FILE_BYTES = 200_000
-    const val MAX_TEXT_CHARS = 12_000
+    const val MAX_FILE_BYTES = 400_000
+    const val MAX_TEXT_CHARS = 120_000
     const val MAX_PDF_PAGES = 30
     private val UNSUPPORTED =
       listOf(".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".apk")
