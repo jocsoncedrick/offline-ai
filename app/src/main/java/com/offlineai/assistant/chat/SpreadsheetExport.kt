@@ -6,7 +6,7 @@ import java.util.zip.ZipOutputStream
 
 /** Turns a table from an answer into a CSV or Excel (.xlsx) file, entirely on the phone. */
 object SpreadsheetExport {
-  private val NUMBER = Regex("-?\\d{1,15}(\\.\\d{1,10})?")
+  private val NUMBER = Regex("-?(0|[1-9]\\d{0,14})(\\.\\d{1,10})?")
 
   private fun clean(cell: String): String =
     cell.replace("**", "").replace("`", "").replace(Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), "").trim()
@@ -20,7 +20,7 @@ object SpreadsheetExport {
       rows(header, body).joinToString("\r\n") { row ->
         row.joinToString(",") { cell ->
           // A cell starting with = + @ would run as a formula in a spreadsheet: keep it text.
-          val safe = if (cell.isNotEmpty() && cell[0] in "=+@") "'$cell" else cell
+          val safe = if (cell.isNotEmpty() && cell[0] in "=+-@\t" && !NUMBER.matches(cell)) "'$cell" else cell
           if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
             "\"" + safe.replace("\"", "\"\"") + "\""
           } else {
