@@ -61,6 +61,9 @@ internal object Clocks {
   private val CONVERT =
     Regex("^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)? (?:in )?$PLACE (?:to|in) $PLACE\\??$")
 
+  private val DIFFERENCE =
+    Regex("^(?:what is the |what's the )?time difference (?:between|from) $PLACE (?:and|to) $PLACE\\??$")
+
   private val SHOWN = DateTimeFormatter.ofPattern("HH:mm EEEE d MMM", Locale.ENGLISH)
 
   /** The answer if [text] asks about a time somewhere, or null if it does not. */
@@ -70,6 +73,23 @@ internal object Clocks {
       val zone = zone(m.groupValues[1]) ?: return null
       val there = now.atZone(zone)
       return "${SHOWN.format(there)} in ${name(m.groupValues[1])} (${offset(there)})"
+    }
+    DIFFERENCE.matchEntire(t)?.let { m ->
+      val a = zone(m.groupValues[1]) ?: return null
+      val b = zone(m.groupValues[2]) ?: return null
+      val minutes =
+        (b.rules.getOffset(now).totalSeconds - a.rules.getOffset(now).totalSeconds) / 60
+      val first = name(m.groupValues[1])
+      val second = name(m.groupValues[2])
+      if (minutes == 0) return "$first and $second have the same time now"
+      val h = Math.abs(minutes) / 60
+      val min = Math.abs(minutes) % 60
+      val gap =
+        listOfNotNull(
+          if (h > 0) "$h hour" + (if (h == 1) "" else "s") else null,
+          if (min > 0) "$min minutes" else null,
+        ).joinToString(" ")
+      return "$second is $gap " + (if (minutes > 0) "ahead of" else "behind") + " $first now"
     }
     CONVERT.matchEntire(t)?.let { m ->
       val from = zone(m.groupValues[4]) ?: return null
