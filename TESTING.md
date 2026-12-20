@@ -54,6 +54,8 @@ issue #3.
       slides come through like the Word, Excel and PowerPoint versions.
 - [ ] Attach a Rich Text file (.rtf, from WordPad or TextEdit): only its words come through, not
       formatting codes like \fonttbl.
+- [ ] In WhatsApp, open a chat, tap More > Export chat > Without media, and share it to
+      "Ask Offline AI"; then ask "Summarise this chat". A .zip of text files can also be attached.
 - [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Offline AI": it's attached
       and read.
 - [ ] Attach a .txt file saved in Windows Notepad as "Unicode" (for example Arabic notes): the

@@ -42,6 +42,7 @@ object FileKinds {
       "text/html" to ".html",
       "application/rtf" to ".rtf",
       "text/rtf" to ".rtf",
+      "application/zip" to ".zip",
     )
 
   /**
