@@ -204,8 +204,22 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   in the right colour (#97); a WhatsApp .zip with a Hijri date and a world time (#108); an invite with VAT and a
   bill split in dark mode (#114); a car loan and a Ramadan countdown (#123). Pictures 01 to 20.
 
+## Built on 20 Dec 2026, night (PRs #134 to #138, CI green, not yet run on the phone)
+- **Sunrise, sunset and Qibla** in the calculator (`Sun`, #134): NOAA sun equations and the
+  great-circle bearing to the Kaaba, for UAE cities and about 70 world cities in `Sun.PLACES`.
+  With no city it uses the phone's time zone. Prayer times were left out on purpose: the UAE
+  uses official adjustments that could not be checked from here, so ask Mark before adding them.
+- **Old Office files** (Office 97 to 2003), read on the phone with no library: Word .doc
+  (`DocText`, #135), Excel .xls (`XlsText`, #136) and PowerPoint .ppt (`PptText`, #137), all on
+  one container reader (`OleFile`). Tables become "a | b" rows, formulas show their saved
+  result, and speaker notes follow each slide. Password-locked files get a clear message. A .doc
+  or .xls that is really Rich Text, a web page or CSV is read as text. Word 95 and Excel 95 files
+  get only a rough read or none.
+- **Sample pictures:** old .doc, .xls and .ppt files with a cheque split (21) and sunrise, sunset
+  and Qibla in dark mode (22), #138.
+
 ## Not built yet
-- Translated app labels, audio input, old binary Office files (.doc, .xls, .ppt) and .rar/.7z.
+- Translated app labels, audio input, .rar/.7z files and prayer times.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
