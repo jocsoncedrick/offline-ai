@@ -99,6 +99,7 @@ issue #3.
       Umm al-Qura calendar (they may be a day off where the month follows the moon sighting).
 - [ ] Ask "What is 1,250 AED with VAT?" and "How much VAT is in 525 dirhams?": 1312.50 AED, and
       25 AED of VAT in 525 AED (500 AED before VAT).
+- [ ] Ask "What is the time difference between Dubai and London?": 4 hours in winter, 3 in summer.
 - [ ] Ask "How many days until Ramadan?" and "How long until Eid al-Adha?": the days from today
       and the date on the Umm al-Qura calendar.
 - [ ] Ask "How many days until 1 Ramadan?" and "How old is someone born on 14 May 1990?": the
