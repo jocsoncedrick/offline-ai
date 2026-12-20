@@ -17,7 +17,9 @@ import kotlinx.coroutines.withContext
 /**
  * Looks things up on free services that need no account or key: Wikipedia, DuckDuckGo's
  * instant answers, Open-Meteo for weather, ExchangeRate-API for currencies, Google News and BBC RSS feeds for headlines and ESPN's public
- * site data for sports schedules and results. Only the search words are sent; never the chat.
+ * site data for sports schedules and results. With the person's own key, a full web search
+ * ([SearchProvider], such as Brave Search) adds ordinary web pages. Only the search words are
+ * sent; never the chat.
  */
 class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
 
@@ -27,6 +29,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
    * @param localCurrency the currency of the phone's country, for "what is the euro worth?".
    * @param homeCity the city of the phone's time zone, for "what's the weather?".
    * @param maxChars how much text the model has room to read.
+   * @param provider a full web search to add to the free sources, if the person set one up.
    */
   suspend fun lookUp(
     query: String,
@@ -35,6 +38,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     localCurrency: String,
     homeCity: String?,
     maxChars: Int,
+    provider: SearchProvider? = null,
   ): WebResults =
     withContext(Dispatchers.IO) {
       val call = Call(System.currentTimeMillis() + AppConfig.WEB_TIMEOUT_MS)
@@ -42,7 +46,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       // at once instead of letting them finish in the background.
       val watch = coroutineContext[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
       try {
-        search(need, query, question, localCurrency, homeCity, maxChars, call)
+        search(need, query, question, localCurrency, homeCity, maxChars, call, provider)
       } finally {
         watch?.dispose()
       }
@@ -56,6 +60,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     homeCity: String?,
     maxChars: Int,
     call: Call,
+    provider: SearchProvider?,
   ): WebResults {
     val found =
       when (need) {
@@ -63,14 +68,14 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
         // are only the fallback when that service has none.
         WebNeed.WEATHER ->
           listOfNotNull(weather(query, question, homeCity, call)).ifEmpty {
-            general(query, question, maxChars, call)
+            general(query, question, maxChars, call, provider)
           }
         WebNeed.CURRENCY ->
           listOfNotNull(currency("$question $query", localCurrency, call)).ifEmpty {
-            general(query, question, maxChars, call)
+            general(query, question, maxChars, call, provider)
           }
-        WebNeed.NEWS -> news(query, question, maxChars, call)
-        else -> general(query, question, maxChars, call)
+        WebNeed.NEWS -> news(query, question, maxChars, call, provider)
+        else -> general(query, question, maxChars, call, provider)
       }
     return WebResults(query, fit(found, maxChars), call.reached)
   }
@@ -106,6 +111,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     question: String,
     maxChars: Int,
     call: Call,
+    provider: SearchProvider?,
   ): List<WebFinding> =
     coroutineScope {
       val q = encode(query)
@@ -113,6 +119,10 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       // A question about games also reads the teams' schedules, which an encyclopedia lacks.
       val sports = if (Sports.looksLikeSports(about)) async { sports(about, maxChars, call) } else null
       val each = (maxChars / 2).coerceAtLeast(400)
+      // The person's own web search, when they set one up: ordinary pages, best first.
+      val pages =
+        if (provider == null) null
+        else async { fromProvider(provider, query, (maxChars / 3).coerceAtLeast(300), call) }
       val wiki = async {
         fetch(
           "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2" +
@@ -128,13 +138,34 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
         )?.let { runCatching { WebParse.duckDuckGo(it, query, each) }.getOrNull() }.orEmpty()
       }
       val fromSports = sports?.await().orEmpty()
+      val fromPages = pages?.await().orEmpty()
       val fromWiki = wiki.await()
       val fromDuck = duck.await()
-      // Live schedules first, then a direct answer, the encyclopedia, and anything else
-      // DuckDuckGo had.
+      // Live schedules first, then a direct answer, the web pages, the encyclopedia, and
+      // anything else DuckDuckGo had.
       val direct = fromDuck.filter { it.title == "DuckDuckGo answer" }
-      val rest = fromDuck.filter { it.title != "DuckDuckGo answer" && fromWiki.none { w -> same(w.url, it.url) } }
-      fromSports + direct + fromWiki + rest
+      val wikiNew = fromWiki.filter { w -> fromPages.none { same(it.url, w.url) } }
+      val rest =
+        fromDuck.filter { d ->
+          d.title != "DuckDuckGo answer" && (fromWiki + fromPages).none { same(it.url, d.url) }
+        }
+      fromSports + direct + fromPages + wikiNew + rest
+    }
+
+  /** One search with the person's own web search service. Empty if it fails. */
+  private fun fromProvider(provider: SearchProvider, query: String, maxChars: Int, call: Call): List<WebFinding> {
+    val request = provider.request(query, PROVIDER_RESULTS)
+    val json = fetch(request.url, call, MAX_BYTES, request.headers) ?: return emptyList()
+    return runCatching { provider.parse(json, maxChars) }.getOrNull().orEmpty().take(PROVIDER_RESULTS)
+  }
+
+  /** Tries a provider's key with one small search, for the Settings screen. */
+  suspend fun checkKey(provider: SearchProvider): KeyCheck =
+    withContext(Dispatchers.IO) {
+      val call = Call(System.currentTimeMillis() + AppConfig.WEB_TIMEOUT_MS)
+      val request = provider.request("weather", 1)
+      val answer = send(request.url, call, MAX_BYTES, request.headers)
+      if (answer == null) KeyCheck.UNREACHABLE else SearchProviders.check(answer.first)
     }
 
   /** The next games and latest results of the teams a question names, from ESPN. */
@@ -176,19 +207,25 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
    * BBC World), plus Wikipedia's list of the big stories. A question about a topic also gets
    * the topic's encyclopedia pages.
    */
-  private suspend fun news(query: String, question: String, maxChars: Int, call: Call): List<WebFinding> =
+  private suspend fun news(
+    query: String,
+    question: String,
+    maxChars: Int,
+    call: Call,
+    provider: SearchProvider?,
+  ): List<WebFinding> =
     coroutineScope {
       val topic = WebIntent.newsTopic(question) ?: WebIntent.newsTopic(query)
       val google = async { rssFeed(googleNewsUrl(topic), if (topic == null) "Google News: top stories" else "Google News: $topic", "https://news.google.com/", maxChars, call) }
       val bbc = async { if (topic == null) rssFeed(BBC_WORLD, "BBC News: world", "https://www.bbc.co.uk/news/world", maxChars, call) else null }
       val wiki = async { newsFeed(maxChars, call) }
-      val background = if (topic != null) async { general(topic, question, maxChars, call) } else null
+      val background = if (topic != null) async { general(topic, question, maxChars, call, provider) } else null
       val headlines = listOfNotNull(google.await(), bbc.await())
       val encyclopedia = listOfNotNull(wiki.await())
       val extra = background?.await().orEmpty()
       val all = headlines + extra + encyclopedia
       // Never end empty-handed just because the feeds failed: try the general sources.
-      all.ifEmpty { general(query, question, maxChars, call) }
+      all.ifEmpty { general(query, question, maxChars, call, provider) }
     }
 
   private fun googleNewsUrl(topic: String?): String {
@@ -279,7 +316,23 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
   }
 
   /** Reads a web address. Returns null if it cannot be reached or answers with an error. */
-  private fun fetch(url: String, call: Call, maxBytes: Int = MAX_BYTES): String? {
+  private fun fetch(
+    url: String,
+    call: Call,
+    maxBytes: Int = MAX_BYTES,
+    headers: Map<String, String> = emptyMap(),
+  ): String? = send(url, call, maxBytes, headers)?.takeIf { it.first in 200..299 }?.second
+
+  /**
+   * Reads a web address and returns its status code with its text (empty after an error).
+   * Returns null if it cannot be reached in time.
+   */
+  private fun send(
+    url: String,
+    call: Call,
+    maxBytes: Int,
+    headers: Map<String, String>,
+  ): Pair<Int, String>? {
     val left = call.timeLeft()
     if (left < MIN_REQUEST_MS) return null
     var conn: HttpURLConnection? = null
@@ -289,9 +342,10 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
       conn.connectTimeout = minOf(CONNECT_TIMEOUT_MS.toLong(), left).toInt()
       conn.readTimeout = minOf(READ_TIMEOUT_MS.toLong(), left).toInt()
       conn.setRequestProperty("User-Agent", userAgent)
-      conn.setRequestProperty("Accept", "application/json, application/rss+xml, application/xml;q=0.9, */*;q=0.5")
+      conn.setRequestProperty("Accept", "application/json")
+      for ((name, value) in headers) conn.setRequestProperty(name, value)
       val code = conn.responseCode
-      if (code !in 200..299) return null
+      if (code !in 200..299) return code to ""
       call.reached = true
       conn.inputStream.use { input ->
         val out = ByteArrayOutputStream()
@@ -303,7 +357,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           // A service that sends its answer drop by drop must not outlast the search.
           if (out.size() > maxBytes || call.timeLeft() <= 0) return null
         }
-        out.toString("UTF-8")
+        code to out.toString("UTF-8")
       }
     } catch (e: IOException) {
       null
@@ -333,7 +387,9 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     /** A season's games come with logos and links for every game, so they are larger. */
     const val MAX_SPORTS_BYTES = 4_000_000
     const val MIN_REQUEST_MS = 500L
-    const val MAX_FINDINGS = 6
+    const val MAX_FINDINGS = 7
+    /** Pages asked of a full web search: enough to cross-check, small enough to read. */
+    const val PROVIDER_RESULTS = 4
     const val BBC_WORLD = "https://feeds.bbci.co.uk/news/world/rss.xml"
     const val MAX_PLACE_TRIES = 6
   }

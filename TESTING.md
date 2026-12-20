@@ -138,3 +138,12 @@ issue #3.
       with dates and times in your own time zone, and an espn.com source is listed.
 - [ ] Ask "Did Man City win their last match?": the answer gives the latest result.
 - [ ] The answer never says the AI can't check the internet while web search is on.
+
+## Brave Search key
+
+- [ ] Settings > Web search > Brave Search: paste a key and tap Save key. It says "Brave
+      accepted the key." A wrong key says Brave refused it.
+- [ ] With the key saved and the globe on, ask something only a web page would know (for
+      example "What time does Dubai Mall open today?"). Sources under the answer include
+      ordinary websites, not only Wikipedia.
+- [ ] Remove key: answers go back to the free sources only.

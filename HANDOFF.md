@@ -114,9 +114,11 @@ GPU vs CPU, voice, app lock, and everything below.
 - **Web search (PR #27, `web/`):** searches by itself for questions that go out of date, or for
   every message when the globe button is on. Sources: Wikipedia, DuckDuckGo instant answers,
   Open-Meteo (weather), ExchangeRate-API (currencies), ESPN's public site data for team
-  schedules and results (`Sports.kt`; team lists kept in memory for a week). There is no
-  general web search engine: a question that none of these cover gets encyclopedia results
-  only. Wi-Fi first, mobile data by default with a
+  schedules and results (`Sports.kt`; team lists kept in memory for a week). A full web
+  search plugs in through `SearchProvider` (`SearchProvider.kt`); Brave Search is the one
+  provider so far and runs only when the person pastes their own key in Settings (kept
+  encrypted with the Android keystore by `SecretStore`). Without a key, a question that none
+  of the free sources cover gets encyclopedia results only. Wi-Fi first, mobile data by default with a
   switch to ask first. Only the search words leave the phone; sources are listed under answers.
 - **Long files and spreadsheets (PR #28):** text files and PDFs up to about 120,000 characters,
   read in up to 10 parts with notes when they don't fit (`LongText`). Answer tables can be saved
