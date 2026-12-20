@@ -1,5 +1,6 @@
 package com.offlineai.assistant
 
+import com.offlineai.assistant.chat.FileKinds
 import com.offlineai.assistant.chat.SharedText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,5 +38,15 @@ class SharedTextTest {
   @Test
   fun longTextIsCut() {
     assertEquals(SharedText.MAX_CHARS, SharedText.compose(null, "a".repeat(20_000))!!.length)
+  }
+
+  @Test
+  fun sharedFilesWithoutAnEndingGetOne() {
+    val excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    assertEquals("Budget.xlsx", FileKinds.withExtension("Budget", excel))
+    assertEquals("Budget.XLSX", FileKinds.withExtension("Budget.XLSX", excel))
+    assertEquals("book.epub", FileKinds.withExtension("book", "application/epub+zip"))
+    assertEquals("notes.txt", FileKinds.withExtension("notes.txt", "text/plain"))
+    assertEquals("file", FileKinds.withExtension("file", null))
   }
 }
