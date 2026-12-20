@@ -236,3 +236,10 @@ issue #3.
 - [ ] Ask "Wake me at 6:30": a "Set alarm for 06:30" button opens the clock app on that alarm.
 - [ ] Ask the same in Arabic: the buttons show, with Arabic labels when the app is in Arabic.
 - [ ] Close the app and open the chat again: the buttons are still there.
+
+## Widget and quick settings
+- [ ] Press and hold the home screen, Widgets, Offline AI: add the widget. Tapping the bar opens a
+      new chat; the microphone asks by voice; the red dot opens the recorder.
+- [ ] Switch the phone to dark mode: the widget turns dark and its text stays readable.
+- [ ] Pull down the quick settings panel, tap the pencil, add "Ask Offline AI": tapping it closes
+      the panel and opens a new chat.
