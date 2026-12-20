@@ -499,4 +499,7 @@
     <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read.</string>
     <string name="new_widget">Add a home screen widget or a quick settings button to ask faster.</string>
     <string name="got_it">Got it</string>
+    <string name="send_in_whatsapp">Send in WhatsApp</string>
+    <string name="send_as_message">Send as a message</string>
+    <string name="you_pick_who">You pick who gets it and send it yourself</string>
 </resources>

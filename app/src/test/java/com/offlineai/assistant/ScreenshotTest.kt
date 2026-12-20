@@ -1113,4 +1113,28 @@ class ScreenshotTest {
     }
     save("41-arabic-email-and-whats-new")
   }
+
+  @Test fun whatsAppMessageButton() {
+    val question = "Write a WhatsApp message to my landlord saying the AC is broken"
+    val answer =
+      "Here's a message you can send:\n\nHi Ahmed, the AC in the flat stopped working last night. " +
+        "Could someone come and look at it this week? Thank you."
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(ChatMessage("q", true, question, now), canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+        AssistantMessage(
+          ChatMessage("a", false, answer, now, textMessage = com.offlineai.assistant.chat.MessageDraft.from(question, answer)),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("42-send-message")
+  }
 }

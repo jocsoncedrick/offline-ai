@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.ShortText
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -278,6 +279,7 @@ fun AssistantMessage(
     if (message.clocks.isNotEmpty()) ClockButtons(message.clocks)
     if (message.places.isNotEmpty()) MapButtons(message.places)
     message.email?.let { EmailButton(it) }
+    message.textMessage?.let { MessageButton(it) }
     val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
@@ -984,6 +986,40 @@ fun EmailButton(draft: com.offlineai.assistant.chat.EmailDraft) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+      )
+    }
+  }
+}
+
+/** Hands a message the AI wrote to WhatsApp, or to any app, for the person to send. */
+@Composable
+fun MessageButton(draft: com.offlineai.assistant.chat.MessageDraft) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val app = androidx.compose.runtime.remember(draft) { draft.whatsApp(context) }
+  val label = stringResource(if (app != null) R.string.send_in_whatsapp else R.string.send_as_message)
+  OutlinedButton(
+    onClick = {
+      try {
+        context.startActivity(draft.intent(app) { plainAnswer(it) })
+      } catch (e: Exception) {
+        try {
+          context.startActivity(draft.intent(null) { plainAnswer(it) })
+        } catch (e2: Exception) {
+          android.widget.Toast.makeText(context, context.getString(R.string.no_app_for_link), android.widget.Toast.LENGTH_LONG).show()
+        }
+      }
+    },
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    modifier = Modifier.padding(top = 10.dp).semantics { contentDescription = label },
+  ) {
+    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(8.dp))
+    Column {
+      Text(label, style = MaterialTheme.typography.labelLarge)
+      Text(
+        stringResource(R.string.you_pick_who),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }

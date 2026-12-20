@@ -893,6 +893,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 clocks = synchronized(clocks) { clocks.toList() },
                 places = synchronized(places) { places.toList() },
                 email = EmailDraft.from(question, text),
+                textMessage = MessageDraft.from(question, text),
               )
             problem != null -> ChatMessage(newId(), false, problem, now, isError = true)
             stopped.get() ->

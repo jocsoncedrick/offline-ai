@@ -338,3 +338,7 @@ When someone asks the AI to write an email, the answer gets an "Open in email ap
 ## What's new card
 
 After the app is updated, the new-chat screen shows a short "New in this version" card once, until Got it is tapped. A fresh install never shows it. To announce new things later, raise WhatsNew.VERSION and change WhatsNew.ITEMS and their strings (English and Arabic).
+
+## Send in WhatsApp
+
+When someone asks the AI to write a WhatsApp or text message, the answer gets a button that hands the text to WhatsApp (or WhatsApp Business), where they pick the contact and send it. Without WhatsApp it opens the share sheet. The app never sends anything itself. Code: chat/MessageDraft.kt; the manifest lists the two WhatsApp packages so the app can tell whether one is installed.

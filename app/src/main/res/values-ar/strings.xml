@@ -518,4 +518,7 @@
     <string name="new_files">يمكن قراءة الملاحظات الصوتية والتسجيلات وملفات وورد وإكسل وباوربوينت القديمة.</string>
     <string name="new_widget">أضف أداة إلى الشاشة الرئيسية أو زرًا في الإعدادات السريعة لتسأل أسرع.</string>
     <string name="got_it">حسنًا</string>
+    <string name="send_in_whatsapp">إرسال عبر واتساب</string>
+    <string name="send_as_message">إرسال كرسالة</string>
+    <string name="you_pick_who">تختار المستلم وترسلها بنفسك</string>
 </resources>
