@@ -46,6 +46,8 @@ issue #3.
 - [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
 - [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Offline AI": it's attached
       and read.
+- [ ] Attach a .txt file saved in Windows Notepad as "Unicode" (for example Arabic notes): the
+  text comes through instead of "isn't a text file".
 - [ ] Share a PDF from Files: it's attached.
 - [ ] Share something while the app lock is on: after unlocking, it's still there.
 - [ ] Press and hold the app icon: "New chat" opens an empty chat, "Ask by voice" opens an
