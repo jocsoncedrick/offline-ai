@@ -1185,4 +1185,52 @@ class ScreenshotTest {
     }
     save("48-closed-last-time")
   }
+
+  /** Text twice the normal size, the most Android's own font size setting allows. */
+  @Composable
+  private fun DoubleText(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, 2f), content = content)
+  }
+
+  @Test fun welcomeDoubleText() {
+    show(dark = false) {
+      DoubleText {
+        com.offlineai.assistant.ui.Welcome(
+          name = "Mark",
+          onAction = {},
+          onPhoto = {},
+          photosEnabled = true,
+          showWhatsNew = true,
+          problem = com.offlineai.assistant.ProblemReport.Report(com.offlineai.assistant.ProblemReport.Cause.CRASH, 0L, ""),
+        )
+      }
+    }
+    save("49-welcome-double-text")
+  }
+
+  @Test fun answerButtonsDoubleText() {
+    val question = "Car accident, call an ambulance. Then write a WhatsApp message to Ahmed saying I'll be late"
+    val answer = "Here's a message you can send:\n\nHi Ahmed, I've been in a small accident and will be late. I'm fine."
+    show(dark = true) {
+      DoubleText {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+          UserMessage(ChatMessage("q", true, question, now), canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+          com.offlineai.assistant.ui.EmergencyCard(com.offlineai.assistant.chat.Emergency.UAE)
+          AssistantMessage(
+            ChatMessage("a", false, answer, now, textMessage = com.offlineai.assistant.chat.MessageDraft.from(question, answer)),
+            canRegenerate = true,
+            speaking = false,
+            onCopy = {},
+            onShare = {},
+            onRegenerate = {},
+            onReport = {},
+            onRate = {},
+            onSpeak = {},
+          )
+        }
+      }
+    }
+    save("50-answer-buttons-double-text-dark")
+  }
 }
