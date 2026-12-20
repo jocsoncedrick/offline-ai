@@ -59,7 +59,7 @@ issue #3.
 - [ ] In WhatsApp, open a chat, tap More > Export chat > Without media, and share it to
       "Ask Offline AI"; then ask "Summarise this chat". A .zip of text files can also be attached.
 - [ ] Attach a calendar invite (.ics) from an email and a contact (.vcf) shared from Contacts:
-      the AI answers "When and where is it?" and "What is her number?" from them.
+      the AI answers "When and where is it?" and "What is the phone number?" from them.
 - [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Offline AI": it's attached
       and read.
 - [ ] Attach a .txt file saved in Windows Notepad as "Unicode" (for example Arabic notes): the
