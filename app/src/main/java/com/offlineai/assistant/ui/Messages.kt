@@ -749,11 +749,11 @@ fun engineProblem(state: LlmEngine.State.Failed): String =
     state.lowMemory ->
       "The phone does not have enough free memory to start the AI model. " +
         "Close other apps and try again."
+    state.detail == "The model file is missing." ->
+      "The AI model file is missing from the phone. Download it again to fix this."
     state.damaged ->
       "The AI model file looks damaged or incomplete, perhaps because its download was cut off. " +
         "Download it again to fix this."
-    state.detail == "The model file is missing." ->
-      "The AI model file is missing from the phone. Download it again to fix this."
     else ->
       "The AI model could not be started. Try again, and restart the phone if it keeps happening."
   }
