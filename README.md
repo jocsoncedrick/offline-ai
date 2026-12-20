@@ -1,7 +1,7 @@
 # Offline AI
 
 A simple, private AI assistant for Android. It runs fully on the phone: after a
-one-time model download it needs no internet, and chats never leave the device. When the phone is online it can look up news, weather, exchange rates and facts (Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API, ESPN for sports schedules); only a few search words are sent, and you can switch this off in Settings.
+one-time model download it needs no internet, and chats never leave the device. When the phone is online it can look up news, weather, exchange rates and facts (Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API, ESPN for sports schedules, plus Brave Search for ordinary web pages if you paste your own key in Settings); only a few search words are sent, and you can switch this off in Settings.
 
 - **Engine:** Google [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) running
   Gemma 4 E2B (about 2.6 GB). On phones with 12 GB of memory or more, the bigger

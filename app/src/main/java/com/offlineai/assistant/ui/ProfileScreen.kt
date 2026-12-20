@@ -179,10 +179,11 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         checked = mobileData,
         onChange = { app.webSettings.setMobileData(it) },
       )
+      SearchKeySetting(app)
       Text(
         "A search sends only a few search words to Wikipedia and DuckDuckGo, or to Open-Meteo " +
-          "for weather, ExchangeRate-API for currencies and ESPN for sports schedules. Your " +
-          "chats stay on this phone. " +
+          "for weather, ExchangeRate-API for currencies and ESPN for sports schedules, and to " +
+          "Brave Search if you added a key. Your chats stay on this phone. " +
           "Offline, the AI answers from what it already knows.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

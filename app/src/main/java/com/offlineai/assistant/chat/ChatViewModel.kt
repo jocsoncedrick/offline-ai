@@ -837,7 +837,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       listOf(question, query).map { WebIntent.classify(it) }.firstOrNull { it != WebNeed.NONE }
         ?: WebNeed.GENERAL
     val home = WebIntent.homeCity(java.time.ZoneId.systemDefault().id)
-    val results = app.web.lookUp(query, need, question, localCurrency(), home, budget)
+    // The person's own web search (Brave), if they saved a key; read off the main thread.
+    val provider =
+      kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.webSettings.searchProvider() }
+    val results = app.web.lookUp(query, need, question, localCurrency(), home, budget, provider)
     return when {
       results.findings.isNotEmpty() ->
         WebStep(
