@@ -500,7 +500,7 @@ class ScreenshotTest {
   }
 
   @Test fun longRecordingSummary() {
-    show {
+    show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         UserMessage(
           ChatMessage(
