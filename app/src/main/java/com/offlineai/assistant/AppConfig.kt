@@ -30,7 +30,8 @@ object AppConfig {
   const val CALCULATOR_PROMPT =
     " For any arithmetic, unit conversion, counting of days between dates, the time in another " +
       "city, a Hijri date, an age, days until a date, VAT, splitting a bill, a percentage change, a loan " +
-      "payment, a savings goal, sunrise or sunset times or the Qibla direction, always call the " +
+      "payment, a savings goal, sunrise or sunset times, the Qibla direction or an end-of-service " +
+      "gratuity, always call the " +
       "calculate tool and use its result. Never work out numbers yourself."
 
   /**

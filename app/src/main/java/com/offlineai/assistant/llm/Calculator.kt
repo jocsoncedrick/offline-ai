@@ -19,7 +19,7 @@ import java.math.RoundingMode
  * "percent change from 80 to 100" (see [Percents]) and loan payments such as "monthly payment
  * on 100000 at 4% for 5 years" (see [Loan]). Ages and "days until" a date count from today's
  * date on the phone (see [Ages]). Sunrise, sunset and the Qibla direction for a city are worked
- * out on the phone too (see [Sun]).
+ * out on the phone too (see [Sun]), and so is a UAE end-of-service gratuity (see [Gratuity]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -35,6 +35,7 @@ object Calculator {
     Clocks.evaluate(westernDigits(expression))?.let { return it }
     Hijri.evaluate(westernDigits(expression))?.let { return it }
     Sun.evaluate(westernDigits(expression))?.let { return it }
+    Gratuity.evaluate(westernDigits(expression))?.let { return it }
     Ages.evaluate(westernDigits(expression))?.let { return it }
     Loan.evaluate(westernDigits(expression))?.let { return it }
     Savings.evaluate(westernDigits(expression))?.let { return it }
