@@ -52,6 +52,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val _streaming = MutableStateFlow<String?>(null)
   val streaming: StateFlow<String?> = _streaming
 
+  private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
+
+  /** "Think harder": the model reasons step by step before it answers. Slower, but more careful. */
+  private val _thinkHarder = MutableStateFlow(chatPrefs.getBoolean(KEY_THINK, false))
+  val thinkHarder: StateFlow<Boolean> = _thinkHarder
+
+  /** The reasoning being written right now, while "Think harder" is on. */
+  private val _streamingThought = MutableStateFlow("")
+  val streamingThought: StateFlow<String> = _streamingThought
+
+  fun setThinkHarder(on: Boolean) {
+    _thinkHarder.value = on
+    chatPrefs.edit().putBoolean(KEY_THINK, on).apply()
+  }
+
   /** A short message to show the person once, such as an error. */
   private val _notice = MutableStateFlow<String?>(null)
   val notice: StateFlow<String?> = _notice
@@ -135,6 +150,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     stop()
     generation++
     _streaming.value = null
+    _streamingThought.value = ""
   }
 
   fun newChat() {
@@ -316,13 +332,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val answeringChatId = chatId
     val answeringCreatedAt = createdAt
     val shown = _messages.value
+    val think = _thinkHarder.value
     _streaming.value = ""
+    _streamingThought.value = ""
     job =
       viewModelScope.launch {
         // Save the question straight away so it is not lost if the app is closed.
         save(answeringChatId, answeringCreatedAt, shown)
 
         val written = StringBuilder()
+        val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
         var problem: String? = null
         try {
@@ -339,9 +358,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
               emptyList()
             }
-          val base = AppConfig.SYSTEM_PROMPT + profileStore.profile.value.systemAddition()
+          val base =
+            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition()
           val system = if (usesCalculator) base + AppConfig.CALCULATOR_PROMPT else base
-          engine.generate(system, history, prompt, tools, images) { piece ->
+          engine.generate(
+            system,
+            history,
+            prompt,
+            tools,
+            images,
+            think = think,
+            onThought = { piece ->
+              val soFar = synchronized(thinking) { thinking.append(piece).toString() }
+              if (mine == generation) _streamingThought.value = soFar
+            },
+          ) { piece ->
             val soFar = synchronized(written) { written.append(piece).toString() }
             if (mine == generation) _streaming.value = soFar
           }
@@ -352,6 +383,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val text = synchronized(written) { written.toString() }.trim()
+        val thought = synchronized(thinking) { thinking.toString() }.trim()
         val now = System.currentTimeMillis()
         val reply =
           when {
@@ -363,10 +395,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 time = now,
                 calculations = calculations.toList(),
                 stopped = stopped.get(),
+                thought = thought,
               )
             problem != null -> ChatMessage(newId(), false, problem, now, isError = true)
             stopped.get() ->
               ChatMessage(newId(), false, "Stopped.", now, stopped = true, isError = true)
+            thought.isNotEmpty() ->
+              ChatMessage(
+                newId(),
+                false,
+                "The AI used all its room for thinking and did not get to the answer. " +
+                  "Please try again, ask a shorter question, or switch off Think harder.",
+                now,
+                isError = true,
+                thought = thought,
+              )
             else ->
               ChatMessage(
                 newId(),
@@ -381,6 +424,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (mine == generation) {
           _messages.value = finished
           _streaming.value = null
+          _streamingThought.value = ""
           if (problem != null && text.isNotEmpty()) _notice.value = problem
           updateSuggestion()
         }
@@ -389,7 +433,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   /** The most tokens a single message may use, leaving room for the answer. */
   private fun maxPromptTokens(): Int =
-    engine.contextTokens - AppConfig.MAX_ANSWER_TOKENS - AppConfig.RESERVED_TOKENS
+    engine.contextTokens - answerTokens() - AppConfig.RESERVED_TOKENS
+
+  /** Room kept for the answer, and for the reasoning when "Think harder" is on. */
+  private fun answerTokens(): Int =
+    if (_thinkHarder.value) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS
 
   /**
    * Picks the last few question-and-answer pairs to remind the model of, as long
@@ -465,5 +513,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     const val MAX_FILES = 3
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
+    const val KEY_THINK = "think_harder"
   }
 }

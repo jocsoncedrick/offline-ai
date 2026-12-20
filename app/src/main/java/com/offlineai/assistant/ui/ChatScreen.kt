@@ -41,6 +41,13 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.filled.Lightbulb as LightbulbFilled
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
 import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
 import androidx.compose.material.icons.outlined.BookmarkAdd
@@ -127,6 +134,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
   val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
   val templates by app.templates.templates.collectAsStateWithLifecycle()
+  val thinkHarder by vm.thinkHarder.collectAsStateWithLifecycle()
+  val streamingThought by vm.streamingThought.collectAsStateWithLifecycle()
 
   val drawerState = rememberDrawerState(DrawerValue.Closed)
   val snackbar = remember { SnackbarHostState() }
@@ -324,7 +333,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             ) {
               val live = streaming
               if (live != null) {
-                item(key = "streaming") { StreamingBubble(live) }
+                item(key = "streaming") { StreamingBubble(live, streamingThought) }
               }
               items(newestFirst, key = { it.id }) { message ->
                 if (message.fromUser) {
@@ -372,6 +381,31 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           contentPadding = PaddingValues(horizontal = 12.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+          item(key = "think") {
+            FilterChip(
+              selected = thinkHarder,
+              onClick = {
+                val on = !thinkHarder
+                vm.setThinkHarder(on)
+                if (on) {
+                  scope.launch {
+                    snackbar.showSnackbar(
+                      "Think harder is on: answers take longer, but the AI reasons step by step first."
+                    )
+                  }
+                }
+              },
+              label = { Text("Think harder") },
+              leadingIcon = {
+                Icon(
+                  if (thinkHarder) Icons.Filled.LightbulbFilled else Icons.Outlined.Lightbulb,
+                  contentDescription = null,
+                  modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+              },
+              enabled = !answering,
+            )
+          }
           item(key = "templates") {
             AssistChip(
               onClick = { showTemplates = true },
@@ -828,6 +862,7 @@ private fun AssistantBubble(
             Text(line, style = MaterialTheme.typography.labelLarge)
           }
         }
+        if (message.thought.isNotEmpty()) ReasoningSection(message.thought)
         val shown = remember(message.text) { formatAnswer(message.text) }
         SelectionContainer { Text(shown) }
         if (message.stopped && !message.isError) {
@@ -883,7 +918,7 @@ private fun AssistantBubble(
 }
 
 @Composable
-private fun StreamingBubble(text: String) {
+private fun StreamingBubble(text: String, thought: String) {
   Column(modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
     Surface(
       color = MaterialTheme.colorScheme.surfaceVariant,
@@ -895,11 +930,63 @@ private fun StreamingBubble(text: String) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))
-            Text("Thinking…")
+            Text(if (thought.isEmpty()) "Thinking…" else "Thinking it through…")
+          }
+          if (thought.isNotEmpty()) {
+            Text(
+              if (thought.length > LIVE_THOUGHT_CHARS) "…" + thought.takeLast(LIVE_THOUGHT_CHARS)
+              else thought,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+              modifier = Modifier.padding(top = 8.dp),
+            )
           }
         } else {
+          if (thought.isNotEmpty()) ReasoningSection(thought)
           Text(formatAnswer(text))
         }
+      }
+    }
+  }
+}
+
+/** How much of the reasoning to show while it is still being written: the newest part. */
+private const val LIVE_THOUGHT_CHARS = 320
+
+/** The model's step-by-step reasoning ("Think harder"), folded away until tapped. */
+@Composable
+private fun ReasoningSection(thought: String) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  Column(modifier = Modifier.padding(bottom = 8.dp)) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier =
+        Modifier.clip(RoundedCornerShape(8.dp))
+          .clickable(onClickLabel = if (open) "Hide reasoning" else "Show reasoning") {
+            open = !open
+          }
+          .padding(vertical = 4.dp, horizontal = 2.dp),
+    ) {
+      Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
+      Spacer(Modifier.width(6.dp))
+      Text(
+        if (open) "Hide reasoning" else "Show reasoning",
+        style = MaterialTheme.typography.labelLarge,
+      )
+      Icon(
+        if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+        contentDescription = null,
+        modifier = Modifier.size(18.dp),
+      )
+    }
+    if (open) {
+      SelectionContainer {
+        Text(
+          thought,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+          modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        )
       }
     }
   }

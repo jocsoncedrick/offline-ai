@@ -30,6 +30,7 @@ class ChatModelsTest {
               calculations = listOf("2 + 2 = 4"),
               stopped = true,
               isError = true,
+              thought = "Two and two make four.",
             ),
           ),
       )
@@ -48,6 +49,7 @@ class ChatModelsTest {
     assertTrue(loaded.calculations.isEmpty())
     assertFalse(loaded.stopped)
     assertFalse(loaded.isError)
+    assertEquals("", loaded.thought)
     val chat = Chat.fromJson(JSONObject("""{"id":"c"}"""))
     assertEquals("Chat", chat.title)
     assertTrue(chat.messages.isEmpty())

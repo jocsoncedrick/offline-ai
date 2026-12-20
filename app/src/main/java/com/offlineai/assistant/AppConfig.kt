@@ -34,6 +34,9 @@ object AppConfig {
   /** The longest answer the assistant may write, in tokens (roughly 750 words). */
   const val MAX_ANSWER_TOKENS = 1024
 
+  /** With "Think harder" on, the model also writes out its reasoning, so it gets more room. */
+  const val MAX_ANSWER_TOKENS_THINKING = 2048
+
   /** Working memory of the model, in tokens. Bigger phones get more room for long texts. */
   const val CONTEXT_TOKENS_STANDARD = 4096
   const val CONTEXT_TOKENS_LARGE = 8192

@@ -23,6 +23,8 @@ data class ChatMessage(
   val rating: Int = 0,
   /** Photos and files attached to a message from the person. */
   val attachments: List<Attachment> = emptyList(),
+  /** The model's reasoning, written before the answer when "Think harder" was on. */
+  val thought: String = "",
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -38,6 +40,7 @@ data class ChatMessage(
       if (isError) put("isError", true)
       if (rating != 0) put("rating", rating)
       if (attachments.isNotEmpty()) put("attachments", JSONArray().also { a -> attachments.forEach { a.put(it.toJson()) } })
+      if (thought.isNotEmpty()) put("thought", thought)
     }
 
   companion object {
@@ -66,6 +69,7 @@ data class ChatMessage(
           o.optJSONArray("attachments")?.let { arr ->
             (0 until arr.length()).map { Attachment.fromJson(arr.getJSONObject(it)) }
           } ?: emptyList(),
+        thought = o.optString("thought", ""),
       )
     }
   }
