@@ -111,6 +111,19 @@ class AudioClipTest {
   }
 
   @Test
+  fun showsWhatWasSaidUnderTheAnswer() {
+    val one = listOf("Meeting.m4a" to listOf(0 to "Hello all", 30 to "(no speech)", 58 to " Thanks "))
+    assertEquals(
+      "**What was said**\n\n**0:00** Hello all\n\n**0:58** Thanks",
+      AudioPrompt.writtenOut("What was said", one),
+    )
+    val two = one + ("Note.opus" to listOf(0 to "Buy milk"))
+    val text = AudioPrompt.writtenOut("What was said", two)
+    assertTrue(text.contains("\n\nMeeting.m4a\n\n**0:00** Hello all"))
+    assertTrue(text.endsWith("\n\nNote.opus\n\n**0:00** Buy milk"))
+  }
+
+  @Test
   fun writesAPlainWavFile() {
     val pcm = shortArrayOf(1, -1, 32767)
     val wav = AudioClip.wav(pcm)
