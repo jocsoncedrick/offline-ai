@@ -35,6 +35,7 @@ object Calculator {
     Hijri.evaluate(westernDigits(expression))?.let { return it }
     Ages.evaluate(westernDigits(expression))?.let { return it }
     Loan.evaluate(westernDigits(expression))?.let { return it }
+    Savings.evaluate(westernDigits(expression))?.let { return it }
     Vat.evaluate(westernDigits(expression))?.let { return it }
     Bill.evaluate(westernDigits(expression))?.let { return it }
     Percents.evaluate(westernDigits(expression))?.let { return it }
