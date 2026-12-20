@@ -130,9 +130,15 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val voiceAvailable = remember { voice.isAvailable() }
   DisposableEffect(Unit) { onDispose { voice.destroy() } }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { voice.stop() }
+  // True while the message box holds words that were spoken, so the answer can be read aloud.
+  var dictated by remember { mutableStateOf(false) }
+  var readNextAnswer by remember { mutableStateOf(false) }
   val startDictation = {
     voice.start(
-      onText = { input = SpeechText.append(input, it) },
+      onText = {
+        input = SpeechText.append(input, it)
+        dictated = true
+      },
       onProblem = { message -> scope.launch { snackbar.showSnackbar(message) } },
     )
   }
@@ -205,6 +211,16 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   }
 
   val answering = streaming != null
+
+  // Reads the answer to a spoken question aloud when "Read answers to spoken questions" is on.
+  LaunchedEffect(answering) {
+    if (answering || !readNextAnswer) return@LaunchedEffect
+    readNextAnswer = false
+    val last = vm.messages.value.lastOrNull() ?: return@LaunchedEffect
+    if (!last.fromUser && !last.isError && !last.stopped) {
+      app.speaker.toggle(last.id, plainAnswer(last.text))
+    }
+  }
   val ready = engineState is LlmEngine.State.Ready
 
   val startNewChat = {
@@ -451,7 +467,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
         Composer(
           input = input,
-          onInput = { input = it },
+          onInput = {
+            input = it
+            if (it.isBlank()) dictated = false
+          },
           placeholder = if (messages.isEmpty()) "How can I help you today?" else "Reply…",
           pending = pending,
           onRemovePending = { vm.removePending(it) },
@@ -480,6 +499,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           onPlus = { showTools = true },
           onSend = {
             if (vm.send(input, replaceFromId = editingId)) {
+              readNextAnswer = dictated && app.voiceSettings.readAloud.value
+              dictated = false
               input = ""
               editingId = null
             }

@@ -184,6 +184,16 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      Text("Voice", style = MaterialTheme.typography.titleSmall)
+      val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
+      SettingSwitch(
+        title = "Read answers to spoken questions",
+        detail =
+          "When you ask with the microphone, the answer is read aloud with the phone's voice. " +
+            "Tap the speaker under the answer to stop it.",
+        checked = readAloud,
+        onChange = { app.voiceSettings.setReadAloud(it) },
+      )
       PrivacySettings(
         lockOn = lockOn,
         canLock = canUseLock(context),
