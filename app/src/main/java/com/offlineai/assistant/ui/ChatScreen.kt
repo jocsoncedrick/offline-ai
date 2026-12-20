@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -72,6 +73,7 @@ import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.ChatTitles
+import com.offlineai.assistant.chat.ChatDays
 import com.offlineai.assistant.chat.ChatViewModel
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
@@ -464,6 +466,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             )
           } else {
             val newestFirst = remember(messages) { messages.asReversed() }
+            val dayHeadings = remember(messages) { ChatDays.headings(messages) }
             val lastAnswerId = messages.lastOrNull { !it.fromUser }?.id
             LazyColumn(
               state = listState,
@@ -477,6 +480,17 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 item(key = "streaming") { StreamingMessage(live, streamingThought, status) }
               }
               items(newestFirst, key = { it.id }) { message ->
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                val heading = dayHeadings[message.id]
+                if (heading != null) {
+                  Text(
+                    heading,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
                 if (message.fromUser) {
                   UserMessage(
                     message = message,
@@ -518,6 +532,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRate = { vm.rate(message.id, it) },
                     onSpeak = { app.speaker.toggle(message.id, plainAnswer(message.text)) },
                   )
+                }
                 }
               }
             }
