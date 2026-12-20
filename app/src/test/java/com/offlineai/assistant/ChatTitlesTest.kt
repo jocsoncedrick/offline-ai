@@ -1,5 +1,6 @@
 package com.offlineai.assistant
 
+import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatTitles
@@ -20,6 +21,23 @@ class ChatTitlesTest {
     assertEquals("Plan a trip to Oman", ChatTitles.auto(messages))
     assertEquals("Chat", ChatTitles.auto(emptyList()))
     assertEquals(48, ChatTitles.auto(listOf(ChatMessage("1", true, "x".repeat(100), 1))).length)
+  }
+
+  @Test fun autoTitlesCutAtAWordAndNameActionsAndFiles() {
+    val long = "Please help me write a polite message to the building manager about the noise"
+    assertEquals("Please help me write a polite message to the…", ChatTitles.auto(listOf(ChatMessage("1", true, long, 1))))
+    assertEquals(
+      "Summarise: Minutes of the meeting",
+      ChatTitles.auto(listOf(ChatMessage("1", true, "Minutes of the meeting", 1, action = "summarise"))),
+    )
+    assertEquals(
+      "Photo",
+      ChatTitles.auto(listOf(ChatMessage("1", true, "", 1, attachments = listOf(Attachment("a", "x.jpg", true))))),
+    )
+    assertEquals(
+      "lease.pdf",
+      ChatTitles.auto(listOf(ChatMessage("1", true, " ", 1, attachments = listOf(Attachment("a", "lease.pdf", false))))),
+    )
   }
 
   @Test fun typedNamesAreTidied() {
