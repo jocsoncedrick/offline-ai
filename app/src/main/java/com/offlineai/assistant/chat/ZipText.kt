@@ -5,7 +5,7 @@ import java.util.zip.ZipInputStream
 
 /**
  * Reads the text files inside a .zip archive, such as a WhatsApp "Export chat" file or a folder
- * of notes. Each text file comes through under a "File: name" line; pictures, voice notes and
+ * of notes, invites (.ics), contacts (.vcf) and Rich Text files (.rtf). Each text file comes through under a "File: name" line; pictures, voice notes and
  * other files are left out and counted at the end.
  */
 object ZipText {
@@ -16,7 +16,8 @@ object ZipText {
   const val MAX_ENTRIES = 2_000
 
   private val TEXT_ENDINGS =
-    listOf(".txt", ".md", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".log", ".srt", ".vtt", ".ini", ".yaml", ".yml")
+    listOf(".txt", ".md", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".log", ".srt", ".vtt", ".ini", ".yaml", ".yml",
+      ".rtf", ".ics", ".vcf")
 
   /** The archive's text, or null when it holds no text file (or is not a zip archive). */
   fun extract(input: InputStream, maxChars: Int): String? {
@@ -39,7 +40,14 @@ object ZipText {
         val bytes = zip.readNBytes(MAX_BYTES - total)
         total += bytes.size
         var text = TextDecoding.decode(bytes) ?: continue
-        if (PageText.isSavedPage(name, text)) text = PageText.extract(text, maxChars)
+        text =
+          when {
+            PageText.isSavedPage(name, text) -> PageText.extract(text, maxChars)
+            RtfText.isRtf(text) -> RtfText.extract(text, maxChars)
+            CalendarText.isCalendar(text) || CalendarText.isContact(text) ->
+              CalendarText.extract(text, maxChars).ifBlank { text }
+            else -> text
+          }
         if (text.isBlank()) continue
         if (out.isNotEmpty()) out.append("\n\n")
         out.append("File: ").append(entry.name).append('\n').append(text.trim())

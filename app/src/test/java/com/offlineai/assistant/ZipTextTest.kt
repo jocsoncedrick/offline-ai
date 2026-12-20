@@ -56,6 +56,25 @@ class ZipTextTest {
   }
 
   @Test
+  fun invitesAndContactsInsideAZipAreReadAsLines() {
+    val text =
+      ZipText.extract(
+        zip(
+          "invite.ics" to
+            "BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Dinner\nDTSTART:20261224T153000Z\nEND:VEVENT\nEND:VCALENDAR\n"
+              .toByteArray(),
+          "sara.vcf" to "BEGIN:VCARD\nFN:Sara Ali\nTEL:+971 50 000 0000\nEND:VCARD\n".toByteArray(),
+        ),
+        10_000,
+      )
+    assertEquals(
+      "File: invite.ics\nEvent: Dinner\nWhen: 2026-12-24 15:30 UTC\n\n" +
+        "File: sara.vcf\nContact: Sara Ali\nPhone: +971 50 000 0000",
+      text,
+    )
+  }
+
+  @Test
   fun archiveWithNoTextGivesNothing() {
     assertNull(ZipText.extract(zip("photo.jpg" to byteArrayOf(1, 2)), 100))
   }
