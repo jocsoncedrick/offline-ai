@@ -16,7 +16,8 @@ object ChatSearch {
    * The chat as a search result if its title or one of its messages contains [query]. The exact
    * words in order are looked for first; failing that, a title or message that has every word of
    * the query, in any order, also counts ("dubai rent" finds "rent in Dubai"). Accents and
-   * Arabic vowel marks are ignored, so "cafe" finds "café".
+   * Arabic vowel marks are ignored, so "cafe" finds "café". The names of attached files count as
+   * part of their message, so "budget" finds the chat where "Budget 2027.xlsx" was sent.
    */
   fun match(chat: Chat, query: String): ChatMatch? {
     val q = fold(flatten(query)).text
@@ -24,18 +25,27 @@ object ChatSearch {
     val words = q.split(' ').filter { it.isNotEmpty() }.distinct()
     val messages = chat.messages.filter { !it.isError }
     val exactInTitle = fold(flatten(chat.title)).text.contains(q)
-    val exact = messages.firstOrNull { fold(flatten(it.text)).text.contains(q) }
+    val exact = messages.firstOrNull { fold(flatten(searchable(it))).text.contains(q) }
     val loose =
-      if (exact == null && words.size > 1) messages.firstOrNull { hasAll(it.text, words) } else null
+      if (exact == null && words.size > 1) messages.firstOrNull { hasAll(searchable(it), words) }
+      else null
     val hit = exact ?: loose
     val inTitle = exactInTitle || (words.size > 1 && hasAll(chat.title, words))
     if (!inTitle && hit == null) return null
     return ChatMatch(
       ChatSummary(chat.id, chat.title, chat.updatedAt),
-      hit?.let { snippet(it.text, if (exact != null) q else words.first()) },
+      hit?.let { snippet(searchable(it), if (exact != null) q else words.first()) },
       hit?.id,
     )
   }
+
+  /** A message's words, then the names of its attached files. */
+  private fun searchable(m: ChatMessage): String =
+    if (m.attachments.isEmpty()) m.text
+    else
+      (listOf(m.text) + m.attachments.map { "Attached: ${it.name}" })
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
 
   private fun hasAll(text: String, words: List<String>): Boolean {
     val folded = fold(flatten(text)).text
