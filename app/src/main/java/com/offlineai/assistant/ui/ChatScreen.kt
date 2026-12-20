@@ -252,6 +252,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           scope.launch { drawerState.close() }
         },
         onDelete = { chatToDelete = it },
+        onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, "Share chat") } },
         onDeleteAll = { confirmDeleteAll = true },
         onOpenModel = {
           scope.launch { drawerState.close() }

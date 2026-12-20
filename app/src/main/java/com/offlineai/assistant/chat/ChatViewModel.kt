@@ -236,6 +236,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /** The saved chat as plain text, for sharing. Does nothing if it cannot be read. */
+  fun chatText(id: String, onReady: (String) -> Unit) {
+    viewModelScope.launch {
+      val chat = repository.load(id) ?: return@launch
+      onReady(ChatExport.plainText(chat))
+    }
+  }
+
   fun deleteChat(id: String) {
     if (id == chatId) {
       val running = job

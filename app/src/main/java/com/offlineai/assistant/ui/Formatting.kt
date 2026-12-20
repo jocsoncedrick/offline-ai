@@ -25,14 +25,14 @@ fun readClipboard(context: Context): String {
   return clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
 }
 
-fun shareText(context: Context, text: String) {
+fun shareText(context: Context, text: String, title: String = "Share answer") {
   val send =
     Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
       putExtra(Intent.EXTRA_TEXT, text)
     }
   try {
-    context.startActivity(Intent.createChooser(send, "Share answer"))
+    context.startActivity(Intent.createChooser(send, title))
   } catch (e: ActivityNotFoundException) {
     Toast.makeText(context, "No app found to share with.", Toast.LENGTH_LONG).show()
   }
