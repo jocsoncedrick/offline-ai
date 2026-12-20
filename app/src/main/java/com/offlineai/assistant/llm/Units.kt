@@ -7,9 +7,9 @@ import java.math.RoundingMode
 /**
  * Unit conversions for the calculator, such as "5 km to mi", "30 C to F", "2.5 kg in lb" or
  * "1,200 sq ft to m2". Lengths, areas, weights, volumes, speeds, temperatures and file sizes are
- * known, and so is fuel use ("8 L/100km to km/l", "30 mpg to l/100km"). US gallons, cups and
- * miles per gallon are used, and file sizes count in thousands (1 GB = 1000 MB), as
- * phones and shops show them.
+ * known, and so is fuel use ("8 L/100km to km/l", "30 mpg to l/100km"). US gallons, cups,
+ * spoons, pints, fluid ounces and miles per gallon are used, and file sizes count in thousands
+ * (1 GB = 1000 MB), as phones and shops show them.
  */
 internal object Units {
   private val MC = MathContext(34, RoundingMode.HALF_EVEN)
@@ -53,6 +53,12 @@ internal object Units {
     add(Kind.VOLUME, d("1"), "l", "litre", "litres", "liter", "liters")
     add(Kind.VOLUME, d("3.785411784"), "gal", "gallon", "gallons")
     add(Kind.VOLUME, d("0.2365882365"), "cup", "cups")
+    add(Kind.VOLUME, d("0.01478676478125"), "tbsp", "tablespoon", "tablespoons")
+    add(Kind.VOLUME, d("0.00492892159375"), "tsp", "teaspoon", "teaspoons")
+    add(Kind.VOLUME, d("0.0295735295625"), "floz")
+    add(Kind.VOLUME, d("0.473176473"), "pt", "pint", "pints")
+    add(Kind.VOLUME, d("0.946352946"), "qt", "quart", "quarts")
+    add(Kind.MASS, d("6.35029318"), "st", "stone", "stones")
     add(Kind.SPEED, d("1"), "m/s")
     add(Kind.SPEED, d("1000").divide(PER_HOUR, MC), "km/h", "kmh", "kph")
     add(Kind.SPEED, d("1609.344").divide(PER_HOUR, MC), "mph")
@@ -79,10 +85,11 @@ internal object Units {
       Regex("\\b(square|sq\\.?) ?(kilometres|kilometers|kilometre|kilometer|km)\\b") to "km2",
       Regex("\\b(square|sq\\.?) ?(metres|meters|metre|meter|m)\\b") to "sqm",
       Regex("\\b(?:l|litres|liters) ?(?:/|per) ?100 ?(?:km|kilometres|kilometers)\\b") to "l/100km",
+      Regex("\\b(?:fl\\.? ?oz|fluid ounces?)\\b\\.?") to "floz",
     )
 
   /** How an area is shown when it was asked for in words: "1 sq ft", not "1 sqft". */
-  private val SHOWN = mapOf("l/100km" to "L/100km", "sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
+  private val SHOWN = mapOf("floz" to "fl oz", "l/100km" to "L/100km", "sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
 
   /**
    * If [text] asks for a conversion between two known units, returns the amount part, the
