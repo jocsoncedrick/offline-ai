@@ -60,6 +60,8 @@ class WebPromptTest {
     // The model must not say it has no internet when the app searched for it.
     assertTrue(prompt, prompt.contains("do not say that you cannot check the internet"))
     assertTrue(prompt, prompt.endsWith("Message: Tell me about the Dubai Metro"))
+    // A search that misses must not end in a reply that only says nothing was found.
+    assertTrue(prompt, prompt.contains("never reply only that nothing was found"))
   }
 
   @Test fun whenTheWebCannotBeUsedTheModelIsTold() {
@@ -67,5 +69,6 @@ class WebPromptTest {
     assertTrue(prompt, prompt.startsWith("What is the news?"))
     assertTrue(prompt, prompt.contains("The phone is offline right now"))
     assertTrue(prompt, prompt.contains("may be out of date"))
+    assertTrue(prompt, prompt.contains("Still answer as fully as you can"))
   }
 }
