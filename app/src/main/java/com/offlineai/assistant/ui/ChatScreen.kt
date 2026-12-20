@@ -192,8 +192,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       if (uri != null) vm.addPhoto(uri)
     }
   val pickFile =
-    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-      if (uri != null) vm.addFile(uri)
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+      vm.addFiles(uris)
     }
   // Backups of all chats, saved to and read from a place the person picks.
   val showResult: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) } }
