@@ -11,6 +11,7 @@ import java.math.RoundingMode
  *
  * Supports + - * / ^ and %, brackets, decimals, percentages ("15%"), factorials ("5!"),
  * the constants pi and e, and functions such as sqrt(), abs(), round(), min(), max().
+ * Arabic-Indic and Persian digits work too ("٢٥ + ١٠").
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -50,8 +51,24 @@ object Calculator {
     }
   }
 
+  /** Arabic-Indic (٠١٢) and Persian (۰۱۲) digits become 0 to 9, with the Arabic decimal and thousands marks. */
+  internal fun westernDigits(src: String): String =
+    buildString(src.length) {
+      for (c in src) {
+        append(
+          when (c) {
+            in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+            in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+            '\u066B' -> '.'
+            '\u066C' -> ','
+            else -> c
+          }
+        )
+      }
+    }
+
   private fun normalise(src: String): String =
-    src
+    westernDigits(src)
       .replace("**", "^")
       .replace('×', '*')
       .replace('·', '*')
