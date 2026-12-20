@@ -175,4 +175,21 @@ class CalculatorEdgeCaseTest {
     // Not a conversion: still ordinary arithmetic or an error.
     assertEquals("4", Calculator.evaluate("2 + 2"))
   }
+
+  @Test fun dateSums() {
+    assertEquals("95 days", Calculator.evaluate("days between 2026-12-20 and 2027-03-25"))
+    assertEquals("-1 day", Calculator.evaluate("Days from 2026-12-20 to 2026-12-19"))
+    assertEquals("2027-03-20 (Saturday)", Calculator.evaluate("2026-12-20 + 90 days"))
+    assertEquals("2026-12-06 (Sunday)", Calculator.evaluate("2026-12-20 - 2 weeks"))
+    assertEquals("2027-02-28 (Sunday)", Calculator.evaluate("2027-01-31 + 1 month"))
+    assertEquals("2028-02-29 (Tuesday)", Calculator.evaluate("2024-02-29 + 4 years"))
+    try {
+      Calculator.evaluate("2026-02-30 + 1 day")
+      fail("Expected an error")
+    } catch (e: Calculator.CalcException) {
+      assertEquals("2026-02-30 is not a real date", e.message)
+    }
+    // A plain subtraction that only looks like a date is still arithmetic.
+    assertEquals("1994", Calculator.evaluate("2026-12-20"))
+  }
 }

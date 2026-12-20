@@ -45,7 +45,7 @@ class CalculatorTool(private val onUsed: (expression: String, result: String) ->
           "properties": {
             "expression": {
               "type": "string",
-              "description": "The arithmetic to work out, written with numbers and the symbols + - * / ^ ( ). Percent (15%), sqrt(x), abs(x), round(x, digits), min(), max() and pi are also supported. Unit conversions are written as 'amount unit to unit', for example '5 km to mi', '30 C to F' or '2.5 kg to lb'. Example: (1250 * 3) / 4 + sqrt(16)"
+              "description": "The arithmetic to work out, written with numbers and the symbols + - * / ^ ( ). Percent (15%), sqrt(x), abs(x), round(x, digits), min(), max() and pi are also supported. Unit conversions are written as 'amount unit to unit', for example '5 km to mi', '30 C to F' or '2.5 kg to lb'. Dates are written YYYY-MM-DD: 'days between 2026-12-20 and 2027-03-25' counts days, and '2026-12-20 + 90 days' (or weeks, months, years) gives the date and weekday. Example: (1250 * 3) / 4 + sqrt(16)"
             }
           },
           "required": ["expression"]
