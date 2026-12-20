@@ -419,6 +419,17 @@ class AttachmentStore(private val context: Context) {
     dir.listFiles()?.forEach { it.delete() }
   }
 
+  /**
+   * Deletes photos, recordings and files that no chat uses any more, such as ones left behind
+   * when an earlier message was edited, or attached and never sent before the app closed.
+   * Only files older than [minAgeMs] go, so nothing being attached or restored right now is
+   * touched. Returns how many were deleted.
+   */
+  fun deleteUnused(inUse: Set<String>, now: Long = System.currentTimeMillis(), minAgeMs: Long = UNUSED_AFTER_MS): Int {
+    val old = unused(dir.listFiles().orEmpty().toList(), inUse, now - minAgeMs)
+    return old.count { runCatching { it.delete() }.getOrDefault(false) }
+  }
+
   /** A small copy of a photo for showing in the chat. */
   fun thumbnail(a: Attachment): android.graphics.Bitmap? =
     runCatching {
@@ -436,6 +447,15 @@ class AttachmentStore(private val context: Context) {
     const val MAX_EMAIL_BYTES = 8_000_000
 
     const val MAX_PDF_PAGES = 30
+
+    /** A file that no chat uses is kept this long before it is cleared away. */
+    const val UNUSED_AFTER_MS = 24L * 60 * 60 * 1000
+
+    /** The files among [files] that no chat in [inUse] needs and that were last changed before [before]. */
+    fun unused(files: List<File>, inUse: Set<String>, before: Long): List<File> =
+      files.filter { f ->
+        f.isFile && f.nameWithoutExtension !in inUse && f.lastModified() in 1 until before
+      }
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
       listOf(".rar", ".7z", ".apk")

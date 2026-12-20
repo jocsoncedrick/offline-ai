@@ -76,6 +76,20 @@ class ChatRepository(context: Context) {
         .sortedByDescending { it.summary.updatedAt }
     }
 
+  /**
+   * The ids of every photo, recording and file that a saved chat uses. Returns null if any chat
+   * can't be read, so nothing is cleared away on a guess.
+   */
+  suspend fun attachmentIdsInUse(): Set<String>? =
+    withContext(Dispatchers.IO) {
+      val ids = HashSet<String>()
+      for (f in dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty()) {
+        val chat = runCatching { Chat.fromJson(JSONObject(f.readText())) }.getOrNull() ?: return@withContext null
+        chat.messages.forEach { m -> m.attachments.forEach { ids.add(it.id) } }
+      }
+      ids
+    }
+
   suspend fun load(id: String): Chat? =
     withContext(Dispatchers.IO) {
       try {

@@ -413,3 +413,10 @@ says so.
 - Reading a pasted link now follows redirects by hand (up to 5) and checks every step: the
   address must look public and its name must look up to a public address. A link that redirects
   to a router or other device on home or office Wi-Fi (for example 192.168.1.1) isn't opened.
+
+## Clearing away unused files (CI green)
+- When the app starts, photos, recordings and files that no saved chat uses are deleted if they
+  are more than a day old (`AttachmentStore.deleteUnused`, called from `ChatViewModel.init`).
+  They are left behind when an earlier message is edited, or when something is attached and the
+  app closes before it is sent. Backups include every file, so this keeps them smaller too.
+- If any chat file can't be read, nothing is deleted (`ChatRepository.attachmentIdsInUse` returns null).
