@@ -185,6 +185,38 @@ class ScreenshotTest {
     save("13-conversation-day-headings-and-continue")
   }
 
+  @Test fun answerWithCode() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "How do I add up a list of prices in Python?", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "Use **sum()** on the list:\n\n```py\nprices = [12.5, 30, 7.25]\ntotal = sum(prices)\nprint(total)  # 49.75\n```\n\n" +
+              "The copy button on the code puts it on the clipboard.",
+            now,
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("15-answer-with-code-dark")
+  }
+
   @Composable
   private fun Conversation() {
     val question = ChatMessage("q", true, "What's 250 dirhams in euros, and the weather in Muscat?", now)

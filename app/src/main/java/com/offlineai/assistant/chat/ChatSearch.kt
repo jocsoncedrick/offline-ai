@@ -66,14 +66,27 @@ object ChatSearch {
   /** Text made easy to compare, with where each of its characters came from in the original. */
   private class Folded(val text: String, val from: IntArray)
 
-  /** Lower case, without accents or Arabic vowel marks. */
+  /**
+   * Arabic letters people write either way: ة as ه, ى as ي, and Arabic-Indic digits as 0 to 9.
+   * (أ, إ and آ already become ا when their marks are dropped.)
+   */
+  private fun arabicLetter(c: Char): Char =
+    when (c) {
+      '\u0629' -> '\u0647'
+      '\u0649' -> '\u064A'
+      in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+      in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+      else -> c
+    }
+
+  /** Lower case, without accents, Arabic vowel marks or the stretching line (ـ). */
   private fun fold(text: String): Folded {
     val out = StringBuilder()
     val from = ArrayList<Int>(text.length)
     for ((i, c) in text.withIndex()) {
       for (d in java.text.Normalizer.normalize(c.toString(), java.text.Normalizer.Form.NFD)) {
-        if (Character.getType(d) == Character.NON_SPACING_MARK.toInt()) continue
-        for (l in d.lowercase()) {
+        if (Character.getType(d) == Character.NON_SPACING_MARK.toInt() || d == '\u0640') continue
+        for (l in arabicLetter(d).lowercase()) {
           out.append(l)
           from.add(i)
         }
