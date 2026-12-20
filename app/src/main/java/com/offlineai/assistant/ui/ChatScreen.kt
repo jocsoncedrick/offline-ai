@@ -114,6 +114,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val drawerState = rememberDrawerState(DrawerValue.Closed)
   val snackbar = remember { SnackbarHostState() }
   val listState = rememberLazyListState()
+  // A search result to show once its chat is open: the chat's id and the message's id.
+  var jumpTo by remember { mutableStateOf<Pair<String, String>?>(null) }
 
   // The message box starts with any text left unsent last time.
   var input by rememberSaveable { mutableStateOf(app.drafts.text) }
@@ -341,7 +343,20 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   }
 
   // Keep the newest message in view.
-  LaunchedEffect(messages.size, answering, openChatId) { listState.scrollToItem(0) }
+  LaunchedEffect(messages.size, answering, openChatId) {
+    if (jumpTo == null) listState.scrollToItem(0)
+  }
+
+  // Opening a search result shows the message that matched, not the end of the chat.
+  LaunchedEffect(messages, openChatId, jumpTo) {
+    val target = jumpTo ?: return@LaunchedEffect
+    if (openChatId != target.first) return@LaunchedEffect
+    val at = messages.indexOfFirst { it.id == target.second }
+    if (at < 0 && messages.isEmpty()) return@LaunchedEffect
+    // The list is drawn newest first, so the newest message is item 0.
+    listState.scrollToItem(if (at < 0) 0 else messages.size - 1 - at)
+    jumpTo = null
+  }
 
   BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
@@ -364,6 +379,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         },
         onOpen = { id ->
           vm.openChat(id)
+          editingId = null
+          scope.launch { drawerState.close() }
+        },
+        onOpenMatch = { match ->
+          jumpTo = match.messageId?.let { match.summary.id to it }
+          vm.openChat(match.summary.id)
           editingId = null
           scope.launch { drawerState.close() }
         },
