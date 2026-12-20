@@ -15,18 +15,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.QuickAction
 import java.time.LocalTime
 
@@ -53,6 +57,9 @@ fun Welcome(
   onAction: (QuickAction) -> Unit,
   onPhoto: () -> Unit,
   photosEnabled: Boolean,
+  /** The chat used last, offered as a quick way back into it. */
+  recent: ChatSummary? = null,
+  onOpenRecent: () -> Unit = {},
 ) {
   val greeting = remember(name) { Greeting.text(LocalTime.now().hour, name) }
   Column(
@@ -77,6 +84,18 @@ fun Welcome(
       StarterPill(QuickAction.MATH.icon(), "Solve maths") { onAction(QuickAction.MATH) }
       StarterPill(QuickAction.TRANSLATE.icon(), "Translate") { onAction(QuickAction.TRANSLATE) }
       StarterPill(QuickAction.GRAMMAR.icon(), "Fix grammar") { onAction(QuickAction.GRAMMAR) }
+    }
+    if (recent != null) {
+      Spacer(Modifier.height(20.dp))
+      TextButton(onClick = onOpenRecent, modifier = Modifier.widthIn(max = 460.dp)) {
+        Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(8.dp))
+        Text(
+          "Continue: " + recent.title.ifBlank { "your last chat" },
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
     }
   }
 }

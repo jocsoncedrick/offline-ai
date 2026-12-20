@@ -100,7 +100,15 @@ class ScreenshotTest {
   }
 
   @Test fun welcomeLight() {
-    show(dark = false) { Welcome(name = "Mark", onAction = {}, onPhoto = {}, photosEnabled = true) }
+    show(dark = false) {
+      Welcome(
+        name = "Mark",
+        onAction = {},
+        onPhoto = {},
+        photosEnabled = true,
+        recent = ChatSummary("t", "Trip to Oman", 1),
+      )
+    }
     save("01-welcome-light")
   }
 
