@@ -511,11 +511,6 @@ class ScreenshotTest {
             attachments =
               listOf(Attachment("v", "Team meeting.m4a", isImage = false, isAudio = true)),
           ),
-  @Test fun addToCalendar() {
-    show(dark = false) {
-      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        UserMessage(
-          ChatMessage("q", true, "Remind me about the dentist on Tuesday at 10 and to pay the rent on 1 January", now),
           canEdit = true,
           onCopy = {},
           onEdit = {},
@@ -541,13 +536,6 @@ class ScreenshotTest {
                 ),
               ),
             now,
-            "Here are both. Tap each button to add it to your calendar.",
-            now,
-            events =
-              listOfNotNull(
-                com.offlineai.assistant.chat.CalendarEvent.parse("Dentist", "2026-12-22 10:00", 30),
-                com.offlineai.assistant.chat.CalendarEvent.parse("Pay the rent", "2027-01-01"),
-              ),
           ),
           canRegenerate = true,
           speaking = false,
@@ -561,7 +549,6 @@ class ScreenshotTest {
       }
     }
     save("33-long-recording-summary")
-    save("34-add-to-calendar")
   }
 
   @Test fun voiceNoteDark() {
@@ -919,5 +906,41 @@ class ScreenshotTest {
       }
     }
     save("30-arabic-quick-action-and-offline-note")
+  }
+
+  @Test fun addToCalendar() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "Remind me about the dentist on Tuesday at 10 and to pay the rent on 1 January", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "Here are both. Tap each button to add it to your calendar.",
+            now,
+            events =
+              listOfNotNull(
+                com.offlineai.assistant.chat.CalendarEvent.parse("Dentist", "2026-12-22 10:00", 30),
+                com.offlineai.assistant.chat.CalendarEvent.parse("Pay the rent", "2027-01-01"),
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("34-add-to-calendar")
   }
 }
