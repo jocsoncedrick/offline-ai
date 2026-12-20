@@ -285,6 +285,23 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Needs the phone:** how well and how fast the real model hears, how long the listening part
   takes to load, and the microphone itself.
 
+## Calendar, timer and alarm buttons (PRs #163 and #164, CI green, not yet run on the phone)
+
+- **Add to calendar:** when a question is about a reminder, meeting or appointment (English or
+  Arabic, `CalendarEvent.wanted`), the model gets an `add_to_calendar` tool. Each event it
+  suggests is kept with the answer (`ChatMessage.events`) and shown as a button that opens the
+  phone's calendar app with the event filled in (`ACTION_INSERT`). Nothing is saved until the
+  person taps Save there. Picture 34.
+- **Timer and alarm:** a question about a timer or an alarm (`ClockAction.wanted`) gets a
+  `set_timer_or_alarm` tool; the button opens the clock app (`ACTION_SET_TIMER` or
+  `ACTION_SET_ALARM`, with its own screen shown so the person checks it). Needs the normal
+  `SET_ALARM` permission, which Android grants without asking. Picture 35.
+- **Tests:** unit tests can't create anything that implements LiteRT-LM's `OpenApiTool` (it is
+  built for a newer Java), so the tools' logic lives in plain code (`CalendarRequests`,
+  `ClockAction.handle`) and is tested there.
+- **Needs the phone:** whether the real model calls these tools reliably, and the buttons opening
+  Samsung Calendar and Samsung Clock.
+
 ## Not built yet
 - .rar/.7z files. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files

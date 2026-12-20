@@ -943,4 +943,40 @@ class ScreenshotTest {
     }
     save("34-add-to-calendar")
   }
+
+  @Test fun timerAndAlarm() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "Set a 10 minute timer for the eggs and wake me at 6:30 tomorrow", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "Tap the buttons to start the timer and set the alarm in your clock app.",
+            now,
+            clocks =
+              listOfNotNull(
+                com.offlineai.assistant.chat.ClockAction.parse("timer", "Eggs", seconds = 600),
+                com.offlineai.assistant.chat.ClockAction.parse("alarm", time = "06:30"),
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("35-timer-and-alarm-dark")
+  }
 }

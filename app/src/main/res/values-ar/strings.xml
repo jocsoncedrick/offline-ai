@@ -492,4 +492,7 @@
     <string name="add_to_calendar">أضف إلى التقويم</string>
     <string name="add_to_calendar_named">أضف %1$s، %2$s، إلى التقويم</string>
     <string name="no_calendar_app">لم يُعثر على تطبيق تقويم في هذا الهاتف.</string>
+    <string name="start_timer_for">ابدأ مؤقت %1$s</string>
+    <string name="set_alarm_for">اضبط منبهًا على %1$s</string>
+    <string name="no_clock_app">لم يُعثر على تطبيق ساعة في هذا الهاتف.</string>
 </resources>
