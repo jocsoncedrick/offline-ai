@@ -83,4 +83,20 @@ class ChatSearchTest {
     assertEquals("Previous 30 days", ChatSearch.group(ago(20), n, zone))
     assertEquals("Older", ChatSearch.group(ago(90), n, zone))
   }
+
+  @Test fun arabicSpellingVariantsMatch() {
+    val notes =
+      chat.copy(
+        title = "Notes",
+        messages =
+          listOf(
+            ChatMessage("1", true, "موعد في المدرسة يوم الأحد", 1),
+            ChatMessage("2", false, "المبلغ ٢٥٠ درهم على مستشفى", 2),
+          ),
+      )
+    assertEquals("1", ChatSearch.match(notes, "المدرسه")?.messageId)
+    assertEquals("1", ChatSearch.match(notes, "الاحد")?.messageId)
+    assertEquals("2", ChatSearch.match(notes, "250 درهم")?.messageId)
+    assertEquals("2", ChatSearch.match(notes, "مستشفي")?.messageId)
+  }
 }
