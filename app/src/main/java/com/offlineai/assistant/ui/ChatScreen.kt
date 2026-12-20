@@ -77,6 +77,7 @@ import com.offlineai.assistant.chat.ChatTitles
 import com.offlineai.assistant.chat.ChatDays
 import com.offlineai.assistant.chat.ChatViewModel
 import com.offlineai.assistant.chat.QuickAction
+import com.offlineai.assistant.chat.Templates
 import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.voice.SpeechText
 import com.offlineai.assistant.voice.VoiceInput
@@ -693,7 +694,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       text = {
         if (templates.isEmpty()) {
           Text(
-            "Nothing saved yet. Tap one of your messages, then Save as template."
+            "Nothing saved yet. Tap one of your messages, then Save as template, or type " +
+              "something in the message box and save it here."
           )
         } else {
           LazyColumn {
@@ -723,6 +725,20 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         }
       },
       confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Close") } },
+      dismissButton = {
+        // Lets a template be made straight from the message box, without sending it first.
+        val boxText = input.trim()
+        if (boxText.isNotEmpty() && templates.none { it.text == boxText.take(Templates.MAX_TEXT) }) {
+          TextButton(
+            onClick = {
+              app.templates.add(boxText)
+              scope.launch { snackbar.showSnackbar("Saved as a template") }
+            }
+          ) {
+            Text("Save message box text")
+          }
+        }
+      },
     )
   }
 
