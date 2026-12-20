@@ -268,8 +268,25 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Right-to-left:** Compose mirrors the layout; calculator lines force left-to-right so sums
   read "3 + 2 = 5". Pictures 26 to 30.
 
+## Voice notes and recordings (PRs #156 to #158, CI and emulator tests green, not yet run on the phone)
+
+- **Sound files:** .mp3 .m4a .aac .wav .ogg .opus .amr .3gp .flac from Files or the Share menu.
+  `AudioDecoder` turns them into 16 kHz mono sound with Android's MediaCodec; `AudioClip` keeps
+  up to 5 minutes and saves it as a small WAV file. Picture 31.
+- **The model listens:** LiteRT-LM 0.21 takes `Content.AudioBytes`. The listening part of Gemma 4
+  is loaded only when a message has a recording (`OfflineAiApp.loadListening`, audio backend on
+  the CPU). If it fails for a reason other than low memory, the app remembers that this model
+  can't listen and says so, instead of failing every time.
+- **Recording in the app:** Tools > Record (`VoiceRecorder`, `RecordDialog`), up to 5 minutes,
+  and a "Record a voice note" shortcut on the app icon. Picture 32.
+- **Long recordings:** the model hears at most 30 seconds at once, so a longer one is cut at quiet
+  moments (`AudioClip.parts`), each part is written out first (`AudioPrompt`), and the question is
+  answered from the written text with start times.
+- **Needs the phone:** how well and how fast the real model hears, how long the listening part
+  takes to load, and the microphone itself.
+
 ## Not built yet
-- Audio input, .rar/.7z files. Prayer times: Mark said to skip them.
+- .rar/.7z files. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
