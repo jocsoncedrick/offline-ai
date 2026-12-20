@@ -1,0 +1,546 @@
+package com.offlineai.assistant.ui
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
+import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.offlineai.assistant.OfflineAiApp
+import com.offlineai.assistant.chat.Attachment
+import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.Prompts
+import com.offlineai.assistant.chat.QuickAction
+import com.offlineai.assistant.llm.LlmEngine
+
+/**
+ * One of the person's own messages: a soft bubble on the right. Tapping or holding it opens
+ * a small menu with Copy, Edit and Save as template, so no buttons sit under every message.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun UserMessage(
+  message: ChatMessage,
+  canEdit: Boolean,
+  onCopy: () -> Unit,
+  onEdit: () -> Unit,
+  onSaveTemplate: () -> Unit,
+) {
+  var menu by remember { mutableStateOf(false) }
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
+    horizontalAlignment = Alignment.End,
+  ) {
+    val action = QuickAction.byId(message.action)
+    if (action != null) {
+      Text(
+        Prompts.describe(action, message.options),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(end = 6.dp, bottom = 4.dp),
+      )
+    }
+    Box {
+      Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(20.dp),
+        modifier =
+          Modifier.clip(RoundedCornerShape(20.dp))
+            .combinedClickable(
+              onClickLabel = "Message options",
+              onClick = { menu = true },
+              onLongClick = { menu = true },
+            ),
+      ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+          AttachmentsInMessage(message.attachments)
+          if (message.text.isNotEmpty()) {
+            Text(message.text, style = MaterialTheme.typography.bodyLarge)
+          }
+          if (!message.extra.isNullOrBlank()) {
+            Text(
+              "To say back: ${message.extra}",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.padding(top = 6.dp),
+            )
+          }
+        }
+      }
+      DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenuItem(
+          text = { Text("Copy") },
+          leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+          onClick = {
+            menu = false
+            onCopy()
+          },
+        )
+        if (canEdit) {
+          DropdownMenuItem(
+            text = { Text("Edit and ask again") },
+            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+            onClick = {
+              menu = false
+              onEdit()
+            },
+          )
+        }
+        DropdownMenuItem(
+          text = { Text("Save as template") },
+          leadingIcon = { Icon(Icons.Outlined.BookmarkAdd, null) },
+          onClick = {
+            menu = false
+            onSaveTemplate()
+          },
+        )
+      }
+    }
+  }
+}
+
+/**
+ * An answer: plain text on the page, no bubble, with a quiet row of small icons under it.
+ * Less-used actions (read aloud, share, report) live in the ⋯ menu.
+ */
+@Composable
+fun AssistantMessage(
+  message: ChatMessage,
+  canRegenerate: Boolean,
+  speaking: Boolean,
+  onCopy: () -> Unit,
+  onShare: () -> Unit,
+  onRegenerate: () -> Unit,
+  onReport: () -> Unit,
+  onRate: (Int) -> Unit,
+  onSpeak: () -> Unit,
+) {
+  Column(modifier = Modifier.fillMaxWidth()) {
+    for (line in message.calculations) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(bottom = 8.dp),
+      ) {
+        Icon(
+          Icons.Outlined.Calculate,
+          contentDescription = "Worked out by the calculator",
+          modifier = Modifier.size(16.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+          line,
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+    if (message.thought.isNotEmpty()) ReasoningSection(message.thought)
+
+    if (message.isError) {
+      Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = RoundedCornerShape(16.dp),
+      ) {
+        Row(Modifier.padding(12.dp)) {
+          Icon(
+            Icons.Outlined.ErrorOutline,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(Modifier.width(10.dp))
+          Text(message.text, style = MaterialTheme.typography.bodyMedium)
+        }
+      }
+    } else {
+      SelectionContainer { AnswerContent(message.text) }
+    }
+    if (message.stopped && !message.isError) {
+      Text(
+        "Stopped",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp),
+      )
+    }
+
+    AnswerActions(
+      message = message,
+      canRegenerate = canRegenerate,
+      speaking = speaking,
+      onCopy = onCopy,
+      onShare = onShare,
+      onRegenerate = onRegenerate,
+      onReport = onReport,
+      onRate = onRate,
+      onSpeak = onSpeak,
+    )
+  }
+}
+
+@Composable
+private fun AnswerActions(
+  message: ChatMessage,
+  canRegenerate: Boolean,
+  speaking: Boolean,
+  onCopy: () -> Unit,
+  onShare: () -> Unit,
+  onRegenerate: () -> Unit,
+  onReport: () -> Unit,
+  onRate: (Int) -> Unit,
+  onSpeak: () -> Unit,
+) {
+  var more by remember { mutableStateOf(false) }
+  // Small icons, packed close together, like a toolbar under the answer.
+  CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) {
+    Row(
+      modifier = Modifier.padding(top = 2.dp).offset(x = (-10).dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (!message.isError) {
+        SmallAction(Icons.Outlined.ContentCopy, "Copy answer", onCopy)
+        SmallAction(
+          if (message.rating == 1) Icons.Filled.ThumbUpFilled else Icons.Outlined.ThumbUp,
+          "Good answer",
+          { onRate(1) },
+          highlighted = message.rating == 1,
+        )
+        SmallAction(
+          if (message.rating == -1) Icons.Filled.ThumbDownFilled else Icons.Outlined.ThumbDown,
+          "Bad answer",
+          { onRate(-1) },
+          highlighted = message.rating == -1,
+        )
+      }
+      if (canRegenerate) SmallAction(Icons.Outlined.Refresh, "Answer again", onRegenerate)
+      if (speaking) {
+        SmallAction(Icons.Filled.StopCircle, "Stop reading aloud", onSpeak, highlighted = true)
+      }
+      if (!message.isError) {
+        Box {
+          SmallAction(Icons.Outlined.MoreHoriz, "More options", { more = true })
+          DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+            DropdownMenuItem(
+              text = { Text(if (speaking) "Stop reading aloud" else "Read aloud") },
+              leadingIcon = { Icon(Icons.AutoMirrored.Outlined.VolumeUp, null) },
+              onClick = {
+                more = false
+                onSpeak()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Share") },
+              leadingIcon = { Icon(Icons.Outlined.Share, null) },
+              onClick = {
+                more = false
+                onShare()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Report a problem") },
+              leadingIcon = { Icon(Icons.Outlined.Flag, null) },
+              onClick = {
+                more = false
+                onReport()
+              },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SmallAction(
+  icon: ImageVector,
+  description: String,
+  onClick: () -> Unit,
+  highlighted: Boolean = false,
+) {
+  IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+    Icon(
+      icon,
+      contentDescription = description,
+      modifier = Modifier.size(18.dp),
+      tint =
+        if (highlighted) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** The answer while it is still being written. */
+@Composable
+fun StreamingMessage(text: String, thought: String) {
+  Column(modifier = Modifier.fillMaxWidth()) {
+    if (text.isEmpty()) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        PulsingDot()
+        Spacer(Modifier.width(10.dp))
+        Text(
+          if (thought.isEmpty()) "Thinking…" else "Thinking it through…",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      if (thought.isNotEmpty()) {
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.background,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        ) {
+          Text(
+            if (thought.length > LIVE_THOUGHT_CHARS) "…" + thought.takeLast(LIVE_THOUGHT_CHARS)
+            else thought,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(12.dp),
+          )
+        }
+      }
+    } else {
+      if (thought.isNotEmpty()) ReasoningSection(thought)
+      AnswerContent(text)
+    }
+  }
+}
+
+/** How much of the reasoning to show while it is still being written: the newest part. */
+private const val LIVE_THOUGHT_CHARS = 320
+
+/** A soft, slowly pulsing dot that shows the AI is working. */
+@Composable
+private fun PulsingDot() {
+  val pulse = rememberInfiniteTransition(label = "pulse")
+  val alpha by
+    pulse.animateFloat(
+      initialValue = 0.25f,
+      targetValue = 1f,
+      animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+      label = "alpha",
+    )
+  Box(
+    Modifier.size(12.dp)
+      .alpha(alpha)
+      .background(MaterialTheme.colorScheme.primary, CircleShape)
+  )
+}
+
+/** The model's step-by-step reasoning ("Think harder"), folded away in a quiet box. */
+@Composable
+private fun ReasoningSection(thought: String) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  Surface(
+    shape = RoundedCornerShape(12.dp),
+    color = MaterialTheme.colorScheme.background,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+  ) {
+    Column {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable(onClickLabel = if (open) "Hide reasoning" else "Show reasoning") {
+              open = !open
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+      ) {
+        Icon(
+          Icons.Outlined.Lightbulb,
+          contentDescription = null,
+          modifier = Modifier.size(16.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+          "Reasoning",
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.weight(1f),
+        )
+        Icon(
+          if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      if (open) {
+        SelectionContainer {
+          Text(
+            thought,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
+/** Photos and files sent with a message. */
+@Composable
+private fun AttachmentsInMessage(list: List<Attachment>) {
+  if (list.isEmpty()) return
+  val app = LocalContext.current.applicationContext as OfflineAiApp
+  for (att in list) {
+    if (att.isImage) {
+      val thumb = remember(att.id) { app.attachments.thumbnail(att) }
+      if (thumb != null) {
+        Image(
+          bitmap = thumb.asImageBitmap(),
+          contentDescription = "Attached photo",
+          modifier = Modifier.padding(bottom = 8.dp).size(180.dp).clip(RoundedCornerShape(14.dp)),
+          contentScale = ContentScale.Crop,
+        )
+      }
+    } else {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(bottom = 6.dp),
+      ) {
+        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(att.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+      }
+    }
+  }
+}
+
+/** Shown above the chat while the model loads, or when it could not start. */
+@Composable
+fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
+  when (state) {
+    is LlmEngine.State.Ready -> Unit
+    is LlmEngine.State.Loading,
+    is LlmEngine.State.NotLoaded ->
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(
+          "Getting the AI model ready. This can take up to a minute the first time.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    is LlmEngine.State.Failed ->
+      Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+      ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+          Text(
+            if (state.lowMemory) {
+              "The phone does not have enough free memory to start the AI model. " +
+                "Close other apps and try again."
+            } else {
+              "The AI model could not be started. (${state.detail.take(200)})"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+          )
+          TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+            Text("Try again")
+          }
+        }
+      }
+  }
+}
+
+/** A gentle suggestion to start over when a chat gets long. */
+@Composable
+fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
+  Surface(
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    shape = RoundedCornerShape(16.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+  ) {
+    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+      Text(
+        "This chat is getting long. A new chat keeps answers quick and accurate.",
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      Row(
+        modifier = Modifier.align(Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        TextButton(onClick = onDismiss) { Text("Not now") }
+        TextButton(onClick = onNewChat) { Text("New chat") }
+      }
+    }
+  }
+}

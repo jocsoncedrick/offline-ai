@@ -32,6 +32,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Draws an answer: paragraphs, lists, headings, code blocks and tables, each in its own style. */
 @Composable
@@ -40,9 +41,10 @@ fun AnswerContent(text: String, modifier: Modifier = Modifier) {
   val codeSpan =
     SpanStyle(
       fontFamily = FontFamily.Monospace,
-      background = MaterialTheme.colorScheme.surfaceContainerLowest,
+      fontSize = 15.sp,
+      background = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
-  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     for (block in blocks) {
       when (block) {
         is AnswerBlock.Text ->
@@ -52,16 +54,19 @@ fun AnswerContent(text: String, modifier: Modifier = Modifier) {
                 append(AnswerFormat.inline(AnswerFormat.bulletLine(line), codeSpan))
                 if (index < block.lines.lastIndex) append('\n')
               }
-            }
+            },
+            style = AnswerTextStyle,
           )
         is AnswerBlock.Heading ->
           Text(
             AnswerFormat.inline(block.text, codeSpan),
             style =
-              if (block.level <= 2) MaterialTheme.typography.titleMedium
-              else MaterialTheme.typography.titleSmall,
+              AnswerTextStyle.copy(
+                fontSize = if (block.level <= 2) 20.sp else 18.sp,
+                lineHeight = if (block.level <= 2) 28.sp else 26.sp,
+              ),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = 4.dp),
           )
         is AnswerBlock.Code -> CodeBlock(block.code)
         is AnswerBlock.Table -> TableBlock(block, codeSpan)
@@ -75,8 +80,9 @@ fun AnswerContent(text: String, modifier: Modifier = Modifier) {
 private fun CodeBlock(code: String) {
   val context = LocalContext.current
   Surface(
-    shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    shape = RoundedCornerShape(12.dp),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     modifier = Modifier.fillMaxWidth(),
   ) {
     Box {
