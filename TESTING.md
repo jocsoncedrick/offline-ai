@@ -74,3 +74,10 @@ issue #3.
       "how much is a coffee?". The answer uses dirhams.
 - [ ] Hide from screenshots: a screenshot comes out black, and the app shows blank in the
       recent-apps list. With the app lock on, this switch is on and can't be turned off.
+
+## Web answers in Arabic
+
+- [ ] With web answers on, ask "كيف الجو في دبي غداً؟": it looks up Dubai's weather.
+- [ ] Ask "ما آخر الأخبار؟" and "كم يساوي ١٠٠ دولار بالدرهم؟": it looks up the news and the
+      exchange rate.
+- [ ] Ask "اكتب رسالة عن الطقس الجميل": it writes the message without going online.
