@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Which colours the app uses. */
 enum class ThemeMode(val label: String) {
-  SYSTEM("Follow phone"),
+  SYSTEM("System"),
   LIGHT("Light"),
   DARK("Dark"),
 }

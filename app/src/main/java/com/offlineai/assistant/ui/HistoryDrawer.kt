@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -79,6 +81,9 @@ fun HistoryDrawer(
   onOpenProfile: () -> Unit,
   onBackup: () -> Unit = {},
   onRestore: () -> Unit = {},
+  /** True when the app shows dark colours now; the moon or sun button switches. */
+  darkNow: Boolean = false,
+  onToggleTheme: (() -> Unit)? = null,
 ) {
   ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
@@ -215,6 +220,15 @@ fun HistoryDrawer(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
+          }
+        }
+        if (onToggleTheme != null) {
+          IconButton(onClick = onToggleTheme) {
+            Icon(
+              if (darkNow) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+              contentDescription = if (darkNow) "Switch to light theme" else "Switch to dark theme",
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
         }
         IconButton(onClick = onOpenModel) {

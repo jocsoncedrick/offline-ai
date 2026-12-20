@@ -70,6 +70,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineai.assistant.OfflineAiApp
@@ -97,6 +98,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val streaming by vm.streaming.collectAsStateWithLifecycle()
   val streamingThought by vm.streamingThought.collectAsStateWithLifecycle()
   val engineState by vm.engineState.collectAsStateWithLifecycle()
+  val themeMode by app.theme.mode.collectAsStateWithLifecycle()
+  val darkNow = MaterialTheme.colorScheme.background.luminance() < 0.5f
   val summaries by vm.summaries.collectAsStateWithLifecycle()
   val searchResults by vm.searchResults.collectAsStateWithLifecycle()
   val notice by vm.notice.collectAsStateWithLifecycle()
@@ -458,6 +461,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           scope.launch { drawerState.close() }
           onOpenProfile()
         },
+        darkNow = darkNow,
+        onToggleTheme = { app.theme.set(themeMode.toggled(darkNow)) },
       )
     },
   ) {

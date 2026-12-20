@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +79,10 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         Modifier.padding(inner).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      val themeMode by app.theme.mode.collectAsStateWithLifecycle()
+      ThemePicker(mode = themeMode, onMode = { app.theme.set(it) })
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      Text("Your profile", style = MaterialTheme.typography.titleSmall)
       Text(
         "Everything here is optional and stays on this phone. It helps emails and replies sound like you.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -150,16 +155,13 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           }
         }
       }
-      val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       val textSize by app.theme.textSize.collectAsStateWithLifecycle()
       AnswerAndLookSettings(
         answerLength = answerLength,
         style = style,
         onStyle = { style = it },
-        themeMode = themeMode,
         textSize = textSize,
         onAnswerLength = { answerLength = it },
-        onThemeMode = { app.theme.set(it) },
         onTextSize = { app.theme.setTextSize(it) },
       )
       Text("Web search", style = MaterialTheme.typography.titleSmall)
@@ -256,14 +258,12 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   }
 }
 
-/** How long answers are, the colours, and the text size in chats. */
+/** How the AI talks, how long answers are, and the text size in chats. */
 @Composable
 fun AnswerAndLookSettings(
   answerLength: String,
-  themeMode: com.offlineai.assistant.ThemeMode,
   textSize: com.offlineai.assistant.TextSize,
   onAnswerLength: (String) -> Unit,
-  onThemeMode: (com.offlineai.assistant.ThemeMode) -> Unit,
   onTextSize: (com.offlineai.assistant.TextSize) -> Unit,
   style: String = "",
   onStyle: (String) -> Unit = {},
@@ -280,12 +280,6 @@ fun AnswerAndLookSettings(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       for ((value, label) in listOf(Profile.SHORT to "Short", "" to "Normal", Profile.DETAILED to "Detailed")) {
         FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(label) })
-      }
-    }
-    Text("Appearance", style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      for (m in com.offlineai.assistant.ThemeMode.entries) {
-        FilterChip(selected = themeMode == m, onClick = { onThemeMode(m) }, label = { Text(m.label) })
       }
     }
     Text("Text size in chats", style = MaterialTheme.typography.bodyMedium)
