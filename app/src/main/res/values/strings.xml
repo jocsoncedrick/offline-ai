@@ -440,4 +440,30 @@
         <item quantity="other">%1$s is %2$s long, so the AI will listen to it in %3$s parts, which takes a little longer.</item>
     </plurals>
     <string name="listening_part">Listening to %1$s, part %2$s of %3$s…</string>
+    <string name="attach_photo_not_opened">That photo could not be opened.</string>
+    <string name="attach_file_not_opened">That file could not be opened.</string>
+    <string name="attach_no_text">%1$s has no text the AI can read.</string>
+    <string name="attach_damaged">%1$s could not be read. It may be damaged.</string>
+    <string name="attach_protected_or_damaged">%1$s could not be read. It may be protected or damaged.</string>
+    <string name="attach_locked">%1$s is locked with a password, so the AI can\'t read it.</string>
+    <string name="attach_no_cells">%1$s has no cells the AI can read.</string>
+    <string name="attach_not_word">%1$s could not be read. It may not be a Word file.</string>
+    <string name="attach_not_excel">%1$s could not be read. It may not be an Excel file.</string>
+    <string name="attach_not_powerpoint">%1$s could not be read. It may not be a PowerPoint file.</string>
+    <string name="attach_not_ebook">%1$s could not be read. It may not be an e-book.</string>
+    <string name="attach_not_outlook">%1$s could not be read. It may not be an Outlook message.</string>
+    <string name="attach_not_opendocument">%1$s could not be read. It may not be an OpenDocument file.</string>
+    <string name="attach_pdf_scan">%1$s has no text the AI can read (it may be a scan). Take a photo of the page instead.</string>
+    <string name="attach_ebook_locked">%1$s is locked by the shop that sold it, so the AI can\'t read it.</string>
+    <string name="attach_outlook_encrypted">%1$s is encrypted, so the AI can\'t read it. Open it in Outlook and copy the text.</string>
+    <string name="attach_password_or_damaged">%1$s could not be read. It may be password-protected or damaged.</string>
+    <string name="attach_zip_no_text">%1$s has no text files the AI can read. It can read the .txt, .csv and similar files in a .zip.</string>
+    <string name="attach_zip_not_opened">%1$s could not be opened. It may be password-protected or damaged.</string>
+    <string name="attach_unsupported">%1$s can\'t be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), saved emails (.eml and Outlook .msg), e-books (.epub), .zip files of text and sound recordings work. For other files, copy the text and paste it into the message.</string>
+    <string name="attach_not_text">%1$s isn\'t a text file, so the AI can\'t read it. Text files work best.</string>
+    <string name="attach_empty">%1$s is empty.</string>
+    <string name="attach_part_read">%1$s is long, so only its first part (about %2$s words) was read.</string>
+    <string name="attach_some_failed">%1$s of the files could not be read.</string>
+    <string name="attach_one_left_out">One file was left out: you can attach up to %1$s files at a time.</string>
+    <string name="attach_many_left_out">%1$s files were left out: you can attach up to %2$s files at a time.</string>
 </resources>

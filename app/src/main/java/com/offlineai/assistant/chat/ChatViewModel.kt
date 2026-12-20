@@ -248,7 +248,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       }
       val told =
         listOfNotNull(
-          AttachNotice.forBatch(problems, (uris.size - room).coerceAtLeast(0), MAX_FILES),
+          AttachNotice.forBatch(
+            com.offlineai.assistant.Languages.wrap(app).resources,
+            problems, (uris.size - room).coerceAtLeast(0), MAX_FILES),
           notes.joinToString(" ").ifEmpty { null },
         )
       if (told.isNotEmpty()) _notice.value = told.joinToString(" ")
