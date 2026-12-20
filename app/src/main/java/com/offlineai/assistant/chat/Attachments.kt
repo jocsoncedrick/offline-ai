@@ -98,12 +98,11 @@ class AttachmentStore(private val context: Context) {
         val raw =
           context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES) }
             ?: return@withContext AttachResult.Problem("That file could not be opened.")
-        if (raw.take(4096).any { it.toInt() == 0 }) {
-          return@withContext AttachResult.Problem(
-            "$name isn't a text file, so the AI can't read it. Text files work best."
-          )
-        }
-        val decoded = raw.toString(Charsets.UTF_8)
+        val decoded =
+          TextDecoding.decode(raw)
+            ?: return@withContext AttachResult.Problem(
+              "$name isn't a text file, so the AI can't read it. Text files work best."
+            )
         // A saved web page: its words only, not its code.
         val text =
           if (PageText.isSavedPage(name, decoded)) PageText.extract(decoded, MAX_TEXT_CHARS)
