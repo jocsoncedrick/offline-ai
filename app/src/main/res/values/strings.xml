@@ -466,4 +466,6 @@
     <string name="attach_some_failed">%1$s of the files could not be read.</string>
     <string name="attach_one_left_out">One file was left out: you can attach up to %1$s files at a time.</string>
     <string name="attach_many_left_out">%1$s files were left out: you can attach up to %2$s files at a time.</string>
+    <string name="shortcut_record">Record a voice note</string>
+    <string name="shortcut_record_long">Record a voice note for Offline AI</string>
 </resources>

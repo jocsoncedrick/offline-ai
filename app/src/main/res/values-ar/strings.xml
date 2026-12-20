@@ -485,4 +485,6 @@
     <string name="attach_some_failed">تعذّرت قراءة %1$s من الملفات.</string>
     <string name="attach_one_left_out">تُرك ملف واحد: يمكنك إرفاق %1$s ملفات كحد أقصى في كل مرة.</string>
     <string name="attach_many_left_out">تُركت %1$s ملفات: يمكنك إرفاق %2$s ملفات كحد أقصى في كل مرة.</string>
+    <string name="shortcut_record">سجّل ملاحظة صوتية</string>
+    <string name="shortcut_record_long">سجّل ملاحظة صوتية لـ Offline AI</string>
 </resources>

@@ -43,10 +43,10 @@ class MainActivity : FragmentActivity() {
     readShortcut(intent)
   }
 
-  /** Picks up the "New chat" and "Ask by voice" shortcuts on the app icon. */
+  /** Picks up the "New chat", "Ask by voice" and "Record a voice note" shortcuts on the app icon. */
   private fun readShortcut(intent: Intent?) {
     val action = intent?.action ?: return
-    if (action == OfflineAiApp.SHORTCUT_NEW_CHAT || action == OfflineAiApp.SHORTCUT_VOICE) {
+    if (action in OfflineAiApp.SHORTCUTS) {
       (application as OfflineAiApp).shortcut.value = action
     }
   }
