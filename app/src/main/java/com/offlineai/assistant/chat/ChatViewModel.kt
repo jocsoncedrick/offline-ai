@@ -728,7 +728,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
           // A recording longer than the model hears at once is written out part by part.
           val hear = mutableListOf<ByteArray>()
-          val written = mutableListOf<Pair<String, List<Pair<Int, String>>>>()
+          val transcripts = mutableListOf<Pair<String, List<Pair<Int, String>>>>()
           for ((name, bytes) in audio) {
             val pcm = AudioClip.fromWav(bytes)
             if (AudioClip.partCount(pcm.size) <= 1) {
@@ -756,10 +756,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               texts += at / AudioClip.SAMPLE_RATE to synchronized(out) { out.toString() }
               at += part.size
             }
-            written += name to texts
+            transcripts += name to texts
           }
-          if (written.isNotEmpty()) {
-            finalPrompt = AudioPrompt.withTranscripts(finalPrompt, written)
+          if (transcripts.isNotEmpty()) {
+            finalPrompt = AudioPrompt.withTranscripts(finalPrompt, transcripts)
             if (mine == generation) _status.value = null
           }
           if (stopped.get()) throw Stopped()
