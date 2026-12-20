@@ -4,8 +4,11 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** A chat found by a search, with a short piece of the message that matched. */
-data class ChatMatch(val summary: ChatSummary, val snippet: String?)
+/**
+ * A chat found by a search, with a short piece of the message that matched and that message's id,
+ * so opening the result can show the message itself.
+ */
+data class ChatMatch(val summary: ChatSummary, val snippet: String?, val messageId: String? = null)
 
 /** Searching saved chats and sorting them under date headings in the history list. */
 object ChatSearch {
@@ -20,6 +23,7 @@ object ChatSearch {
     return ChatMatch(
       ChatSummary(chat.id, chat.title, chat.updatedAt),
       hit?.let { snippet(it.text, q) },
+      hit?.id,
     )
   }
 

@@ -40,6 +40,13 @@ class ChatSearchTest {
     assertNull(ChatSearch.match(chat, "  "))
   }
 
+  @Test fun resultsPointAtTheMessageThatMatched() {
+    assertEquals("1", ChatSearch.match(chat, "landlord about")?.messageId)
+    assertEquals("2", ChatSearch.match(chat, "stopped working")?.messageId)
+    // A match on the title alone has no message to show.
+    assertNull(ChatSearch.match(chat, "plans")?.messageId)
+  }
+
   @Test fun snippetsShowTheWordsAroundTheMatch() {
     val text = "a ".repeat(60) + "needle" + " b".repeat(60)
     val s = ChatSearch.snippet(text, "needle", width = 30)

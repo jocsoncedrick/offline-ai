@@ -69,6 +69,8 @@ fun HistoryDrawer(
   onShare: (ChatSummary) -> Unit,
   onRename: (ChatSummary) -> Unit,
   onPin: (ChatSummary, Boolean) -> Unit = { _, _ -> },
+  /** Opens a search result at the message that matched. */
+  onOpenMatch: (ChatMatch) -> Unit = { onOpen(it.summary.id) },
   onSavePdf: (ChatSummary) -> Unit = {},
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
@@ -144,7 +146,7 @@ fun HistoryDrawer(
                 summary = match.summary,
                 snippet = match.snippet,
                 selected = match.summary.id == openChatId,
-                onOpen = onOpen,
+                onOpen = { onOpenMatch(match) },
                 onDelete = onDelete,
                 onShare = onShare,
                 onRename = onRename,
