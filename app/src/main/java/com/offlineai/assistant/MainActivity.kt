@@ -8,12 +8,15 @@ import android.graphics.Color
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offlineai.assistant.ui.ChatScreen
@@ -77,12 +80,20 @@ class MainActivity : FragmentActivity() {
           activeModel == null -> SetupScreen(app)
           showModelScreen -> ModelScreen(app, onBack = { showModelScreen = false })
           showProfileScreen -> ProfileScreen(app, onBack = { showProfileScreen = false })
-          else ->
-            ChatScreen(
-              app,
-              onOpenModel = { showModelScreen = true },
-              onOpenProfile = { showProfileScreen = true },
-            )
+          else -> {
+            // The chosen text size scales the chat on top of the phone's own font size.
+            val textSize by app.theme.textSize.collectAsStateWithLifecycle()
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+              LocalDensity provides Density(density.density, density.fontScale * textSize.scale)
+            ) {
+              ChatScreen(
+                app,
+                onOpenModel = { showModelScreen = true },
+                onOpenProfile = { showProfileScreen = true },
+              )
+            }
+          }
         }
       }
     }

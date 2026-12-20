@@ -149,6 +149,17 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           )
         }
       }
+      Text("Text size in chats", style = MaterialTheme.typography.bodyMedium)
+      val textSize by app.theme.textSize.collectAsStateWithLifecycle()
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (s in com.offlineai.assistant.TextSize.entries) {
+          FilterChip(
+            selected = textSize == s,
+            onClick = { app.theme.setTextSize(s) },
+            label = { Text(s.label) },
+          )
+        }
+      }
       Text("Web search", style = MaterialTheme.typography.titleSmall)
       val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
       val mobileData by app.webSettings.mobileData.collectAsStateWithLifecycle()
