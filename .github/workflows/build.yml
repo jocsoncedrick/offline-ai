@@ -49,13 +49,13 @@ jobs:
         if: always()
         shell: bash
         run: |
-          # Also writes the pictures into this log (as one line of base64 text), for
-          # reviewers who can read the log but not download the files above.
+          # Also writes the pictures into this log (as base64 text in lines of 60,000
+          # characters, since the log cuts lines near a million), for reviewers who can
+          # read the log but not download the files above.
           if ls app/build/outputs/roborazzi/*.png >/dev/null 2>&1; then
             tar -czf screenshots.tgz -C app/build/outputs/roborazzi .
             echo "SCREENSHOTS-BEGIN"
-            base64 -w 0 screenshots.tgz
-            echo
+            base64 -w 60000 screenshots.tgz
             echo "SCREENSHOTS-END"
           fi
 

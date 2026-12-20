@@ -1,13 +1,12 @@
 package com.offlineai.assistant
 
 import android.app.Application
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.Profile
@@ -73,7 +73,9 @@ class ScreenshotTest {
   private fun show(dark: Boolean, content: @Composable () -> Unit) {
     compose.setContent {
       OfflineAiTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+        // A Surface, like the app's Scaffold, so text without its own colour is drawn in the
+        // theme's text colour (light on dark) rather than black.
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
       }
     }
     compose.waitForIdle()
@@ -215,6 +217,78 @@ class ScreenshotTest {
       }
     }
     save("15-answer-with-code-dark")
+  }
+
+  @Test fun fileQuestionWithSum() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "What do I spend most on each month? And how big is the 1,200 sq ft flat in m²?",
+            now,
+            attachments = listOf(Attachment("x", "Budget 2027.xlsx", false)),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "**Rent is the biggest cost** in your budget, then school fees.\n\n" +
+              "| Item | Each month |\n|---|---|\n| Rent | 5,000 AED |\n| School fees | 2,400 AED |\n" +
+              "| Groceries | 1,800 AED |\n\nThe flat is **111.5 m²**.",
+            now,
+            calculations = listOf("1200 sqft to m2 = 111.483648 m2"),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("16-excel-file-and-area-sum")
+  }
+
+  @Test fun arabicWeatherQuestion() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "كيف الجو في دبي غداً؟", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "غداً في دبي مشمس، والعظمى **27°** والصغرى **19°**، والرياح خفيفة.",
+            now,
+            sources = listOf(WebSource("Open-Meteo", "https://open-meteo.com")),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("17-arabic-weather-dark")
   }
 
   @Composable
