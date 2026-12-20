@@ -89,10 +89,12 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".pptx")) return@withContext addSlides(uri, name)
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
       if (ODF_ENDINGS.any { lower.endsWith(it) }) return@withContext addOpenDocument(uri, name)
+      if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
           "$name can't be read yet. Text files, PDFs, Word (.docx), Excel (.xlsx), " +
-            "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf) and e-book (.epub) files work. " +
+            "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
+            "e-book (.epub) and .zip files of text work. " +
             "For other files, copy the text and paste it into the message."
         )
       }
@@ -205,6 +207,19 @@ class AttachmentStore(private val context: Context) {
     }
   }
 
+  private fun addZip(uri: Uri, name: String): AttachResult {
+    return try {
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { ZipText.extract(it, MAX_TEXT_CHARS) }
+          ?: return AttachResult.Problem(
+            "$name has no text files the AI can read. It can read the .txt, .csv and similar files in a .zip."
+          )
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be opened. It may be password-protected or damaged.")
+    }
+  }
+
   private fun addEbook(uri: Uri, name: String): AttachResult {
     return try {
       val text =
@@ -247,7 +262,7 @@ class AttachmentStore(private val context: Context) {
     const val MAX_PDF_PAGES = 30
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
-      listOf(".doc", ".xls", ".ppt", ".zip", ".rar", ".apk")
+      listOf(".doc", ".xls", ".ppt", ".rar", ".7z", ".apk")
 
     /** Gives a message's text plus the text of any attached files, ready for the model. */
     fun withFiles(prompt: String, files: List<Pair<String, String>>): String {
