@@ -2,6 +2,7 @@ package com.offlineai.assistant
 
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.Profile
+import com.offlineai.assistant.ui.ThemePicker
 import com.offlineai.assistant.ui.AnswerAndLookSettings
 import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
@@ -82,7 +84,7 @@ class ScreenshotTest {
   }
 
   @Composable
-  private fun History(summaries: List<ChatSummary> = chats) {
+  private fun History(summaries: List<ChatSummary> = chats, darkNow: Boolean = false) {
     HistoryDrawer(
       summaries = summaries,
       searchResults = null,
@@ -98,7 +100,27 @@ class ScreenshotTest {
       onDeleteAll = {},
       onOpenModel = {},
       onOpenProfile = {},
+      darkNow = darkNow,
+      onToggleTheme = {},
     )
+  }
+
+  @Composable
+  private fun ThemeSettings(mode: ThemeMode, darkNow: Boolean) {
+    Column {
+      ThemePicker(mode = mode, onMode = {}, modifier = Modifier.padding(16.dp))
+      Box(Modifier.weight(1f)) { History(darkNow = darkNow) }
+    }
+  }
+
+  @Test fun themeSettingLight() {
+    show(dark = false) { ThemeSettings(ThemeMode.LIGHT, darkNow = false) }
+    save("23-theme-setting-light")
+  }
+
+  @Test fun themeSettingDark() {
+    show(dark = true) { ThemeSettings(ThemeMode.DARK, darkNow = true) }
+    save("24-theme-setting-dark")
   }
 
   @Test fun welcomeLight() {
@@ -572,10 +594,8 @@ class ScreenshotTest {
         AnswerAndLookSettings(
           answerLength = Profile.SHORT,
           style = Profile.TEACHER,
-          themeMode = ThemeMode.SYSTEM,
           textSize = TextSize.LARGE,
           onAnswerLength = {},
-          onThemeMode = {},
           onTextSize = {},
         )
         VoiceSettingsSection(
