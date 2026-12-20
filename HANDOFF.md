@@ -119,11 +119,38 @@ GPU vs CPU, voice, app lock, and everything below.
   read in up to 10 parts with notes when they don't fit (`LongText`). Answer tables can be saved
   as Excel or CSV from the ⋯ menu (`SpreadsheetExport`, formula-like text kept as text).
 
+## Built on 20 Dec 2026, afternoon (PRs #29 to #59, CI green, not yet run on the phone)
+Screenshot tests (`ScreenshotTest`, Robolectric and Roborazzi) draw the main screens on every
+CI run; the pictures are printed in the build log between SCREENSHOTS-BEGIN and SCREENSHOTS-END.
+`TESTING.md` is the checklist for the next phone test.
+- **Privacy:** "Hide from screenshots" switch (FLAG_SECURE, `AppLock.hideScreens`) (#29).
+- **Chats and history:** share a whole chat as text (`ChatExport`, #30), rename (`ChatTitles`,
+  #32), pin to top (#35), back up and restore all chats as a zip (`ChatBackup`, #34), save a chat
+  as PDF (`ChatPdf`, #45), unsent text kept as a draft (`DraftStore`, #43), jump-to-newest button
+  (#50), day headings in chats that run over several days (`ChatDays`, #51), search results open
+  at the matching message (`ChatMatch.messageId`, #52), Continue under a stopped answer (#53),
+  chats not opened for 7, 30 or 90 days deleted by choice, pinned chats kept (`ChatRetention`, #59).
+- **Files and sharing:** Word .docx files (`WordText`, #33); "Ask Offline AI" in Android's share
+  sheet for text, photos, PDFs and Word files (`SharedText`, #39); home-screen shortcuts for New
+  chat and Ask by voice (`res/xml/shortcuts.xml`, #46). Long pasted text is read in parts like a
+  long file (`LongText.PASTED_NAME`, #56).
+- **Voice:** read answers to spoken questions aloud (#38), hands-free conversation that listens
+  again after the answer is read (#44), reading speed (`SpeechSpeed`, #47). Answers are read in
+  their own script's language when the phone has that voice (`SpeechLanguage`, #57), and the
+  language for the microphone can be chosen (`ListenLanguages`, #58).
+- **Settings:** text size in chats (`TextSize`, #36), answer length (#40), "Anything else the AI
+  should know" notes (#41), how the AI talks: Everyday, Teacher, Coach or Expert
+  (`Profile.style`, #49).
+- **Quick actions:** "Explain simply" (#54).
+- **Sample pictures:** `ScreenshotTest` also draws a chat over two days with a stopped answer (#55).
+
 ## Not built yet
 - Translated app labels, audio input, old .doc Word files (.docx is read by `WordText`).
-- Ideas from similar open-source apps (surveyed 20 Dec 2026): hands-free voice chat, assistant
-  personas, and Gemma 4's faster MTP model files (needs LiteRT-LM 0.21's
-  `SpeculativeDecodingConfig` and a new model download).
+- Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
+  (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
+  chat and assistant styles are now built (#44, #49).
+- Answers do not finish in the background: the model unloads 5 seconds after the app is left
+  (`AppConfig.UNLOAD_DELAY_MS`), so a "your answer is ready" notification would need that changed.
 
 Standing rules for every milestone: the app updates only through Google Play and
 never downloads executable code; large downloads use WorkManager, Wi-Fi only by
