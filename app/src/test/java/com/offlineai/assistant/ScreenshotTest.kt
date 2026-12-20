@@ -259,6 +259,51 @@ class ScreenshotTest {
     save("16-excel-file-and-area-sum")
   }
 
+  @Test fun zipChatWithClockAndHijri() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "What did Sara and I plan? When is 1 Ramadan, and what time is it in Manila now?",
+            now,
+            attachments = listOf(Attachment("x", "Chat with Sara.zip", false)),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "You and Sara agreed to **book the flights by Friday** and meet at the airport at 6 pm.\n\n" +
+              "**1 Ramadan 1448** falls on **Monday 8 February 2027** on the Umm al-Qura calendar " +
+              "(it can be a day off where the month follows the moon sighting).\n\n" +
+              "It is **21:30** in Manila now.",
+            now,
+            calculations =
+              listOf(
+                "1 Ramadan 1448 to gregorian = 2027-02-08, Monday",
+                "time in Manila = 21:30 Sunday 20 Dec in Manila (GMT+8)",
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("18-zip-chat-clock-and-hijri")
+  }
+
   @Test fun arabicWeatherQuestion() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
