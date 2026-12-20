@@ -323,7 +323,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _status.value = null
   }
 
+  /**
+   * Counts chat switches, so a chat that loads slowly can't replace one opened after it,
+   * such as a new chat started while the old one was still loading.
+   */
+  private var opening = 0
+
   fun newChat() {
+    opening++
     detach()
     chatId = newId()
     createdAt = System.currentTimeMillis()
@@ -336,8 +343,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   fun openChat(id: String) {
     if (id == chatId) return
     detach()
+    val ticket = ++opening
     viewModelScope.launch {
       val chat = repository.load(id) ?: return@launch
+      if (ticket != opening) return@launch
       chatId = chat.id
       createdAt = chat.createdAt
       customTitle = if (chat.renamed) chat.title else null
@@ -355,7 +364,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  /** Gives a saved chat a new name. A blank name is ignored. */
   /** Saves a chat as a PDF file at the place the person picked, then says how it went. */
   fun savePdf(id: String, uri: android.net.Uri, onDone: (String) -> Unit) {
     viewModelScope.launch {
@@ -393,6 +401,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /** Gives a saved chat a new name. A blank name is ignored. */
   fun renameChat(id: String, name: String) {
     val title = ChatTitles.clean(name) ?: return
     if (id == chatId) {
