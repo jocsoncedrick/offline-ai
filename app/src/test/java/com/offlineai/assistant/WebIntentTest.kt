@@ -159,4 +159,41 @@ class WebIntentTest {
     assertEquals("USD", q.to)
     assertNull(WebIntent.currency("tell me a joke", "AED"))
   }
+
+  @Test fun arabicQuestionsAreRecognised() {
+    assertEquals(WebNeed.WEATHER, need("كيف الجو في دبي غداً؟"))
+    assertEquals(WebNeed.WEATHER, need("طقس أبوظبي"))
+    assertEquals(WebNeed.WEATHER, need("ما هي درجة الحرارة في الشارقة اليوم"))
+    assertEquals(WebNeed.NEWS, need("ما آخر الأخبار؟"))
+    assertEquals(WebNeed.GENERAL, need("كم سعر الذهب اليوم؟"))
+    assertEquals(WebNeed.GENERAL, need("مواقيت الصلاة في العين"))
+    assertEquals(WebNeed.CURRENCY, need("كم يساوي ١٠٠ دولار بالدرهم؟"))
+    assertEquals(WebNeed.CURRENCY, need("سعر اليورو"))
+  }
+
+  @Test fun arabicWritingJobsAndChatStayOffline() {
+    assertEquals(WebNeed.NONE, need("اكتب رسالة عن الطقس الجميل"))
+    assertEquals(WebNeed.NONE, need("ترجم: أخبار اليوم سعيدة"))
+    assertEquals(WebNeed.NONE, need("لخّص هذا النص عن الأمطار"))
+    assertEquals(WebNeed.NONE, need("كيف حالك؟"))
+    assertEquals(WebNeed.NONE, need("ما عاصمة فرنسا؟"))
+  }
+
+  @Test fun arabicPlacesAndMoneyAreRead() {
+    assertEquals("Dubai", WebIntent.weatherPlace("كيف الجو في دبي غداً؟"))
+    assertEquals("Abu Dhabi", WebIntent.weatherPlace("طقس أبوظبي"))
+    assertEquals("Abu Dhabi", WebIntent.weatherPlace("درجة الحرارة في ابو ظبي الآن"))
+    assertEquals("Sharjah", WebIntent.weatherPlace("ما هي درجة الحرارة في الشارقة اليوم"))
+    assertEquals("Dubai", WebIntent.weatherPlace("هل ستمطر بدبي؟"))
+    assertNull(WebIntent.weatherPlace("كيف الطقس اليوم؟"))
+    assertEquals(
+      CurrencyQuestion(100.0, "USD", "AED"),
+      WebIntent.currency("كم يساوي ١٠٠ دولار بالدرهم؟", "PHP"),
+    )
+    assertEquals(CurrencyQuestion(1.0, "EUR", "AED"), WebIntent.currency("سعر اليورو", "AED"))
+    assertEquals(
+      CurrencyQuestion(50.0, "OMR", "AED"),
+      WebIntent.currency("50 ريال عماني كم درهم", "AED"),
+    )
+  }
 }

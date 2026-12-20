@@ -70,17 +70,54 @@ object WebIntent {
   /** Longer messages are pasted text to work on, not questions to look up. */
   private const val MAX_QUESTION_CHARS = 400
 
+  /**
+   * An Arabic word, with the little words that join onto the front of it in Arabic ("and",
+   * "with", "for", "the"), so "والطقس" counts as "طقس". Java's \b does not work with Arabic
+   * letters, so the edges of the word are checked by hand.
+   */
+  private fun arabicWords(vararg words: String) =
+    Regex("(?<!\\p{L})(?:[وبلفك]?(?:ال|لل)?)(?:" + words.joinToString("|") + ")(?!\\p{L})")
+
+  private val ARABIC_WEATHER =
+    arabicWords(
+      "طقس", "جو", "حرارة", "درجة الحرارة", "درجات الحرارة", "أمطار", "امطار", "مطر", "ممطر",
+      "رطوبة", "غبار", "عاصفة", "عواصف", "ضباب", "رياح", "توقعات الطقس",
+    )
+  private val ARABIC_NEWS = arabicWords("أخبار", "اخبار", "خبر", "عاجل", "مستجدات")
+  private val ARABIC_FRESH =
+    arabicWords(
+      "سعر", "أسعار", "اسعار", "نتيجة", "نتائج", "أحدث", "احدث", "حاليا", "حالياً",
+      "مواقيت الصلاة", "أوقات الصلاة", "اوقات الصلاة", "موعد مباراة", "سعر الصرف",
+    )
+  private val ARABIC_RATE = arabicWords("سعر", "صرف", "تحويل", "يساوي", "كم")
+  /** Arabic for write, translate, summarise, correct, explain, calculate and the like. */
+  private val ARABIC_TASK =
+    Regex(
+      "^[\\s\\p{P}]*(من فضلك\\s+|لو سمحت\\s+|ممكن\\s+|أريد(ك)? أن\\s+|اريد(ك)? ان\\s+)?" +
+        "(اكتب|أكتب|ترجم|لخص|لخّص|صحح|صحّح|اشرح|حسّن|حسن|أعد صياغة|اعد صياغة|احسب|ساعدني|" +
+        "رتب|نظم|اقترح|اعمل|سو)(?!\\p{L})"
+    )
+  private val ARABIC_QUESTION_START =
+    Regex(
+      "^[\\s\\p{P}]*[وف]?(ما|ماذا|كم|كيف|هل|متى|أين|اين|من|شو|وش|ايش|إيش|أي|اي|قل لي|اعطني|أعطني|ابحث|" +
+        "ابحث عن|شنو|شلون|ليش|لماذا)(?!\\p{L})"
+    )
+
   fun classify(text: String): WebNeed {
     val t = text.lowercase().trim()
     if (t.length > MAX_QUESTION_CHARS || DATE_ONLY.matches(t)) return WebNeed.NONE
-    if (TASK.containsMatchIn(t) || !looksLikeLookup(t)) return WebNeed.NONE
+    if (TASK.containsMatchIn(t) || ARABIC_TASK.containsMatchIn(t) || !looksLikeLookup(t)) {
+      return WebNeed.NONE
+    }
     val codes = Currencies.find(t).map { it.second }.distinct()
     // "100 dollars in dirhams", "euro to peso", "what is the dollar worth".
-    if (codes.size >= 2 || (codes.size == 1 && RATE_WORDS.containsMatchIn(t))) {
+    val rateWords = RATE_WORDS.containsMatchIn(t) || ARABIC_RATE.containsMatchIn(t)
+    if (codes.size >= 2 || (codes.size == 1 && rateWords)) {
       return WebNeed.CURRENCY
     }
-    if (WEATHER.containsMatchIn(t)) return WebNeed.WEATHER
-    if (NEWS.containsMatchIn(t)) return WebNeed.NEWS
+    if (WEATHER.containsMatchIn(t) || ARABIC_WEATHER.containsMatchIn(t)) return WebNeed.WEATHER
+    if (NEWS.containsMatchIn(t) || ARABIC_NEWS.containsMatchIn(t)) return WebNeed.NEWS
+    if (ARABIC_FRESH.containsMatchIn(t)) return WebNeed.GENERAL
     if (FRESH.containsMatchIn(t) || RECENT_YEAR.containsMatchIn(t)) return WebNeed.GENERAL
     if (TIME_BOUND.containsMatchIn(t) && TIME_NOUN.containsMatchIn(t)) return WebNeed.GENERAL
     return WebNeed.NONE
@@ -88,7 +125,8 @@ object WebIntent {
 
   /** Whether a message asks for something to be found out, rather than telling or asking for a job. */
   private fun looksLikeLookup(t: String): Boolean {
-    if (t.endsWith("?") || QUESTION_START.containsMatchIn(t)) return true
+    if (t.endsWith("?") || t.endsWith("؟") || QUESTION_START.containsMatchIn(t)) return true
+    if (ARABIC_QUESTION_START.containsMatchIn(t)) return true
     if (ABOUT_ME.containsMatchIn(t)) return false
     return t.split(Regex("\\s+")).size <= MAX_KEYWORD_WORDS
   }
@@ -102,6 +140,10 @@ object WebIntent {
       "going", "world", "worldwide", "global", "around", "there", "anything", "new", "update",
       "updates", "summary", "brief", "briefing", "morning", "evening", "stories", "story", "can",
       "you", "do", "have", "i", "get", "see", "know", "read", "my", "and", "to", "with", "all",
+      // Arabic: news, latest, today, what, about, in, the world.
+      "أخبار", "اخبار", "الأخبار", "الاخبار", "خبر", "عاجل", "آخر", "اخر", "أحدث", "احدث",
+      "اليوم", "ما", "هي", "هو", "شو", "ايش", "وش", "عن", "في", "العالم", "مستجدات", "ماذا",
+      "يحدث", "الآن", "الان", "أعطني", "اعطني", "قل", "لي",
     )
 
   /**
@@ -165,9 +207,38 @@ object WebIntent {
       "shorts", "bring", "take", "go", "out", "outdoors", "beach", "walk", "run", "here",
       "january", "february", "march", "april", "may", "june", "july", "august", "september",
       "october", "november", "december", "work", "home", "trip", "holiday", "vacation",
+      // Arabic: weather words, today, tomorrow, now, this week, how, what, in.
+      "طقس", "الطقس", "جو", "الجو", "حرارة", "الحرارة", "درجة", "درجات", "أمطار", "امطار",
+      "الأمطار", "الامطار", "مطر", "المطر", "ممطر", "رطوبة", "الرطوبة", "غبار", "الغبار",
+      "عاصفة", "رياح", "الرياح", "ضباب", "الضباب", "توقعات", "حار", "بارد", "كيف", "ما", "هو",
+      "هي", "هل", "في", "اليوم", "غدا", "بكرة", "بكره", "باكر", "الآن", "الان", "الحين", "هذا",
+      "هذه", "الأسبوع", "الاسبوع", "نهاية", "عطلة", "سيكون", "يكون", "رح", "راح", "شو", "وش",
+      "ايش", "إيش", "كم", "شلون", "صباح", "مساء", "الليلة", "الصباح", "المساء", "حالة",
+      "سوف", "تمطر", "ستمطر",
     )
 
-  private val PREPOSITIONS = setOf("in", "at", "for", "near", "around")
+  private val PREPOSITIONS = setOf("in", "at", "for", "near", "around", "في")
+
+  /**
+   * Arabic names of nearby cities, in English for the place search. Other Arabic names are
+   * searched as written.
+   */
+  private val ARABIC_PLACES =
+    mapOf(
+      "دبي" to "Dubai", "ابوظبي" to "Abu Dhabi", "أبوظبي" to "Abu Dhabi",
+      "ابو ظبي" to "Abu Dhabi", "أبو ظبي" to "Abu Dhabi", "الشارقة" to "Sharjah",
+      "الشارقه" to "Sharjah", "عجمان" to "Ajman", "رأس الخيمة" to "Ras al-Khaimah",
+      "راس الخيمة" to "Ras al-Khaimah", "راس الخيمه" to "Ras al-Khaimah",
+      "الفجيرة" to "Fujairah", "الفجيره" to "Fujairah", "أم القيوين" to "Umm al-Quwain",
+      "ام القيوين" to "Umm al-Quwain", "العين" to "Al Ain", "الرياض" to "Riyadh",
+      "جدة" to "Jeddah", "جده" to "Jeddah", "مكة" to "Mecca", "مكه" to "Mecca",
+      "المدينة" to "Medina", "الدمام" to "Dammam", "الدوحة" to "Doha", "الدوحه" to "Doha",
+      "مسقط" to "Muscat", "الكويت" to "Kuwait City", "المنامة" to "Manama",
+      "المنامه" to "Manama", "القاهرة" to "Cairo", "القاهره" to "Cairo", "عمان" to "Amman",
+      "عمّان" to "Amman", "بيروت" to "Beirut", "بغداد" to "Baghdad", "دمشق" to "Damascus",
+      "لندن" to "London", "باريس" to "Paris", "اسطنبول" to "Istanbul", "إسطنبول" to "Istanbul",
+      "مانيلا" to "Manila", "كراتشي" to "Karachi", "مومباي" to "Mumbai",
+    )
 
   /** The place a weather question is about, such as "abu dhabi", or null if none is named. */
   fun weatherPlace(text: String): String? {
@@ -181,9 +252,17 @@ object WebIntent {
     val last = all.indexOfLast { it in PREPOSITIONS }
     if (last >= 0) {
       val after = placeWords(all.drop(last + 1))
-      if (after.isNotEmpty()) return after
+      if (after.isNotEmpty()) return englishPlace(after)
     }
-    return placeWords(all).ifEmpty { null }
+    return placeWords(all).ifEmpty { null }?.let { englishPlace(it) }
+  }
+
+  /** "دبي" → "Dubai". Places with no Arabic entry are kept as they are. */
+  private fun englishPlace(place: String): String {
+    ARABIC_PLACES[place]?.let { return it }
+    // "بدبي" is "in Dubai" written as one word.
+    if (place.startsWith("ب")) ARABIC_PLACES[place.drop(1)]?.let { return it }
+    return place
   }
 
   private val NUMBER = Regex("(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*(k|thousand|million)?\\b")
@@ -195,7 +274,7 @@ object WebIntent {
    *   currency of the phone's country.
    */
   fun currency(text: String, defaultTo: String): CurrencyQuestion? {
-    val t = text.lowercase()
+    val t = westernDigits(text.lowercase())
     val found = Currencies.find(t, home = defaultTo)
     if (found.isEmpty()) return null
     val number = NUMBER.find(t)
@@ -229,6 +308,22 @@ object WebIntent {
     return CurrencyQuestion(amount, from, to)
   }
 }
+
+/** "١٠٠" → "100": Arabic and Persian digits as the digits 0 to 9. */
+private fun westernDigits(text: String): String =
+  buildString(text.length) {
+    for (c in text) {
+      append(
+        when (c) {
+          in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+          in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+          '\u066B' -> '.'
+          '\u066C' -> ','
+          else -> c
+        }
+      )
+    }
+  }
 
 /** The currencies people name, by their usual names, codes and symbols. */
 object Currencies {
@@ -275,6 +370,21 @@ object Currencies {
       "cad" to "CAD", "aud" to "AUD", "sgd" to "SGD", "hkd" to "HKD", "nzd" to "NZD",
       "mxn" to "MXN", "$" to "USD", "€" to "EUR", "£" to "GBP", "¥" to "JPY", "₹" to "INR",
       "₱" to "PHP",
+      // Arabic, with "the" and "in" joined on, as people write them.
+      "درهم" to "AED", "دراهم" to "AED", "الدرهم" to "AED", "بالدرهم" to "AED",
+      "دولار" to "USD", "دولارات" to "USD", "الدولار" to "USD", "بالدولار" to "USD",
+      "يورو" to "EUR", "اليورو" to "EUR", "باليورو" to "EUR",
+      "جنيه إسترليني" to "GBP", "جنيه استرليني" to "GBP", "الجنيه الإسترليني" to "GBP",
+      "الجنيه الاسترليني" to "GBP", "جنيه مصري" to "EGP", "الجنيه المصري" to "EGP",
+      "جنيه" to "EGP", "الجنيه" to "EGP",
+      "ريال سعودي" to "SAR", "الريال السعودي" to "SAR", "ريال قطري" to "QAR",
+      "الريال القطري" to "QAR", "ريال عماني" to "OMR", "ريال عُماني" to "OMR",
+      "الريال العماني" to "OMR", "ريال" to "SAR", "الريال" to "SAR", "بالريال" to "SAR",
+      "دينار كويتي" to "KWD", "الدينار الكويتي" to "KWD", "دينار بحريني" to "BHD",
+      "الدينار البحريني" to "BHD", "دينار أردني" to "JOD", "دينار اردني" to "JOD",
+      "دينار" to "KWD", "الدينار" to "KWD",
+      "روبية" to "INR", "روبيه" to "INR", "الروبية" to "INR", "بيسو" to "PHP", "البيسو" to "PHP",
+      "ين" to "JPY", "الين" to "JPY", "ليرة" to "TRY", "الليرة" to "TRY",
       // These words also mean other things: see NEEDS_COMPANY.
       "pounds" to "GBP", "pound" to "GBP", "php" to "PHP",
     )
@@ -315,7 +425,10 @@ object Currencies {
       "dinars" to "dinar", "dinar" to "dinar", "riyals" to "riyal", "riyal" to "riyal",
       "pesos" to "peso", "peso" to "peso", "rupees" to "rupee", "rupee" to "rupee",
       "pounds" to "pound", "pound" to "pound", "lira" to "lira", "francs" to "franc",
-      "franc" to "franc",
+      "franc" to "franc", "ريال" to "riyal", "الريال" to "riyal", "بالريال" to "riyal",
+      "دينار" to "dinar", "الدينار" to "dinar", "روبية" to "rupee", "روبيه" to "rupee",
+      "الروبية" to "rupee", "بيسو" to "peso", "البيسو" to "peso", "جنيه" to "pound",
+      "الجنيه" to "pound", "ليرة" to "lira", "الليرة" to "lira",
     )
 
   /**
