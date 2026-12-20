@@ -53,6 +53,17 @@ android {
 
   packaging { jniLibs { pickFirsts.add("**/liblitertlm_jni.so") } }
 
+  testOptions {
+    unitTests {
+      // Screenshot tests draw real screens with Robolectric, which needs the app's resources.
+      isIncludeAndroidResources = true
+      all {
+        it.systemProperty("roborazzi.test.record", "true")
+        it.maxHeapSize = "2g"
+      }
+    }
+  }
+
   lint {
     abortOnError = false
     checkReleaseBuilds = false
@@ -97,4 +108,11 @@ dependencies {
   testImplementation(libs.junit)
   // Android's JSON classes are stubs in local unit tests, so use the real library.
   testImplementation("org.json:json:20240303")
+  // Screenshot tests: pictures of screens, saved by every build (see ScreenshotTest).
+  testImplementation(platform(libs.androidx.compose.bom))
+  testImplementation(libs.robolectric)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+  testImplementation(libs.androidx.ui.test.junit4)
+  debugImplementation(libs.androidx.ui.test.manifest)
 }

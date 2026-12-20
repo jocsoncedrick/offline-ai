@@ -37,6 +37,28 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease 2>&1 | tee build.log
 
+      - name: Keep the screen pictures
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/*.png
+          if-no-files-found: ignore
+
+      - name: Print the screen pictures
+        if: always()
+        shell: bash
+        run: |
+          # Also writes the pictures into this log (as one line of base64 text), for
+          # reviewers who can read the log but not download the files above.
+          if ls app/build/outputs/roborazzi/*.png >/dev/null 2>&1; then
+            tar -czf screenshots.tgz -C app/build/outputs/roborazzi .
+            echo "SCREENSHOTS-BEGIN"
+            base64 -w 0 screenshots.tgz
+            echo
+            echo "SCREENSHOTS-END"
+          fi
+
       - name: Show build errors
         if: failure()
         shell: bash
