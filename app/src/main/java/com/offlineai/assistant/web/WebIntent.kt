@@ -25,6 +25,9 @@ object WebIntent {
         "(election|match|game|race|exam) results?|won|winners?|elections?|fixtures?|" +
         "standings|open now|release date|released|launched|still alive|" +
         "exchange rates?|(prayer|flight|train|bus|match|game) (times|timings|schedule)|" +
+        "next (game|games|match|matches|fixture|fixtures)|play(s|ing)? next|" +
+        "(nba|nfl|mlb|nhl|mls|wnba|premier league|la liga|team|season|game|match) schedule|" +
+        "schedule (for|of) the|" +
         "traffic (in|on|at|near|now|today)|" +
         "current (president|prime minister|ceo|leader|king|queen|ruler|champion|record|" +
         "price|rate|events|situation|status)|" +

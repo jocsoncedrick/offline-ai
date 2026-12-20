@@ -131,3 +131,10 @@ issue #3.
 - [ ] After the Dubai weather answer, send "وبكرة؟" or "وماذا عن أبوظبي": it looks up the
       weather again for the new day or place.
 - [ ] Ask "اكتب رسالة عن الطقس الجميل": it writes the message without going online.
+
+## Sports schedules
+
+- [ ] With the globe on, ask "When do the Lakers play next?": the answer gives the next games
+      with dates and times in your own time zone, and an espn.com source is listed.
+- [ ] Ask "Did Man City win their last match?": the answer gives the latest result.
+- [ ] The answer never says the AI can't check the internet while web search is on.
