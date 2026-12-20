@@ -38,6 +38,7 @@ issue #3.
 - [ ] Attach a Word (.docx) file and ask for a summary. Tables in the file come through.
 - [ ] Attach an Excel (.xlsx) file and ask what is in it. Each sheet comes through as rows of cells.
 - [ ] Attach a PowerPoint (.pptx) file and ask for a summary. Each slide and its speaker notes come through.
+- [ ] Save a long web page as .html and attach it: the AI gets its words, not its code.
 - [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
       message box.
 - [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
