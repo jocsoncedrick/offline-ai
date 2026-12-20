@@ -54,6 +54,17 @@ class ChatSearchTest {
     assertNull(ChatSearch.match(chat, "heater bicycle"))
   }
 
+  @Test fun accentsAndArabicVowelMarksAreIgnored() {
+    val cafe =
+      chat.copy(
+        title = "Notes",
+        messages = listOf(ChatMessage("1", true, "Meet at the Café Nero", 1), ChatMessage("2", false, "مَرْحَبًا بِكَ", 2)),
+      )
+    assertEquals("1", ChatSearch.match(cafe, "cafe nero")?.messageId)
+    assertEquals("2", ChatSearch.match(cafe, "مرحبا")?.messageId)
+    assertEquals("Meet at the Café Nero", ChatSearch.match(cafe, "CAFE")?.snippet)
+  }
+
   @Test fun snippetsShowTheWordsAroundTheMatch() {
     val text = "a ".repeat(60) + "needle" + " b".repeat(60)
     val s = ChatSearch.snippet(text, "needle", width = 30)
