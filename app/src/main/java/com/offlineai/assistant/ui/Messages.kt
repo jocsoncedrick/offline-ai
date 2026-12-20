@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShortText
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -43,14 +44,17 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
 import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -81,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.FollowUp
 import com.offlineai.assistant.chat.Prompts
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
@@ -191,6 +196,8 @@ fun AssistantMessage(
   onSpeak: () -> Unit,
   /** Asks the AI to carry on with an answer that was stopped part-way. */
   onContinue: () -> Unit = {},
+  /** Sends a follow-up such as "Make it shorter" about this (the newest) answer. */
+  onFollowUp: (FollowUp) -> Unit = {},
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     for (line in message.calculations) {
@@ -282,6 +289,7 @@ fun AssistantMessage(
       onReport = onReport,
       onRate = onRate,
       onSpeak = onSpeak,
+      onFollowUp = onFollowUp,
     )
   }
 }
@@ -297,6 +305,7 @@ private fun AnswerActions(
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
   onSpeak: () -> Unit,
+  onFollowUp: (FollowUp) -> Unit,
 ) {
   var more by remember { mutableStateOf(false) }
   val context = LocalContext.current
@@ -330,6 +339,29 @@ private fun AnswerActions(
         Box {
           SmallAction(Icons.Outlined.MoreHoriz, "More options", { more = true })
           DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+            // Follow-ups only make sense for the newest answer, when nothing is being written.
+            if (canRegenerate) {
+              for (f in FollowUp.entries) {
+                DropdownMenuItem(
+                  text = { Text(f.label) },
+                  leadingIcon = {
+                    Icon(
+                      when (f) {
+                        FollowUp.SHORTER -> Icons.AutoMirrored.Outlined.ShortText
+                        FollowUp.SIMPLER -> Icons.Outlined.School
+                        FollowUp.MORE_DETAIL -> Icons.Outlined.UnfoldMore
+                      },
+                      null,
+                    )
+                  },
+                  onClick = {
+                    more = false
+                    onFollowUp(f)
+                  },
+                )
+              }
+              HorizontalDivider()
+            }
             DropdownMenuItem(
               text = { Text(if (speaking) "Stop reading aloud" else "Read aloud") },
               leadingIcon = { Icon(Icons.AutoMirrored.Outlined.VolumeUp, null) },
