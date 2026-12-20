@@ -499,6 +499,58 @@ class ScreenshotTest {
     save("21-old-word-excel-powerpoint-files")
   }
 
+  @Test fun longRecordingSummary() {
+    show {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "Write out what is said in this recording, then sum it up in a few lines.",
+            now,
+            attachments =
+              listOf(Attachment("v", "Team meeting.m4a", isImage = false, isAudio = true)),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "The team agreed to move the launch to 12 January and to test on Samsung phones first.\n\n" +
+              "- **Dates:** launch on 12 January, test build by 5 January.\n" +
+              "- **Names:** Aisha, Omar.\n" +
+              "- **Tasks:** Omar sends the test build; Aisha books two Samsung phones.\n\n" +
+              com.offlineai.assistant.chat.AudioPrompt.writtenOut(
+                "What was said",
+                listOf(
+                  "Team meeting.m4a" to
+                    listOf(
+                      0 to "Morning all. We can't make the 5th, so let's move the launch to the 12th of January.",
+                      29 to "Omar, can you have the test build ready by the 5th? Aisha, please book two Samsung phones.",
+                      58 to "Great, thanks everyone.",
+                    )
+                ),
+              ),
+            now,
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("33-long-recording-summary")
+  }
+
   @Test fun voiceNoteDark() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
