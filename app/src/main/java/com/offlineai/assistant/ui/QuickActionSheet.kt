@@ -52,7 +52,7 @@ fun QuickActionSheet(
   var length by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.LENGTH) ?: QuickOptions.LENGTH_SHORT)
   }
-  // The last language, summary kind and rewrite style chosen are offered again next time.
+  // The last language, summary kind, rewrite style and grammar choice are offered again next time.
   val lastChoices = remember { context.getSharedPreferences("quick_options", android.content.Context.MODE_PRIVATE) }
   fun last(key: String, fallback: String): String =
     lastChoices.getString(key, null)?.takeIf { QuickOptions.isValid(key, it) } ?: fallback
@@ -64,6 +64,12 @@ fun QuickActionSheet(
   var summary by remember {
     mutableStateOf(
       editing?.options?.get(QuickOptions.SUMMARY) ?: last(QuickOptions.SUMMARY, QuickOptions.SUMMARY_POINTS)
+    )
+  }
+  var grammarChanges by remember {
+    mutableStateOf(
+      editing?.options?.get(QuickOptions.GRAMMAR_CHANGES)
+        ?: last(QuickOptions.GRAMMAR_CHANGES, QuickOptions.GRAMMAR_CHANGES_NONE)
     )
   }
   var rewriteStyle by remember {
@@ -157,6 +163,18 @@ fun QuickActionSheet(
         }
       }
 
+      if (action == QuickAction.GRAMMAR) {
+        FilterChip(
+          selected = grammarChanges == QuickOptions.GRAMMAR_CHANGES_LIST,
+          onClick = {
+            grammarChanges =
+              if (grammarChanges == QuickOptions.GRAMMAR_CHANGES_LIST) QuickOptions.GRAMMAR_CHANGES_NONE
+              else QuickOptions.GRAMMAR_CHANGES_LIST
+          },
+          label = { Text("List what was changed") },
+        )
+      }
+
       if (action == QuickAction.REWRITE) {
         Text("Make it", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,6 +210,7 @@ fun QuickActionSheet(
               QuickAction.TRANSLATE -> mapOf(QuickOptions.LANGUAGE to language)
               QuickAction.REWRITE -> mapOf(QuickOptions.REWRITE_STYLE to rewriteStyle)
               QuickAction.SUMMARISE -> mapOf(QuickOptions.SUMMARY to summary)
+              QuickAction.GRAMMAR -> mapOf(QuickOptions.GRAMMAR_CHANGES to grammarChanges)
               else -> emptyMap()
             }
           val saving = lastChoices.edit()
