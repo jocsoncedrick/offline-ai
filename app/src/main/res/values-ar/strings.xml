@@ -532,4 +532,5 @@
     <string name="phone_assistant_set">فتح إعدادات الهاتف</string>
     <string name="phone_assistant_change">التغيير من إعدادات الهاتف</string>
     <string name="new_assistant">اجعل Offline AI مساعد هاتفك من الإعدادات</string>
+    <string name="n_stop">إيقاف</string>
 </resources>

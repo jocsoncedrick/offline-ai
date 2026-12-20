@@ -31,6 +31,11 @@ class AnswerService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_STOP) {
+      // The Stop button on the notification. The service ends by itself once the answer stops.
+      BackgroundAnswers.current?.stopFromNotification()
+      return START_NOT_STICKY
+    }
     val type =
       if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
     val started = runCatching {
@@ -71,6 +76,7 @@ class AnswerService : Service() {
       .setContentTitle(words.getString(R.string.n_writing))
       .setContentText(words.getString(R.string.n_writing_text))
       .setContentIntent(BackgroundAnswers.openApp(this))
+      .addAction(0, words.getString(R.string.n_stop), stopIntent(this))
       .setOngoing(true)
       .setSilent(true)
       .setProgress(0, 0, true)
@@ -86,6 +92,17 @@ class AnswerService : Service() {
   }
 
   companion object {
+    const val ACTION_STOP = "com.offlineai.assistant.STOP_ANSWER"
+
+    /** The notification's Stop button: tells the running service to stop the answer. */
+    fun stopIntent(context: Context): android.app.PendingIntent =
+      android.app.PendingIntent.getService(
+        context,
+        1,
+        Intent(context, AnswerService::class.java).setAction(ACTION_STOP),
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+      )
+
     /** The longest the processor is kept awake for one answer. */
     private const val MAX_ANSWER_MS = 20 * 60 * 1000L
 

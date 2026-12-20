@@ -273,3 +273,9 @@ issue #3.
 2. Choose Digital assistant app and pick Offline AI. On Samsung, also set Side button, Press and hold, to Digital assistant.
 3. Press and hold the side button: Offline AI should open on a new chat.
 4. Back in Settings the section should say Offline AI is your phone's assistant.
+
+## Stop from the notification
+
+1. Ask for something long, then switch to another app.
+2. Pull down the notification shade: "Writing your answer" has a **Stop** button.
+3. Tap it and open the app: the answer stops where it was, with Continue under it.
