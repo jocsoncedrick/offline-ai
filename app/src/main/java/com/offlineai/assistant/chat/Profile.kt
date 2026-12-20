@@ -13,6 +13,8 @@ data class Profile(
   val signature: String = "",
   /** A language from [QuickOptions.LANGUAGES] the assistant should always answer in, or "" for the language the person writes in. */
   val replyLanguage: String = "",
+  /** How long answers should be: [SHORT], [DETAILED], or "" for the usual length. */
+  val answerLength: String = "",
 ) {
   /** Always safe to store and send to the model: trimmed, single-purpose, and not too long. */
   fun cleaned(): Profile =
@@ -22,6 +24,7 @@ data class Profile(
       tone = if (tone == QuickOptions.TONE_FRIENDLY) QuickOptions.TONE_FRIENDLY else QuickOptions.TONE_FORMAL,
       signature = signature.trim().take(MAX_SIGNATURE),
       replyLanguage = replyLanguage.takeIf { it in QuickOptions.LANGUAGES }.orEmpty(),
+      answerLength = answerLength.takeIf { it == SHORT || it == DETAILED }.orEmpty(),
     )
 
   /** Extra sentence(s) for the model's fixed instructions, or "" when nothing is filled in. */
@@ -37,6 +40,12 @@ data class Profile(
     if (p.replyLanguage.isNotEmpty()) {
       text += " Always answer in ${p.replyLanguage}, even if the user writes in another language, unless they ask for a different language."
     }
+    when (p.answerLength) {
+      SHORT ->
+        text += " The user prefers very short answers: one to three sentences, unless they ask for more."
+      DETAILED ->
+        text += " The user prefers fuller answers: explain more, with steps or examples where they help, instead of keeping answers short."
+    }
     return text
   }
 
@@ -45,5 +54,7 @@ data class Profile(
   companion object {
     const val MAX_SHORT = 80
     const val MAX_SIGNATURE = 300
+    const val SHORT = "short"
+    const val DETAILED = "detailed"
   }
 }
