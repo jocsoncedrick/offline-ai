@@ -109,6 +109,7 @@ issue #3.
 - [ ] Ask "My car uses 8 litres per 100 km, how many km per litre is that?": 12.5 km/l.
 - [ ] Ask "What is the monthly payment on a 100,000 AED car loan at 4% for 5 years?": 1841.65 AED
       a month. (A bank quoting a flat rate will give a higher figure.)
+- [ ] Ask "How long to save 20,000 AED at 1,500 a month?": 14 months, the last month only needs 500.
 - [ ] Ask "Rent went from 80,000 to 92,000 AED, by what percent?": up 15%.
 - [ ] Ask "We are 3 and the bill is 450 AED with a 10% tip, how much each?": 165 AED each.
 - [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
