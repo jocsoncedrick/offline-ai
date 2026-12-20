@@ -59,13 +59,18 @@ class ScreenshotTest {
 
   private fun save(name: String) = captureScreenRoboImage("build/outputs/roborazzi/$name.png")
 
-  private fun show(dark: Boolean, content: @Composable () -> Unit) {
+  /**
+   * Shows [content]. With [still], the clock is moved on by hand instead, for screens whose
+   * blinking text cursor never lets the test wait until everything is idle.
+   */
+  private fun show(dark: Boolean, still: Boolean = false, content: @Composable () -> Unit) {
+    if (still) compose.mainClock.autoAdvance = false
     compose.setContent {
       OfflineAiTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
       }
     }
-    compose.waitForIdle()
+    if (still) compose.mainClock.advanceTimeBy(1_000) else compose.waitForIdle()
   }
 
   @Composable
@@ -152,7 +157,7 @@ class ScreenshotTest {
   }
 
   @Test fun renameDialog() {
-    show(dark = false) {
+    show(dark = false, still = true) {
       History()
       RenameChatDialog(chats[0], onSave = {}, onDismiss = {})
     }
