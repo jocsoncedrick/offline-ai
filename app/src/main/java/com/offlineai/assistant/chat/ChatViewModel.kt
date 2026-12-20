@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.R
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +33,10 @@ import kotlinx.coroutines.launch
 /** Holds the chat that is open on screen and talks to the AI engine. */
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val app = application as OfflineAiApp
+
+  /** A message in the app's chosen language (Settings > Language). */
+  private fun words(id: Int, vararg args: Any): String =
+    com.offlineai.assistant.Languages.wrap(app).getString(id, *args)
   private val engine: LlmEngine = app.engine
   private val repository: ChatRepository = app.chats
   private val profileStore: ProfileStore = app.profileStore
@@ -159,7 +164,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   fun addPhoto(uri: android.net.Uri, done: () -> Unit = {}) {
     if (_pending.value.any { it.isImage }) {
-      _notice.value = "You can attach one photo at a time. Remove the first one to use another."
+      _notice.value = words(R.string.one_photo)
       done()
       return
     }
@@ -177,7 +182,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   fun addFile(uri: android.net.Uri) {
     if (_pending.value.count { !it.isImage } >= MAX_FILES) {
-      _notice.value = "You can attach up to $MAX_FILES files at a time."
+      _notice.value = words(R.string.max_files, MAX_FILES.toString())
       return
     }
     viewModelScope.launch {
@@ -196,7 +201,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     if (uris.isEmpty()) return
     val room = MAX_FILES - _pending.value.count { !it.isImage }
     if (room <= 0) {
-      _notice.value = "You can attach up to $MAX_FILES files at a time."
+      _notice.value = words(R.string.max_files, MAX_FILES.toString())
       return
     }
     viewModelScope.launch {
@@ -241,8 +246,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     removed.forEach { removeFilesOf(it) }
     if (announce && removed.isNotEmpty()) {
       _notice.value =
-        if (removed.size == 1) "Deleted 1 chat you had not used for longer than you chose."
-        else "Deleted ${removed.size} chats you had not used for longer than you chose."
+        if (removed.size == 1) words(R.string.deleted_old_one)
+        else words(R.string.deleted_old_many, removed.size.toString())
     }
   }
 
@@ -313,9 +318,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
             out.use { ChatPdf.write(text, it) }
           }
-          "Saved the chat as a PDF."
+          words(R.string.saved_pdf)
         } catch (e: Exception) {
-          "The PDF could not be saved. Please try another place."
+          words(R.string.pdf_failed)
         }
       onDone(message)
     }
@@ -331,9 +336,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
             out.use { ChatWord.write(text, it) }
           }
-          "Saved the chat as a Word document."
+          words(R.string.saved_word)
         } catch (e: Exception) {
-          "The Word document could not be saved. Please try another place."
+          words(R.string.word_failed)
         }
       onDone(message)
     }
@@ -379,9 +384,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         try {
           val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
           val count = out.use { repository.backupTo(it, app.templates.toJson()) }
-          if (count == 1) "Saved 1 chat to the backup file." else "Saved $count chats to the backup file."
+          if (count == 1) words(R.string.backup_one) else words(R.string.backup_many, count.toString())
         } catch (e: Exception) {
-          "The backup could not be saved. Please try another place."
+          words(R.string.backup_failed)
         }
       onDone(message)
     }
@@ -398,23 +403,25 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           val templateNote =
             when (newTemplates) {
               0 -> ""
-              1 -> " Added 1 saved template."
-              else -> " Added $newTemplates saved templates."
+              1 -> words(R.string.templates_added_one)
+              else -> words(R.string.templates_added_many, newTemplates.toString())
             }
           when {
-            result == null -> "That file isn't an Offline AI backup."
-            result.added == 0 && result.updated == 0 ->
-              "Your chats were already up to date.$templateNote"
-            else ->
-              buildString {
-                append(if (result.added == 1) "Added 1 chat" else "Added ${result.added} chats")
-                if (result.updated > 0) append(" and updated ${result.updated}")
-                append(" from the backup.")
-                append(templateNote)
+            result == null -> words(R.string.not_backup)
+            result.added == 0 && result.updated == 0 -> words(R.string.up_to_date, templateNote)
+            else -> {
+              val added =
+                if (result.added == 1) words(R.string.chats_one)
+                else words(R.string.chats_many, result.added.toString())
+              if (result.updated > 0) {
+                words(R.string.restored, added, result.updated.toString(), templateNote)
+              } else {
+                words(R.string.restored_added, added, templateNote)
               }
+            }
           }
         } catch (e: Exception) {
-          "The backup could not be read. It may be damaged."
+          words(R.string.restore_failed)
         }
       onDone(message)
     }
@@ -470,14 +477,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val body =
       text.trim().ifEmpty {
         when {
-          attached.any { it.isImage } -> "Describe this photo."
-          attached.isNotEmpty() -> "Summarise this file."
+          attached.any { it.isImage } -> words(R.string.describe_photo)
+          attached.isNotEmpty() -> words(R.string.summarise_file)
           else -> ""
         }
       }
     if (body.isEmpty() || isAnswering) return false
     if (engine.state.value !is LlmEngine.State.Ready) {
-      _notice.value = "The AI model is still getting ready. Please try again in a moment."
+      _notice.value = words(R.string.model_not_ready)
       return false
     }
 
@@ -498,9 +505,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val standIn = if (action == null) LongText.pastedStandIn(body) else LongText.IN_THE_NOTES
         prompt = Prompts.build(action, standIn, options, extra, profileStore.profile.value)
       } else {
-        val words = (limit * 0.6).toInt() / 50 * 50
-        _notice.value =
-          "That text is too long for the AI to read in one go. Please shorten it to about $words words."
+        val wordLimit = (limit * 0.6).toInt() / 50 * 50
+        _notice.value = words(R.string.too_long_text, wordLimit.toString())
         return false
       }
     }
@@ -539,7 +545,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val lastUserIndex = list.indexOfLast { it.fromUser }
     if (lastUserIndex < 0) return
     if (engine.state.value !is LlmEngine.State.Ready) {
-      _notice.value = "The AI model is still getting ready. Please try again in a moment."
+      _notice.value = words(R.string.model_not_ready)
       return
     }
     val userMessage = list[lastUserIndex]
@@ -716,13 +722,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               )
             problem != null -> ChatMessage(newId(), false, problem, now, isError = true)
             stopped.get() ->
-              ChatMessage(newId(), false, "Stopped.", now, stopped = true, isError = true)
+              ChatMessage(newId(), false, words(R.string.stopped_dot), now, stopped = true, isError = true)
             thought.isNotEmpty() ->
               ChatMessage(
                 newId(),
                 false,
-                "The AI used all its room for thinking and did not get to the answer. " +
-                  "Please try again, ask a shorter question, or switch off Think harder.",
+                words(R.string.used_room_thinking),
                 now,
                 isError = true,
                 thought = thought,
@@ -731,7 +736,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               ChatMessage(
                 newId(),
                 false,
-                "The AI did not write an answer. Please try again or rephrase your message.",
+                words(R.string.no_answer),
                 now,
                 isError = true,
               )
@@ -782,7 +787,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       use.forEachIndexed { i, chunk ->
         if (stopped.get()) throw Stopped()
         done++
-        if (mine == generation) _status.value = "Reading $name, part $done of $total…"
+        if (mine == generation) _status.value = words(R.string.reading_part, name, done.toString(), total.toString())
         val sb = StringBuilder()
         engine.generate(
           "You write short, accurate notes on documents.",
@@ -820,7 +825,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       return WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.OFFLINE), emptyList(), WebUse.OFFLINE)
     }
     if (network == NetworkKind.MOBILE && !app.webSettings.mobileData.value) {
-      if (mine == generation) _status.value = "Waiting for your OK to use mobile data…"
+      if (mine == generation) _status.value = words(R.string.waiting_mobile_ok)
       if (!askForMobileData() || stopped.get()) {
         return WebStep(
           WebPrompt.withoutWeb(prompt, WebPrompt.NOT_SEARCHED),
@@ -829,7 +834,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         )
       }
     }
-    if (mine == generation) _status.value = "Searching the web…"
+    if (mine == generation) _status.value = words(R.string.searching_web)
     val query = writeQuery(question, earlier)
     if (stopped.get()) return WebStep(prompt, emptyList(), WebUse.NONE)
 
@@ -955,12 +960,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val lower = detail.lowercase()
     return when {
       t is OutOfMemoryError || lower.contains("out of memory") ->
-        "The phone ran out of memory while answering. Close other apps and try again."
+        words(R.string.ran_out_memory)
       lower.contains("not loaded") ->
-        "The AI model was unloaded while the app was in the background. Please try again."
+        words(R.string.model_unloaded)
       lower.contains("token") || lower.contains("context") || lower.contains("too long") ->
-        "This chat has become too long for the AI. Please start a new chat."
-      else -> "Something went wrong while answering. Please try again. (Details: ${detail.take(160)})"
+        words(R.string.chat_too_long)
+      else -> words(R.string.went_wrong, detail.take(160))
     }
   }
 
