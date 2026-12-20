@@ -791,7 +791,7 @@ class ScreenshotTest {
             now,
             stopped = true,
             calculations = listOf("3 + 2 = 5"),
-            web = com.offlineai.assistant.chat.WebUse.OFFLINE,
+            web = com.offlineai.assistant.web.WebUse.OFFLINE,
           ),
           canRegenerate = true,
           speaking = false,
