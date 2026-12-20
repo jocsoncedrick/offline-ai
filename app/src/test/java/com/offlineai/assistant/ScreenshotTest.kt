@@ -23,7 +23,6 @@ import com.offlineai.assistant.ui.AssistantMessage
 import com.offlineai.assistant.ui.HistoryDrawer
 import com.offlineai.assistant.ui.OfflineAiTheme
 import com.offlineai.assistant.ui.PrivacySettings
-import com.offlineai.assistant.ui.RenameChatDialog
 import com.offlineai.assistant.ui.UserMessage
 import com.offlineai.assistant.ui.Welcome
 import com.offlineai.assistant.web.WebSource
@@ -60,17 +59,16 @@ class ScreenshotTest {
   private fun save(name: String) = captureScreenRoboImage("build/outputs/roborazzi/$name.png")
 
   /**
-   * Shows [content]. With [still], the clock is moved on by hand instead, for screens whose
-   * blinking text cursor never lets the test wait until everything is idle.
+   * Shows [content]. Dialogs are left out: in a test their separate window never lets the
+   * screen settle, so the rename dialog has no picture.
    */
-  private fun show(dark: Boolean, still: Boolean = false, content: @Composable () -> Unit) {
-    if (still) compose.mainClock.autoAdvance = false
+  private fun show(dark: Boolean, content: @Composable () -> Unit) {
     compose.setContent {
       OfflineAiTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
       }
     }
-    if (still) compose.mainClock.advanceTimeBy(1_000) else compose.waitForIdle()
+    compose.waitForIdle()
   }
 
   @Composable
@@ -154,14 +152,6 @@ class ScreenshotTest {
     compose.onNodeWithText("Trip to Oman").performTouchInput { longClick() }
     compose.waitForIdle()
     save("06-history-menu-dark")
-  }
-
-  @Test fun renameDialog() {
-    show(dark = false, still = true) {
-      History()
-      RenameChatDialog(chats[0], onSave = {}, onDismiss = {})
-    }
-    save("07-rename-chat")
   }
 
   @Test fun privacySwitches() {
