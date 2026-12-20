@@ -157,6 +157,15 @@ issue #3.
 - [ ] Share a .doc, .xls and .ppt into the app from another app: each is attached.
 - [ ] A password-locked .doc, .xls or .ppt says it is locked, and the app does not freeze.
 
+## Saved emails
+
+- [ ] Save an email from Gmail or Outlook on a computer as .eml, copy it to the phone and attach
+      it. Ask "What does this email want from me?": the answer uses the email's words, and knows
+      who sent it and when.
+- [ ] Do the same with an Outlook .msg file. The names of its attached files are listed, but
+      the files themselves are not read.
+- [ ] Share a .eml or .msg into the app from Files: it is attached.
+
 ## Sunrise, sunset and Qibla
 
 - [ ] Ask "When is sunrise in Dubai tomorrow?": the time matches a weather app to within a

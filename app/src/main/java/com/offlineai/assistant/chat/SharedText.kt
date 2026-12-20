@@ -46,6 +46,8 @@ object FileKinds {
       "application/rtf" to ".rtf",
       "text/rtf" to ".rtf",
       "application/zip" to ".zip",
+      "message/rfc822" to ".eml",
+      "application/vnd.ms-outlook" to ".msg",
     )
 
   /**

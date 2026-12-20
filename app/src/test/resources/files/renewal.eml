@@ -1,0 +1,39 @@
+Return-Path: <sara@example.com>
+From: =?UTF-8?B?U2FyYSBBaG1lZCDinIg=?= <sara@example.com>
+To: Mark <mark@example.com>
+Cc: Omar <omar@example.com>,
+ Lina <lina@example.com>
+Subject: =?UTF-8?Q?Lease_renewal_=E2=80=93_sign?=
+ =?UTF-8?Q?_by_Thursday?=
+Date: Mon, 21 Dec 2026 10:15:00 +0400
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer"
+
+This is a multi-part message.
+--outer
+Content-Type: multipart/alternative; boundary=inner
+
+--inner
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Mark,
+
+The landlord agreed to renew the lease for 85,000 dirhams a year, paid in f=
+our cheques. Can you sign by Thursday 24 December?
+
+Thanks,
+Sara
+
+--inner
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Hi Mark,</p><p>The landlord agreed (web version).</p></body></html>
+--inner--
+--outer
+Content-Type: application/pdf; name="lease.pdf"
+Content-Disposition: attachment; filename*=UTF-8''L%C3%A9a%20lease.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgdGlueQ==
+--outer--
