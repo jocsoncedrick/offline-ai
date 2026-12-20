@@ -27,8 +27,8 @@ object AppConfig {
 
   /** Added to the instructions when the calculator is available. */
   const val CALCULATOR_PROMPT =
-    " For any arithmetic, always call the calculate tool and use its result. " +
-      "Never work out numbers yourself."
+    " For any arithmetic, unit conversion or counting of days between dates, always call the " +
+      "calculate tool and use its result. Never work out numbers yourself."
 
   /**
    * Sent with every web search, so the services know which app is asking (Wikipedia asks

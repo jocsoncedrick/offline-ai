@@ -32,7 +32,12 @@ enum class QuickAction(
   EXPLAIN("explain", "Explain simply", "Paste the text, or name the topic, to explain"),
   TODO("todo", "Make to-do list", "Paste notes, a message or a plan"),
   MEETING("meeting", "Meeting notes", "Paste your rough notes from the meeting"),
-  MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
+  MATH(
+    "math",
+    "Solve math",
+    "Type a math problem, a unit conversion or a question about dates",
+    usesCalculator = true,
+  );
 
   companion object {
     fun byId(id: String?): QuickAction? = entries.firstOrNull { it.id == id }
@@ -291,7 +296,7 @@ object Prompts {
         wrap(
           listOf(
             "Solve the problem below.",
-            "For every piece of arithmetic, call the calculate tool and use the result it returns. Never work out numbers yourself.",
+            "For every piece of arithmetic, unit conversion or date sum, call the calculate tool and use the result it returns. Never work out numbers yourself.",
             "Show the steps briefly, then finish with a line that begins \"Answer:\".",
           ),
           "Problem:",
