@@ -281,6 +281,45 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /** Saves every chat to the file the person picked, then says how it went. */
+  fun backup(uri: android.net.Uri, onDone: (String) -> Unit) {
+    viewModelScope.launch {
+      val message =
+        try {
+          val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+          val count = out.use { repository.backupTo(it) }
+          if (count == 1) "Saved 1 chat to the backup file." else "Saved $count chats to the backup file."
+        } catch (e: Exception) {
+          "The backup could not be saved. Please try another place."
+        }
+      onDone(message)
+    }
+  }
+
+  /** Adds the chats from a backup file the person picked, then says how it went. */
+  fun restore(uri: android.net.Uri, onDone: (String) -> Unit) {
+    viewModelScope.launch {
+      val message =
+        try {
+          val input = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
+          val result = input.use { repository.restoreFrom(it) }
+          when {
+            result == null -> "That file isn't an Offline AI backup."
+            result.added == 0 && result.updated == 0 -> "Your chats were already up to date."
+            else ->
+              buildString {
+                append(if (result.added == 1) "Added 1 chat" else "Added ${result.added} chats")
+                if (result.updated > 0) append(" and updated ${result.updated}")
+                append(" from the backup.")
+              }
+          }
+        } catch (e: Exception) {
+          "The backup could not be read. It may be damaged."
+        }
+      onDone(message)
+    }
+  }
+
   fun deleteAllChats() {
     val running = job
     newChat()

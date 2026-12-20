@@ -164,6 +164,16 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri != null) vm.addFile(uri)
     }
+  // Backups of all chats, saved to and read from a place the person picks.
+  val showResult: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) } }
+  val saveBackup =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+      if (uri != null) vm.backup(uri, showResult)
+    }
+  val openBackup =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) vm.restore(uri, showResult)
+    }
   val takePicture =
     rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
       val file = cameraFile
@@ -261,6 +271,16 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         onOpenModel = {
           scope.launch { drawerState.close() }
           onOpenModel()
+        },
+        onBackup = {
+          scope.launch { drawerState.close() }
+          app.holdModel()
+          saveBackup.launch("Offline AI chats ${java.time.LocalDate.now()}.zip")
+        },
+        onRestore = {
+          scope.launch { drawerState.close() }
+          app.holdModel()
+          openBackup.launch(arrayOf("application/zip", "application/octet-stream"))
         },
         onOpenProfile = {
           scope.launch { drawerState.close() }

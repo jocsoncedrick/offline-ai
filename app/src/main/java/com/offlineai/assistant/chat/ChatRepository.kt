@@ -3,6 +3,8 @@ package com.offlineai.assistant.chat
 import android.content.Context
 import android.util.Log
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,8 @@ import org.json.JSONObject
  */
 class ChatRepository(context: Context) {
   private val dir = File(context.filesDir, "chats").apply { mkdirs() }
+  /** Where [AttachmentStore] keeps photos and files, so backups can include them. */
+  private val attachmentsDir = File(context.filesDir, "attachments")
 
   private val _summaries = MutableStateFlow<List<ChatSummary>>(emptyList())
   /** All saved chats, newest first. */
@@ -85,6 +89,17 @@ class ChatRepository(context: Context) {
           it.updatedAt
         }
     }
+
+  /** Writes every chat, with its photos and files, to [out]. Returns how many chats were saved. */
+  suspend fun backupTo(out: OutputStream): Int =
+    withContext(Dispatchers.IO) { ChatBackup.write(out, dir, attachmentsDir) }
+
+  /** Adds the chats in a backup to this phone. Returns null if it is not an Offline AI backup. */
+  suspend fun restoreFrom(input: InputStream): ChatBackup.Result? {
+    val result = withContext(Dispatchers.IO) { ChatBackup.read(input, dir, attachmentsDir) }
+    if (result != null) loadSummaries()
+    return result
+  }
 
   suspend fun delete(id: String) =
     withContext(Dispatchers.IO) {
