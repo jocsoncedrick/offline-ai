@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.offlineai.assistant.chat.SharedFile
+import com.offlineai.assistant.chat.SharedText
 import com.offlineai.assistant.ui.ChatScreen
 import com.offlineai.assistant.ui.LockScreen
 import com.offlineai.assistant.ui.ModelScreen
@@ -32,6 +34,26 @@ class MainActivity : FragmentActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     readSelectedText(intent)
+    readShared(intent)
+  }
+
+  /** Picks up text, a photo or a file sent from another app's Share menu. */
+  private fun readShared(intent: Intent?) {
+    if (intent?.action != Intent.ACTION_SEND) return
+    val app = application as OfflineAiApp
+    @Suppress("DEPRECATION")
+    val stream = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+    if (stream != null) {
+      val isImage = intent.type?.startsWith("image/") == true
+      app.sharedFile.value = SharedFile(stream, isImage)
+      return
+    }
+    val text =
+      SharedText.compose(
+        intent.getStringExtra(Intent.EXTRA_SUBJECT),
+        intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(),
+      )
+    if (text != null) app.sharedText.value = text
   }
 
   /** Picks up text sent from the "Rewrite with Offline AI" item in other apps' text menus. */
@@ -46,6 +68,7 @@ class MainActivity : FragmentActivity() {
     enableEdgeToEdge()
     val app = application as OfflineAiApp
     readSelectedText(intent)
+    if (savedInstanceState == null) readShared(intent)
     setContent {
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       val dark =

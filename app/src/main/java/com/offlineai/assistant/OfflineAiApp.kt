@@ -39,6 +39,12 @@ class OfflineAiApp : Application() {
   /** Text another app sent through the text-selection menu, waiting to be rewritten. */
   val incomingText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
+  /** Text shared from another app's Share menu, waiting to go into the message box. */
+  val sharedText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+  /** A photo or file shared from another app's Share menu, waiting to be attached. */
+  val sharedFile = kotlinx.coroutines.flow.MutableStateFlow<com.offlineai.assistant.chat.SharedFile?>(null)
+
   /** Reads answers aloud. Created only when first used. */
   val speaker: com.offlineai.assistant.voice.Speaker by lazy {
     com.offlineai.assistant.voice.Speaker(this)
