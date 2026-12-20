@@ -176,6 +176,20 @@ class CalculatorEdgeCaseTest {
     assertEquals("4", Calculator.evaluate("2 + 2"))
   }
 
+  @Test fun areaAndFileSizeConversions() {
+    assertEquals("111.483648 m2", Calculator.evaluate("1,200 sqft to m2"))
+    assertEquals("111.483648 m²", Calculator.evaluate("1200 square feet in square metres"))
+    assertEquals("10.7639104167097 sq ft", Calculator.evaluate("1 sq m to sq ft"))
+    assertEquals("2.47105381467165 acres", Calculator.evaluate("1 ha to acres"))
+    assertEquals("1500 MB", Calculator.evaluate("1.5 GB to MB"))
+    try {
+      Calculator.evaluate("5 GB to m2")
+      fail("Expected an error")
+    } catch (e: Calculator.CalcException) {
+      assertEquals("Can't convert gb to m2", e.message)
+    }
+  }
+
   @Test fun dateSums() {
     assertEquals("95 days", Calculator.evaluate("days between 2026-12-20 and 2027-03-25"))
     assertEquals("-1 day", Calculator.evaluate("Days from 2026-12-20 to 2026-12-19"))

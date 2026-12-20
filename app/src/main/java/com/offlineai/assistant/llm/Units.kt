@@ -5,13 +5,15 @@ import java.math.MathContext
 import java.math.RoundingMode
 
 /**
- * Unit conversions for the calculator, such as "5 km to mi", "30 C to F" or "2.5 kg in lb".
- * Lengths, weights, volumes, speeds and temperatures are known. US gallons and cups are used.
+ * Unit conversions for the calculator, such as "5 km to mi", "30 C to F", "2.5 kg in lb" or
+ * "1,200 sq ft to m2". Lengths, areas, weights, volumes, speeds, temperatures and file sizes are
+ * known. US gallons and cups are used, and file sizes count in thousands (1 GB = 1000 MB), as
+ * phones and shops show them.
  */
 internal object Units {
   private val MC = MathContext(34, RoundingMode.HALF_EVEN)
 
-  private enum class Kind { LENGTH, MASS, VOLUME, SPEED, TEMPERATURE }
+  private enum class Kind { LENGTH, AREA, MASS, VOLUME, SPEED, TEMPERATURE, DATA }
 
   /** How much of the kind's base unit (metre, kilogram, litre, metre per second) one unit is. */
   private class Unit(val kind: Kind, val factor: BigDecimal)
@@ -32,6 +34,11 @@ internal object Units {
     add(Kind.LENGTH, d("0.3048"), "ft", "foot", "feet")
     add(Kind.LENGTH, d("0.9144"), "yd", "yard", "yards")
     add(Kind.LENGTH, d("1609.344"), "mi", "mile", "miles")
+    add(Kind.AREA, d("1"), "m2", "m²", "sqm")
+    add(Kind.AREA, d("1000000"), "km2", "km²")
+    add(Kind.AREA, d("0.09290304"), "ft2", "ft²", "sqft")
+    add(Kind.AREA, d("4046.8564224"), "acre", "acres")
+    add(Kind.AREA, d("10000"), "ha", "hectare", "hectares")
     add(Kind.MASS, d("0.000001"), "mg", "milligram", "milligrams")
     add(Kind.MASS, d("0.001"), "g", "gram", "grams")
     add(Kind.MASS, d("1"), "kg", "kilo", "kilos", "kilogram", "kilograms")
@@ -46,13 +53,28 @@ internal object Units {
     add(Kind.SPEED, d("1000").divide(PER_HOUR, MC), "km/h", "kmh", "kph")
     add(Kind.SPEED, d("1609.344").divide(PER_HOUR, MC), "mph")
     add(Kind.SPEED, d("1852").divide(PER_HOUR, MC), "knot", "knots", "kn")
+    add(Kind.DATA, d("1000"), "kb")
+    add(Kind.DATA, d("1000000"), "mb")
+    add(Kind.DATA, d("1000000000"), "gb")
+    add(Kind.DATA, d("1000000000000"), "tb")
     for (n in listOf("c", "°c", "celsius")) put(n, Unit(Kind.TEMPERATURE, d("1")))
     for (n in listOf("f", "°f", "fahrenheit")) put(n, Unit(Kind.TEMPERATURE, d("2")))
     for (n in listOf("k", "kelvin")) put(n, Unit(Kind.TEMPERATURE, d("3")))
   }
 
   private val CONVERSION =
-    Regex("^(.+?)\\s*([a-z°][a-z°/]*)\\s+(?:to|in|into|as)\\s+([a-z°][a-z°/]*)\\s*\\??$")
+    Regex("^(.+?)\\s*([a-z°][a-z°/²2]*)\\s+(?:to|in|into|as)\\s+([a-z°][a-z°/²2]*)\\s*\\??$")
+
+  /** Area names written in more than one word, as one word the table knows. */
+  private val SPELLED_AREAS =
+    listOf(
+      Regex("\\b(square|sq\\.?) ?(feet|foot|ft)\\b\\.?") to "sqft",
+      Regex("\\b(square|sq\\.?) ?(kilometres|kilometers|kilometre|kilometer|km)\\b") to "km2",
+      Regex("\\b(square|sq\\.?) ?(metres|meters|metre|meter|m)\\b") to "sqm",
+    )
+
+  /** How an area is shown when it was asked for in words: "1 sq ft", not "1 sqft". */
+  private val SHOWN = mapOf("sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
 
   /**
    * If [text] asks for a conversion between two known units, returns the amount part, the
@@ -60,7 +82,8 @@ internal object Units {
    */
   fun parse(text: String): Triple<String, (BigDecimal) -> BigDecimal, String>? {
     val original = text.trim()
-    val lower = original.lowercase()
+    val spelled = original.lowercase()
+    val lower = SPELLED_AREAS.fold(spelled) { t, (words, name) -> t.replace(words, name) }
     val m = CONVERSION.matchEntire(lower) ?: return null
     val (amount, fromName, toName) = m.destructured
     val from = UNITS[fromName] ?: return null
@@ -75,7 +98,12 @@ internal object Units {
         { v -> v.multiply(from.factor, MC).divide(to.factor, MC) }
       }
     // Show the target unit as it was written ("F", not "f").
-    val written = if (lower.length == original.length) original.substring(m.groups[3]!!.range) else toName
+    val written =
+      if (lower == spelled && lower.length == original.length) {
+        original.substring(m.groups[3]!!.range)
+      } else {
+        SHOWN[toName] ?: toName
+      }
     return Triple(amount, convert, written)
   }
 

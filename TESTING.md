@@ -68,6 +68,8 @@ issue #3.
 - [ ] Stop an answer early, then tap Continue: it carries on from where it stopped.
 - [ ] Paste a very long text (several pages) and ask about it: it's read in parts, like a
       long file, without an error.
+- [ ] Solve math: "1,200 sq ft to m2" gives 111.48 m2, and "days between 2026-12-20 and
+      2027-03-25" gives 95 days.
 - [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
       numbered list of tasks.
 - [ ] Text size in chats: Small to Largest changes the chat text only, not the settings
