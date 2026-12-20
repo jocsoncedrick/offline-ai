@@ -330,3 +330,7 @@ auto-download large files on mobile data.
 ## How fast each answer was
 
 Each answer's ⋯ menu shows how long it took, how soon the first words came, and about how many words a second it wrote. It is saved with the chat. Use it to compare Gemma 4 E2B and E4B on the same phone: ask the same question with each model and compare the numbers.
+
+## Open in email app
+
+When someone asks the AI to write an email, the answer gets an "Open in email app" button. It opens the phone's email app with the subject and text filled in, ready to check and send. The app never sends anything itself. Only addresses the person typed in their question are filled in; any address the AI wrote is left out. Code: chat/EmailDraft.kt.

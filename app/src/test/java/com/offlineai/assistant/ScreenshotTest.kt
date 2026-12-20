@@ -1048,4 +1048,29 @@ class ScreenshotTest {
     }
     save("37-tappable-links")
   }
+
+  @Test fun emailDraftButton() {
+    val question = "Write an email to hr@example.com asking for 3 days of leave next week"
+    val answer =
+      "Here's a draft you can send:\n\n**Subject:** Leave request for 3 days next week\n\nDear HR team,\n\n" +
+        "I would like to request three days of annual leave from Monday to Wednesday next week. " +
+        "My tasks are up to date and a colleague has agreed to cover for me.\n\nThank you,\nMark"
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(ChatMessage("q", true, question, now), canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+        AssistantMessage(
+          ChatMessage("a", false, answer, now, email = com.offlineai.assistant.chat.EmailDraft.from(question, answer)),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("39-open-email-in-email-app")
+  }
 }

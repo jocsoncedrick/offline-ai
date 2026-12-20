@@ -487,4 +487,8 @@
     <string name="answer_took">Answered in %1$s seconds</string>
     <string name="answer_speed_detail">First words after %1$s s, then about %2$s words a second</string>
     <string name="answer_first_words">First words after %1$s s</string>
+    <string name="open_in_email_app">Open in email app</string>
+    <string name="email_to">To %1$s</string>
+    <string name="email_you_send">You check it and send it yourself</string>
+    <string name="no_mail_app_found">No email app was found on this phone.</string>
 </resources>

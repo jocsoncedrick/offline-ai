@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Speed
 import com.offlineai.assistant.chat.AnswerSpeed as AnswerSpeedText
@@ -276,6 +277,7 @@ fun AssistantMessage(
     if (message.events.isNotEmpty()) EventButtons(message.events)
     if (message.clocks.isNotEmpty()) ClockButtons(message.clocks)
     if (message.places.isNotEmpty()) MapButtons(message.places)
+    message.email?.let { EmailButton(it) }
     val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
@@ -950,6 +952,39 @@ fun MapButtons(places: List<com.offlineai.assistant.chat.MapPlace>) {
           )
         }
       }
+    }
+  }
+}
+
+/** Opens the phone's email app with the email the AI wrote, for the person to check and send. */
+@Composable
+fun EmailButton(draft: com.offlineai.assistant.chat.EmailDraft) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val label = stringResource(R.string.open_in_email_app)
+  OutlinedButton(
+    onClick = {
+      try {
+        context.startActivity(draft.intent { plainAnswer(it) })
+      } catch (e: Exception) {
+        android.widget.Toast.makeText(context, context.getString(R.string.no_mail_app_found), android.widget.Toast.LENGTH_LONG).show()
+      }
+    },
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    modifier = Modifier.padding(top = 10.dp).semantics { contentDescription = label },
+  ) {
+    Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(8.dp))
+    Column {
+      Text(label, style = MaterialTheme.typography.labelLarge)
+      Text(
+        if (draft.to.isNotEmpty()) stringResource(R.string.email_to, draft.to.joinToString(", "))
+        else if (draft.subject.isNotBlank()) draft.subject
+        else stringResource(R.string.email_you_send),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+      )
     }
   }
 }
