@@ -52,14 +52,25 @@ fun QuickActionSheet(
   var length by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.LENGTH) ?: QuickOptions.LENGTH_SHORT)
   }
+  // The last language, summary kind and rewrite style chosen are offered again next time.
+  val lastChoices = remember { context.getSharedPreferences("quick_options", android.content.Context.MODE_PRIVATE) }
+  fun last(key: String, fallback: String): String =
+    lastChoices.getString(key, null)?.takeIf { QuickOptions.isValid(key, it) } ?: fallback
   var language by remember {
-    mutableStateOf(editing?.options?.get(QuickOptions.LANGUAGE) ?: QuickOptions.DEFAULT_LANGUAGE)
+    mutableStateOf(
+      editing?.options?.get(QuickOptions.LANGUAGE) ?: last(QuickOptions.LANGUAGE, QuickOptions.DEFAULT_LANGUAGE)
+    )
   }
   var summary by remember {
-    mutableStateOf(editing?.options?.get(QuickOptions.SUMMARY) ?: QuickOptions.SUMMARY_POINTS)
+    mutableStateOf(
+      editing?.options?.get(QuickOptions.SUMMARY) ?: last(QuickOptions.SUMMARY, QuickOptions.SUMMARY_POINTS)
+    )
   }
   var rewriteStyle by remember {
-    mutableStateOf(editing?.options?.get(QuickOptions.REWRITE_STYLE) ?: QuickOptions.REWRITE_CLEARER)
+    mutableStateOf(
+      editing?.options?.get(QuickOptions.REWRITE_STYLE)
+        ?: last(QuickOptions.REWRITE_STYLE, QuickOptions.REWRITE_CLEARER)
+    )
   }
 
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -183,6 +194,9 @@ fun QuickActionSheet(
               QuickAction.SUMMARISE -> mapOf(QuickOptions.SUMMARY to summary)
               else -> emptyMap()
             }
+          val saving = lastChoices.edit()
+          for ((key, value) in options) if (key in QuickOptions.REMEMBERED) saving.putString(key, value)
+          saving.apply()
           onSubmit(text, options, extra.takeIf { it.isNotBlank() })
         },
         enabled = text.isNotBlank(),

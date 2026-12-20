@@ -72,6 +72,19 @@ object QuickOptions {
   const val SUMMARY_BRIEF = "brief"
   const val SUMMARY_DETAILED = "detailed"
 
+  /** Choices the quick action sheet remembers for next time. */
+  val REMEMBERED = listOf(LANGUAGE, SUMMARY, REWRITE_STYLE)
+
+  /** Whether [value] is a real choice for [key], so an old or damaged saved value is ignored. */
+  fun isValid(key: String, value: String?): Boolean =
+    value != null &&
+      when (key) {
+        LANGUAGE -> value in LANGUAGES
+        SUMMARY -> SUMMARIES.any { it.first == value }
+        REWRITE_STYLE -> REWRITE_STYLES.any { it.first == value }
+        else -> false
+      }
+
   /** Summary kinds in the order shown, with their labels. */
   val SUMMARIES =
     listOf(

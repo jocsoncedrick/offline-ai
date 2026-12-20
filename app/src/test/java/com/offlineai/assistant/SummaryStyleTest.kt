@@ -4,6 +4,7 @@ import com.offlineai.assistant.chat.Prompts
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.chat.QuickOptions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,5 +22,14 @@ class SummaryStyleTest {
       "Summarise · Detailed",
       Prompts.describe(QuickAction.SUMMARISE, mapOf(QuickOptions.SUMMARY to QuickOptions.SUMMARY_DETAILED)),
     )
+  }
+
+  @Test fun onlyRealChoicesAreRemembered() {
+    assertTrue(QuickOptions.isValid(QuickOptions.LANGUAGE, "Arabic"))
+    assertTrue(QuickOptions.isValid(QuickOptions.SUMMARY, QuickOptions.SUMMARY_BRIEF))
+    assertTrue(QuickOptions.isValid(QuickOptions.REWRITE_STYLE, QuickOptions.REWRITE_SHORTER))
+    assertFalse(QuickOptions.isValid(QuickOptions.LANGUAGE, "Klingon"))
+    assertFalse(QuickOptions.isValid(QuickOptions.SUMMARY, null))
+    assertFalse(QuickOptions.isValid(QuickOptions.TONE, QuickOptions.TONE_FORMAL))
   }
 }
