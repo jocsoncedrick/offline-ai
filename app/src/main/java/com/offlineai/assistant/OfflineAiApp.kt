@@ -39,6 +39,9 @@ class OfflineAiApp : Application() {
   /** Text another app sent through the text-selection menu, waiting to be rewritten. */
   val incomingText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
+  /** A home-screen shortcut that opened the app: [SHORTCUT_NEW_CHAT] or [SHORTCUT_VOICE]. */
+  val shortcut = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
   /** Text shared from another app's Share menu, waiting to go into the message box. */
   val sharedText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
@@ -83,6 +86,11 @@ class OfflineAiApp : Application() {
    */
   fun holdModel(forMs: Long = 180_000L) {
     holdUntil = System.currentTimeMillis() + forMs
+  }
+
+  companion object {
+    const val SHORTCUT_NEW_CHAT = "com.offlineai.assistant.NEW_CHAT"
+    const val SHORTCUT_VOICE = "com.offlineai.assistant.ASK_BY_VOICE"
   }
 
   override fun onCreate() {

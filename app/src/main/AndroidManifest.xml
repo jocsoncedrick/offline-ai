@@ -56,6 +56,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- "New chat" and "Ask by voice" when the app icon is pressed and held. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <!-- Puts Offline AI in other apps' Share menus, for text, photos, PDFs and Word files. -->
             <intent-filter android:label="Ask Offline AI">
                 <action android:name="android.intent.action.SEND" />

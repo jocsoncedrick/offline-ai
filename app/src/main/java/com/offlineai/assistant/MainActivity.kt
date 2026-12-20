@@ -35,6 +35,15 @@ class MainActivity : FragmentActivity() {
     setIntent(intent)
     readSelectedText(intent)
     readShared(intent)
+    readShortcut(intent)
+  }
+
+  /** Picks up the "New chat" and "Ask by voice" shortcuts on the app icon. */
+  private fun readShortcut(intent: Intent?) {
+    val action = intent?.action ?: return
+    if (action == OfflineAiApp.SHORTCUT_NEW_CHAT || action == OfflineAiApp.SHORTCUT_VOICE) {
+      (application as OfflineAiApp).shortcut.value = action
+    }
   }
 
   /** Picks up text, a photo or a file sent from another app's Share menu. */
@@ -68,7 +77,10 @@ class MainActivity : FragmentActivity() {
     enableEdgeToEdge()
     val app = application as OfflineAiApp
     readSelectedText(intent)
-    if (savedInstanceState == null) readShared(intent)
+    if (savedInstanceState == null) {
+      readShared(intent)
+      readShortcut(intent)
+    }
     setContent {
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       val dark =
