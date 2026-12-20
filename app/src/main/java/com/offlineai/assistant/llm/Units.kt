@@ -7,14 +7,15 @@ import java.math.RoundingMode
 /**
  * Unit conversions for the calculator, such as "5 km to mi", "30 C to F", "2.5 kg in lb" or
  * "1,200 sq ft to m2". Lengths, areas, weights, volumes, speeds, temperatures and file sizes are
- * known, and so is fuel use ("8 L/100km to km/l", "30 mpg to l/100km"). US gallons, cups,
+ * known, and so are tyre pressure (psi, bar, kPa), energy (kcal, kJ, kWh), power (hp, kW),
+ * time (seconds to weeks), gold weights (tolas, troy ounces, carats), and fuel use ("8 L/100km to km/l", "30 mpg to l/100km"). US gallons, cups,
  * spoons, pints, fluid ounces and miles per gallon are used, and file sizes count in thousands
  * (1 GB = 1000 MB), as phones and shops show them.
  */
 internal object Units {
   private val MC = MathContext(34, RoundingMode.HALF_EVEN)
 
-  private enum class Kind { LENGTH, AREA, MASS, VOLUME, SPEED, TEMPERATURE, DATA, FUEL }
+  private enum class Kind { LENGTH, AREA, MASS, VOLUME, SPEED, TEMPERATURE, DATA, FUEL, PRESSURE, ENERGY, POWER, TIME }
 
   /**
    * How much of the kind's base unit (metre, kilogram, litre, metre per second, km per litre)
@@ -59,6 +60,31 @@ internal object Units {
     add(Kind.VOLUME, d("0.473176473"), "pt", "pint", "pints")
     add(Kind.VOLUME, d("0.946352946"), "qt", "quart", "quarts")
     add(Kind.MASS, d("6.35029318"), "st", "stone", "stones")
+    // Gold is weighed in tolas (as in UAE gold shops), troy ounces and carats.
+    add(Kind.MASS, d("0.0116638038"), "tola", "tolas", "tolah")
+    add(Kind.MASS, d("0.0311034768"), "ozt")
+    add(Kind.MASS, d("0.0002"), "ct", "carat", "carats")
+    // Tyre pressure and weather.
+    add(Kind.PRESSURE, d("1"), "pa", "pascal", "pascals")
+    add(Kind.PRESSURE, d("1000"), "kpa")
+    add(Kind.PRESSURE, d("100000"), "bar", "bars")
+    add(Kind.PRESSURE, d("100"), "mbar", "hpa")
+    add(Kind.PRESSURE, d("6894.757293168"), "psi")
+    add(Kind.PRESSURE, d("101325"), "atm")
+    // Food calories are kilocalories, so "cal" and "calories" mean kcal, as on food labels.
+    add(Kind.ENERGY, d("1"), "j", "joule", "joules")
+    add(Kind.ENERGY, d("1000"), "kj", "kilojoule", "kilojoules")
+    add(Kind.ENERGY, d("4184"), "kcal", "cal", "calorie", "calories")
+    add(Kind.ENERGY, d("3600000"), "kwh")
+    add(Kind.ENERGY, d("3600"), "wh")
+    add(Kind.POWER, d("1"), "w", "watt", "watts")
+    add(Kind.POWER, d("1000"), "kw", "kilowatt", "kilowatts")
+    add(Kind.POWER, d("745.69987158227022"), "hp", "horsepower", "bhp")
+    add(Kind.TIME, d("1"), "s", "sec", "secs", "second", "seconds")
+    add(Kind.TIME, d("60"), "min", "mins", "minute", "minutes")
+    add(Kind.TIME, d("3600"), "h", "hr", "hrs", "hour", "hours")
+    add(Kind.TIME, d("86400"), "day", "days")
+    add(Kind.TIME, d("604800"), "week", "weeks", "wk", "wks")
     add(Kind.SPEED, d("1"), "m/s")
     add(Kind.SPEED, d("1000").divide(PER_HOUR, MC), "km/h", "kmh", "kph")
     add(Kind.SPEED, d("1609.344").divide(PER_HOUR, MC), "mph")
@@ -86,10 +112,13 @@ internal object Units {
       Regex("\\b(square|sq\\.?) ?(metres|meters|metre|meter|m)\\b") to "sqm",
       Regex("\\b(?:l|litres|liters) ?(?:/|per) ?100 ?(?:km|kilometres|kilometers)\\b") to "l/100km",
       Regex("\\b(?:fl\\.? ?oz|fluid ounces?)\\b\\.?") to "floz",
+      Regex("\\btroy ?(?:oz|ounces?)\\b\\.?") to "ozt",
+      Regex("\\bkw ?h\\b|\\bkilowatt[ -]?hours?\\b") to "kwh",
+      Regex("\\bkilocalories\\b|\\bkilocalorie\\b") to "kcal",
     )
 
   /** How an area is shown when it was asked for in words: "1 sq ft", not "1 sqft". */
-  private val SHOWN = mapOf("floz" to "fl oz", "l/100km" to "L/100km", "sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
+  private val SHOWN = mapOf("ozt" to "troy oz", "kwh" to "kWh", "kcal" to "kcal", "floz" to "fl oz", "l/100km" to "L/100km", "sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
 
   /**
    * If [text] asks for a conversion between two known units, returns the amount part, the

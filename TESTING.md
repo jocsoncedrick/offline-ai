@@ -253,3 +253,7 @@ issue #3.
 
 - Ask "Write an email to someone@example.com asking for a day off". Tap Open in email app: Gmail (or Samsung Email) opens with the address, subject and text filled in.
 - Ask in Arabic, such as "اكتب ايميل لمديري أطلب إجازة". The button shows and the text is in Arabic.
+
+## More calculator units
+
+- Ask "how many grams is 2 tola of gold", "32 psi in bar", "500 calories in kJ" and "150 hp in kW". The answer shows the calculator line.
