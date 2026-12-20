@@ -189,6 +189,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
       val handsFree by app.voiceSettings.handsFree.collectAsStateWithLifecycle()
       val speed by app.voiceSettings.speed.collectAsStateWithLifecycle()
+      val listenLanguage by app.voiceSettings.listenLanguage.collectAsStateWithLifecycle()
       VoiceSettingsSection(
         readAloud = readAloud,
         handsFree = handsFree,
@@ -196,6 +197,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         onReadAloud = { app.voiceSettings.setReadAloud(it) },
         onHandsFree = { app.voiceSettings.setHandsFree(it) },
         onSpeed = { app.voiceSettings.setSpeed(it) },
+        listenLanguage = listenLanguage,
+        onListenLanguage = { app.voiceSettings.setListenLanguage(it) },
       )
       PrivacySettings(
         lockOn = lockOn,
@@ -289,9 +292,29 @@ fun VoiceSettingsSection(
   onReadAloud: (Boolean) -> Unit,
   onHandsFree: (Boolean) -> Unit,
   onSpeed: (com.offlineai.assistant.voice.SpeechSpeed) -> Unit,
+  listenLanguage: String = "",
+  onListenLanguage: (String) -> Unit = {},
 ) {
+  var listenMenu by remember { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("Voice", style = MaterialTheme.typography.titleSmall)
+    Text("Language you speak", style = MaterialTheme.typography.bodyMedium)
+    Box {
+      OutlinedButton(onClick = { listenMenu = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(com.offlineai.assistant.voice.ListenLanguages.label(listenLanguage))
+      }
+      DropdownMenu(expanded = listenMenu, onDismissRequest = { listenMenu = false }) {
+        for ((tag, name) in com.offlineai.assistant.voice.ListenLanguages.ALL) {
+          DropdownMenuItem(
+            text = { Text(name) },
+            onClick = {
+              onListenLanguage(tag)
+              listenMenu = false
+            },
+          )
+        }
+      }
+    }
     SettingSwitch(
       title = "Read answers to spoken questions",
       detail =

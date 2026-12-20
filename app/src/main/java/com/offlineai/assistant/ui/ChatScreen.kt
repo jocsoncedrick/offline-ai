@@ -153,6 +153,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     // Stop any answer being read aloud, so the microphone doesn't hear the phone's own voice.
     app.speaker.stop()
     voice.start(
+      language = app.voiceSettings.listenLanguage.value,
       onText = {
         input = SpeechText.append(input, it)
         dictated = true
