@@ -144,7 +144,7 @@ CI run; the pictures are printed in the build log between SCREENSHOTS-BEGIN and 
 - **Quick actions:** "Explain simply" (#54).
 - **Sample pictures:** `ScreenshotTest` also draws a chat over two days with a stopped answer (#55).
 
-## Built on 20 Dec 2026, evening (PRs #60 to #109, CI green, not yet run on the phone)
+## Built on 20 Dec 2026, evening (PRs #60 to #119, CI green, not yet run on the phone)
 The sample pictures are now printed in the build log in lines of 60,000 characters (#97): one
 long line got cut by the log. To get them: save the job log
 (`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs > log.txt`), keep the lines
@@ -169,7 +169,11 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   of length, weight, volume, temperature and speed (`Units`, #81), areas and file sizes (#94), date sums
   such as "2026-12-20 + 90 days" and days between two dates (#83); the AI's tool description and the hints mention them (#84);
   the time in a city or a time converted between cities (`Clocks`, #105); Hijri dates on the
-  Umm al-Qura calendar both ways (`Hijri`, #106).
+  Umm al-Qura calendar both ways (`Hijri`, #106). VAT at the UAE rate of 5% unless another rate is
+  given (`Vat`, #111), bill splits with or without a tip (`Bill`, #113), percentage shares and
+  percent change (`Percents`, #115), fixed-rate monthly loan payments (`Loan`, #117; banks that
+  quote a flat rate give higher figures) and fuel use in L/100km, km/l and mpg (#119). The Solve
+  math hint and instructions name them (#118).
 - **Answers:** code blocks show their language (#76); Excel export keeps "1,200" as a number
   (#78); Read aloud names code instead of reading it and reads tables row by row
   (`AnswerFormat.spoken`, #87); saying "stop" or "that's all" ends hands-free (#88).
@@ -181,14 +185,15 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Files:** Excel .xlsx (`ExcelText`, #89), PowerPoint .pptx with speaker notes (`SlidesText`,
   #90), saved web pages as words (`PageText`, #92), e-books .epub without DRM (`EbookText`, #95),
   Windows "Unicode" text files (`TextDecoding`, #99), LibreOffice .odt/.ods/.odp (`OdfText`,
-  #100), Rich Text .rtf (`RtfText`, #101), and the text files in a .zip such as a WhatsApp chat
-  export (`ZipText`, #104). Up to three files can be picked at once (`AttachNotice`, #102), and a
+  #100), Rich Text .rtf (`RtfText`, #101), the text files in a .zip such as a WhatsApp chat
+  export (`ZipText`, #104), and calendar invites (.ics) and contact cards (.vcf) as plain lines
+  (`CalendarText`, #112), also inside a .zip (#116). Up to three files can be picked at once (`AttachNotice`, #102), and a
   note says when only the first part of a long file was read (#103). All of these can also be
   shared to the app (#96 and the PRs above).
 - **Sample pictures:** Keep chats setting (#63), an answer with code (#79), an Excel question
   with an area sum and an Arabic weather answer in dark mode (#97); dark pictures now draw text
-  in the right colour (#97); a WhatsApp .zip with a Hijri date and a world time (#108). Pictures
-  01 to 18.
+  in the right colour (#97); a WhatsApp .zip with a Hijri date and a world time (#108); an invite with VAT and a
+  bill split in dark mode (#114). Pictures 01 to 19.
 
 ## Not built yet
 - Translated app labels, audio input, old binary Office files (.doc, .xls, .ppt) and .rar/.7z.
