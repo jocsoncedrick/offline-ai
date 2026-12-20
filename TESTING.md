@@ -201,5 +201,5 @@ issue #3.
 
 ## Model problems
 
-- [ ] Damage the model file isn't possible on a normal phone, so only check that the Model screen
-      reads normally and "Download again" is not shown when the model works.
+- [ ] With a working model, the Model screen reads normally and shows no "Download again"
+      button. (A damaged file can't easily be made on a phone; the virtual phone test covers it.)
