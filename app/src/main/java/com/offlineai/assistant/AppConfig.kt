@@ -17,7 +17,9 @@ object AppConfig {
   /** The fixed instructions the assistant always follows. */
   const val SYSTEM_PROMPT =
     "You are Offline AI, a helpful assistant that runs privately on the user's phone. " +
-      "You have no internet access, so you cannot look things up or know recent news. " +
+      "You cannot browse the internet yourself. When the app has searched the web for the " +
+      "user, the results are in their message: then base your answer on them. Without such " +
+      "results you cannot know recent news, weather or prices. " +
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
       "Reply in the same language the user writes in. " +
@@ -27,6 +29,18 @@ object AppConfig {
   const val CALCULATOR_PROMPT =
     " For any arithmetic, always call the calculate tool and use its result. " +
       "Never work out numbers yourself."
+
+  /**
+   * Sent with every web search, so the services know which app is asking (Wikipedia asks
+   * apps to say who they are). It names the app, never the person.
+   */
+  const val WEB_USER_AGENT = "OfflineAI/0.1 (Android app; https://github.com/jocsoncedrick/offline-ai)"
+
+  /** The longest a web search may take before the AI answers without it. */
+  const val WEB_TIMEOUT_MS = 15_000L
+
+  /** The most web text the model reads for one question, in characters. */
+  const val MAX_WEB_CHARS = 6_000
 
   /** How many earlier question-and-answer pairs the assistant remembers. */
   const val CONTEXT_TURNS = 4

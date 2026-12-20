@@ -1,0 +1,260 @@
+package com.offlineai.assistant.web
+
+/**
+ * Decides whether a question needs up-to-date information from the web, and which kind:
+ * weather, a currency rate, or anything else that changes (news, prices, results).
+ */
+object WebIntent {
+  private val WEATHER =
+    Regex(
+      "\\b(weather|forecast|rain|rains|raining|rainy|humid|humidity|snow|snowing|storms?|" +
+        "thunderstorms?|windy|sunny|cloudy|heat ?waves?|umbrella|" +
+        "temperatures? (in|at|outside|today|tonight|tomorrow|now|this)|" +
+        "how (hot|cold|warm) (is it|will it be|is it going to be))\\b"
+    )
+  private val NEWS =
+    Regex(
+      "\\b(news|headlines?|breaking|current events|" +
+        "happening (now|today|right now|in the world)|going on in the world)\\b"
+    )
+  private val FRESH =
+    Regex(
+      "\\b(latest|newest|today|today's|tonight|tomorrow|yesterday|" +
+        "this week|this weekend|this month|this year|right now|at the moment|recent|recently|" +
+        "upcoming|price|prices|priced|stock price|share price|scores?|live score|" +
+        "(election|match|game|race|exam) results?|won|winners?|elections?|fixtures?|" +
+        "standings|open now|release date|released|launched|breaking|still alive|" +
+        "exchange rates?|(prayer|flight|train|bus|match|game) (times|timings|schedule)|" +
+        "traffic (in|on|at|near|now|today)|" +
+        "current (president|prime minister|ceo|leader|king|queen|ruler|champion|record|" +
+        "price|rate|events|situation|status)|" +
+        "how much (does|do|is|are|did) .{1,60}\\b(cost|costs))\\b"
+    )
+  private val RECENT_YEAR = Regex("\\b20(2[5-9]|[3-9][0-9])\\b")
+  /** The model knows the date and time already: no need to search for them. */
+  private val DATE_ONLY =
+    Regex("^\\W*(what|what's|whats)( is)? (the )?(day|date|time)( is it)?( today| now)?\\W*$")
+  /** With one currency named, only a question about its value or rate counts. */
+  private val RATE_WORDS = Regex("\\b(rate|rates|exchange|convert|conversion|worth|value of)\\b")
+
+  /** Longer messages are pasted text to work on, not questions to look up. */
+  private const val MAX_QUESTION_CHARS = 400
+
+  fun classify(text: String): WebNeed {
+    val t = text.lowercase().trim()
+    if (t.length > MAX_QUESTION_CHARS || DATE_ONLY.matches(t)) return WebNeed.NONE
+    val codes = Currencies.find(t).map { it.second }.distinct()
+    // "100 dollars in dirhams", "euro to peso", "what is the dollar worth".
+    if (codes.size >= 2 || (codes.size == 1 && RATE_WORDS.containsMatchIn(t))) {
+      return WebNeed.CURRENCY
+    }
+    if (WEATHER.containsMatchIn(t)) return WebNeed.WEATHER
+    if (NEWS.containsMatchIn(t)) return WebNeed.NEWS
+    if (FRESH.containsMatchIn(t) || RECENT_YEAR.containsMatchIn(t)) return WebNeed.GENERAL
+    return WebNeed.NONE
+  }
+
+  private val NEWS_FILLER =
+    setOf(
+      "news", "latest", "newest", "today", "today's", "tonight", "this", "week", "weekend", "month",
+      "year", "right", "now", "current", "events", "headlines", "headline", "breaking", "top",
+      "recent", "recently", "what", "what's", "whats", "is", "are", "the", "a", "an", "any", "in",
+      "on", "of", "about", "for", "from", "me", "tell", "give", "show", "please", "happening",
+      "going", "world", "worldwide", "global", "around", "there", "anything", "new", "update",
+      "updates", "summary", "brief", "briefing", "morning", "evening", "stories", "story", "can",
+      "you", "do", "have", "i", "get", "see", "know", "read", "my", "and", "to", "with", "all",
+    )
+
+  /**
+   * What a news question is about, such as "economy", or null for plain "what's the news?",
+   * which is answered with the big stories of the day.
+   */
+  fun newsTopic(text: String): String? {
+    val words =
+      text.lowercase().replace(Regex("[^\\p{L}\\p{N}'\\s-]"), " ").split(Regex("\\s+")).filter {
+        it.isNotBlank() && it !in NEWS_FILLER
+      }
+    return words.joinToString(" ").ifEmpty { null }
+  }
+
+  /** A short reply such as "and tomorrow?" that follows on from the last question. */
+  fun isShortFollowUp(text: String): Boolean {
+    val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return words.isNotEmpty() && words.size <= 6
+  }
+
+  /**
+   * The city of the phone's time zone, such as "Dubai" for Asia/Dubai: a guess at where the
+   * person is, used for "what's the weather?" without asking for their location.
+   */
+  fun homeCity(zoneId: String): String? {
+    if (!zoneId.contains('/') || zoneId.startsWith("Etc/") || zoneId.startsWith("SystemV/")) {
+      return null
+    }
+    return zoneId.substringAfterLast('/').replace('_', ' ').ifBlank { null }
+  }
+
+  private val NOT_PLACE =
+    setOf(
+      "weather", "forecast", "temperature", "temperatures", "temp", "rain", "rains", "raining",
+      "rainy", "humid", "humidity", "snow", "snowing", "storm", "storms", "thunderstorm",
+      "thunderstorms", "wind", "windy", "sunny", "cloudy", "heat", "heatwave", "wave", "hot", "cold",
+      "warm", "umbrella", "degrees", "celsius", "fahrenheit", "today", "today's", "tonight",
+      "tomorrow", "now", "right", "current", "currently", "this", "next", "week", "weekend",
+      "weekly", "days", "day", "morning", "afternoon", "evening", "night", "hourly", "will", "it",
+      "be", "is", "are", "was", "the", "a", "an", "what", "what's", "whats", "how", "how's",
+      "hows", "in", "at", "for", "of", "on", "like", "outside", "going", "to", "please", "tell",
+      "me", "check", "there", "and", "do", "does", "did", "i", "need", "should", "wear", "can",
+      "you", "get", "give", "show", "report", "update", "expected", "chance", "any", "much",
+      "there's", "theres", "my", "near", "around", "local", "live", "latest", "monday", "tuesday",
+      "wednesday", "thursday", "friday", "saturday", "sunday", "jacket", "coat", "sweater",
+      "shorts", "bring", "take", "go", "out", "outdoors", "beach", "walk", "run", "here",
+      "january", "february", "march", "april", "may", "june", "july", "august", "september",
+      "october", "november", "december", "work", "home", "trip", "holiday", "vacation",
+    )
+
+  private val PREPOSITIONS = setOf("in", "at", "for", "near", "around")
+
+  /** The place a weather question is about, such as "abu dhabi", or null if none is named. */
+  fun weatherPlace(text: String): String? {
+    val all =
+      text.lowercase().replace(Regex("[^\\p{L}\\p{N}'\\s-]"), " ").split(Regex("\\s+")).filter {
+        it.isNotBlank()
+      }
+    fun placeWords(words: List<String>) =
+      words.filter { it !in NOT_PLACE && !it.all { c -> c.isDigit() } }.joinToString(" ").trim()
+    // "...in Abu Dhabi tomorrow": the place follows the last in / at / for / near.
+    val last = all.indexOfLast { it in PREPOSITIONS }
+    if (last >= 0) {
+      val after = placeWords(all.drop(last + 1))
+      if (after.isNotEmpty()) return after
+    }
+    return placeWords(all).ifEmpty { null }
+  }
+
+  private val NUMBER = Regex("(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*(k|thousand|million)?\\b")
+
+  /**
+   * Reads a currency question such as "how many dirhams is 100 dollars?".
+   *
+   * @param defaultTo the currency to convert to when only one is named, usually the
+   *   currency of the phone's country.
+   */
+  fun currency(text: String, defaultTo: String): CurrencyQuestion? {
+    val t = text.lowercase()
+    val found = Currencies.find(t)
+    if (found.isEmpty()) return null
+    val number = NUMBER.find(t)
+    var amount = 1.0
+    if (number != null) {
+      val whole = number.groupValues[1].replace(",", "")
+      amount = (whole + number.groupValues[2]).toDoubleOrNull() ?: 1.0
+      amount *=
+        when (number.groupValues[3]) {
+          "k", "thousand" -> 1_000.0
+          "million" -> 1_000_000.0
+          else -> 1.0
+        }
+    }
+    val codes = found.map { it.second }.distinct()
+    // The currency right after the amount (or a symbol right before it) is the one to convert from.
+    val from =
+      if (number != null && codes.size > 1) {
+        found
+          .firstOrNull { (pos, _) ->
+            pos >= number.range.last && pos - number.range.last <= 12 ||
+              pos < number.range.first && number.range.first - pos <= 2
+          }
+          ?.second ?: codes.first()
+      } else {
+        codes.first()
+      }
+    val to =
+      codes.firstOrNull { it != from }
+        ?: if (defaultTo != from) defaultTo else if (from == "USD") "EUR" else "USD"
+    return CurrencyQuestion(amount, from, to)
+  }
+}
+
+/** The currencies people name, by their usual names, codes and symbols. */
+object Currencies {
+  private val NAMES: List<Pair<String, String>> =
+    listOf(
+      "uae dirhams" to "AED", "uae dirham" to "AED", "emirati dirhams" to "AED",
+      "emirati dirham" to "AED", "dirhams" to "AED", "dirham" to "AED", "aed" to "AED",
+      "us dollars" to "USD", "us dollar" to "USD", "american dollars" to "USD",
+      "canadian dollars" to "CAD", "canadian dollar" to "CAD", "australian dollars" to "AUD",
+      "australian dollar" to "AUD", "singapore dollars" to "SGD", "singapore dollar" to "SGD",
+      "hong kong dollars" to "HKD", "hong kong dollar" to "HKD", "new zealand dollars" to "NZD",
+      "new zealand dollar" to "NZD", "dollars" to "USD", "dollar" to "USD", "usd" to "USD",
+      "euros" to "EUR", "euro" to "EUR", "eur" to "EUR",
+      "british pounds" to "GBP", "british pound" to "GBP", "pounds sterling" to "GBP",
+      "pound sterling" to "GBP", "sterling" to "GBP", "gbp" to "GBP",
+      "egyptian pounds" to "EGP", "egyptian pound" to "EGP", "egp" to "EGP",
+      "philippine pesos" to "PHP", "philippine peso" to "PHP", "mexican pesos" to "MXN",
+      "mexican peso" to "MXN", "pesos" to "PHP", "peso" to "PHP",
+      "pakistani rupees" to "PKR", "pakistani rupee" to "PKR", "pkr" to "PKR",
+      "sri lankan rupees" to "LKR", "sri lankan rupee" to "LKR", "lkr" to "LKR",
+      "nepalese rupees" to "NPR", "nepalese rupee" to "NPR", "npr" to "NPR",
+      "indian rupees" to "INR", "indian rupee" to "INR", "rupees" to "INR", "rupee" to "INR",
+      "inr" to "INR",
+      "saudi riyals" to "SAR", "saudi riyal" to "SAR", "qatari riyals" to "QAR",
+      "qatari riyal" to "QAR", "qar" to "QAR", "riyals" to "SAR", "riyal" to "SAR",
+      "sar" to "SAR", "omani rials" to "OMR", "omani rial" to "OMR", "omr" to "OMR",
+      "kuwaiti dinars" to "KWD", "kuwaiti dinar" to "KWD", "kwd" to "KWD",
+      "bahraini dinars" to "BHD", "bahraini dinar" to "BHD", "bhd" to "BHD",
+      "jordanian dinars" to "JOD", "jordanian dinar" to "JOD", "jod" to "JOD",
+      "dinars" to "KWD", "dinar" to "KWD",
+      "japanese yen" to "JPY", "yen" to "JPY", "jpy" to "JPY",
+      "chinese yuan" to "CNY", "yuan" to "CNY", "renminbi" to "CNY", "rmb" to "CNY",
+      "cny" to "CNY", "korean won" to "KRW", "krw" to "KRW",
+      "swiss francs" to "CHF", "swiss franc" to "CHF", "francs" to "CHF", "franc" to "CHF",
+      "chf" to "CHF", "turkish lira" to "TRY", "lira" to "TRY",
+      "russian rubles" to "RUB", "rubles" to "RUB", "ruble" to "RUB", "roubles" to "RUB",
+      "rouble" to "RUB", "brazilian reais" to "BRL", "brazilian real" to "BRL", "brl" to "BRL",
+      "south african rand" to "ZAR", "zar" to "ZAR", "thai baht" to "THB", "baht" to "THB",
+      "thb" to "THB", "malaysian ringgit" to "MYR", "ringgit" to "MYR", "myr" to "MYR",
+      "indonesian rupiah" to "IDR", "rupiah" to "IDR", "idr" to "IDR",
+      "vietnamese dong" to "VND", "vnd" to "VND", "bangladeshi taka" to "BDT", "taka" to "BDT",
+      "bdt" to "BDT", "nigerian naira" to "NGN", "naira" to "NGN", "ngn" to "NGN",
+      "kenyan shillings" to "KES", "kenyan shilling" to "KES", "kes" to "KES",
+      "cad" to "CAD", "aud" to "AUD", "sgd" to "SGD", "hkd" to "HKD", "nzd" to "NZD",
+      "mxn" to "MXN", "$" to "USD", "€" to "EUR", "£" to "GBP", "¥" to "JPY", "₹" to "INR",
+      "₱" to "PHP",
+      // These words also mean other things: see NEEDS_COMPANY.
+      "pounds" to "GBP", "pound" to "GBP", "php" to "PHP",
+    )
+
+  /**
+   * Words that also mean other things. They count only next to another currency, or, for
+   * "pound", with words such as "exchange rate" and no weights in sight.
+   */
+  private val NEEDS_COMPANY = setOf("pounds", "pound", "php")
+
+  private val PHRASE: Regex =
+    Regex(
+      "(?<![\\p{L}])(" +
+        NAMES.map { it.first }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } +
+        ")(?![\\p{L}])"
+    )
+  private val CODE_OF = NAMES.toMap()
+  private val RATE = Regex("\\b(exchange|rate|rates|convert)\\b")
+  private val WEIGHT =
+    Regex("\\b(kg|kilos?|kilograms?|grams?|lbs?|ounces?|oz|weighs?|weight|stone)\\b")
+
+  /** The currencies named in lower-case text, as (position, code), in order. */
+  fun find(text: String): List<Pair<Int, String>> {
+    val all = PHRASE.findAll(text).map { it.range.first to it.value }.toList()
+    val sure = all.filter { it.second !in NEEDS_COMPANY }
+    return all
+      .filter { (_, word) ->
+        when (word) {
+          "pounds", "pound" ->
+            !WEIGHT.containsMatchIn(text) && (sure.isNotEmpty() || RATE.containsMatchIn(text))
+          "php" -> sure.isNotEmpty()
+          else -> true
+        }
+      }
+      .map { (pos, word) -> pos to CODE_OF.getValue(word) }
+  }
+}

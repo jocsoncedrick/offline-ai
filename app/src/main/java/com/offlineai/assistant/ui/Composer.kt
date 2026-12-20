@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MicNone
 import androidx.compose.material3.FilledIconButton
@@ -44,6 +45,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +66,8 @@ fun Composer(
   onRemovePending: (Attachment) -> Unit,
   thinkHarder: Boolean,
   onThinkHarderOff: () -> Unit,
+  webSearch: Boolean,
+  onWebSearch: () -> Unit,
   answering: Boolean,
   canSend: Boolean,
   showMic: Boolean,
@@ -138,6 +143,7 @@ fun Composer(
             }
           }
         }
+        GlobeButton(on = webSearch, enabled = !answering, onClick = onWebSearch)
         if (thinkHarder) {
           Spacer(Modifier.size(4.dp))
           ThinkHarderPill(onOff = onThinkHarderOff, enabled = !answering)
@@ -173,6 +179,33 @@ fun Composer(
             Icon(Icons.Filled.ArrowUpward, contentDescription = "Send", modifier = Modifier.size(20.dp))
           }
         }
+      }
+    }
+  }
+}
+
+/** The globe: when it is lit, every message is looked up on the web while online. */
+@Composable
+private fun GlobeButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+  IconButton(
+    onClick = onClick,
+    enabled = enabled,
+    modifier = Modifier.size(40.dp).semantics { stateDescription = if (on) "On" else "Off" },
+  ) {
+    Surface(
+      shape = CircleShape,
+      color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.raised,
+      contentColor =
+        if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+      border = if (on) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      modifier = Modifier.size(34.dp),
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          Icons.Outlined.Language,
+          contentDescription = "Search the web for every message",
+          modifier = Modifier.size(20.dp),
+        )
       }
     }
   }

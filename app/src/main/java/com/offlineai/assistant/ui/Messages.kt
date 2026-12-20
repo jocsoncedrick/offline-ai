@@ -14,6 +14,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
@@ -69,6 +72,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Attachment
@@ -76,6 +81,8 @@ import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.Prompts
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
+import com.offlineai.assistant.web.WebSource
+import com.offlineai.assistant.web.WebUse
 
 /**
  * One of the person's own messages: a soft bubble on the right. Tapping or holding it opens
@@ -229,6 +236,28 @@ fun AssistantMessage(
         modifier = Modifier.padding(top = 6.dp),
       )
     }
+    if (message.sources.isNotEmpty()) SourcesRow(message.sources)
+    val note = webNote(message.web)
+    if (note != null) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 10.dp),
+      ) {
+        Icon(
+          if (message.web == WebUse.OFFLINE || message.web == WebUse.FAILED) Icons.Outlined.CloudOff
+          else Icons.Outlined.Language,
+          contentDescription = null,
+          modifier = Modifier.size(14.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+          note,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
 
     AnswerActions(
       message = message,
@@ -336,16 +365,25 @@ private fun SmallAction(
   }
 }
 
-/** The answer while it is still being written. */
+/** The answer while it is still being written. [status] says what happens before it starts. */
 @Composable
-fun StreamingMessage(text: String, thought: String) {
+fun StreamingMessage(text: String, thought: String, status: String? = null) {
   Column(modifier = Modifier.fillMaxWidth()) {
     if (text.isEmpty()) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        PulsingDot()
+        if (status != null) {
+          Icon(
+            Icons.Outlined.Language,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.primary,
+          )
+        } else {
+          PulsingDot()
+        }
         Spacer(Modifier.width(10.dp))
         Text(
-          if (thought.isEmpty()) "Thinking…" else "Thinking it through…",
+          status ?: if (thought.isEmpty()) "Thinking…" else "Thinking it through…",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -372,6 +410,68 @@ fun StreamingMessage(text: String, thought: String) {
     }
   }
 }
+
+/** The web pages an answer used, as small numbered links that open in the browser. */
+@Composable
+private fun SourcesRow(sources: List<WebSource>) {
+  val context = LocalContext.current
+  FlowRow(
+    modifier = Modifier.padding(top = 10.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    sources.forEachIndexed { i, source ->
+      Surface(
+        onClick = { openLink(context, source.url) },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.semantics { contentDescription = "Source ${i + 1}: ${source.title}" },
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.padding(start = 8.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+        ) {
+          Text(
+            "${i + 1}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            source.site,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+          )
+        }
+      }
+    }
+  }
+}
+
+/** Opens a web page in the browser. Only ordinary web addresses are opened. */
+private fun openLink(context: android.content.Context, url: String) {
+  val uri = android.net.Uri.parse(url)
+  if (uri.scheme != "https" && uri.scheme != "http") return
+  try {
+    context.startActivity(
+      android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+  } catch (e: android.content.ActivityNotFoundException) {
+    // No browser on the phone: nothing to open it with.
+  }
+}
+
+/** Why an answer that needed the web was written without it. */
+private fun webNote(use: String): String? =
+  when (use) {
+    WebUse.OFFLINE -> "Offline, so this comes from what the AI already knows."
+    WebUse.DECLINED -> "Not searched, to save mobile data. This comes from what the AI already knows."
+    WebUse.FAILED -> "The web couldn't be reached, so this comes from what the AI already knows."
+    WebUse.NOTHING -> "The web search found nothing useful, so this comes from what the AI already knows."
+    else -> null
+  }
 
 /** How much of the reasoning to show while it is still being written: the newest part. */
 private const val LIVE_THOUGHT_CHARS = 320

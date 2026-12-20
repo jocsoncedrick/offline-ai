@@ -21,13 +21,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -54,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -90,6 +94,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
   val thinkHarder by vm.thinkHarder.collectAsStateWithLifecycle()
+  val webSearch by vm.webSearch.collectAsStateWithLifecycle()
+  val status by vm.status.collectAsStateWithLifecycle()
+  val askMobileData by vm.askMobileData.collectAsStateWithLifecycle()
+  val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
   val pending by vm.pending.collectAsStateWithLifecycle()
   val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
   val templates by app.templates.templates.collectAsStateWithLifecycle()
@@ -335,7 +343,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             ) {
               val live = streaming
               if (live != null) {
-                item(key = "streaming") { StreamingMessage(live, streamingThought) }
+                item(key = "streaming") { StreamingMessage(live, streamingThought, status) }
               }
               items(newestFirst, key = { it.id }) { message ->
                 if (message.fromUser) {
@@ -423,6 +431,21 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           onRemovePending = { vm.removePending(it) },
           thinkHarder = thinkHarder,
           onThinkHarderOff = { vm.setThinkHarder(false) },
+          webSearch = webSearch,
+          onWebSearch = {
+            val on = !webSearch
+            vm.setWebSearch(on)
+            val message =
+              when {
+                on -> "Web search on: every message is looked up when you're online."
+                autoSearch -> "Web search off: only news, weather and prices are looked up."
+                else -> "Web search off: answers come from what the AI already knows."
+              }
+            scope.launch {
+              snackbar.currentSnackbarData?.dismiss()
+              snackbar.showSnackbar(message)
+            }
+          },
           answering = answering,
           canSend = ready && (input.isNotBlank() || pending.isNotEmpty()),
           showMic = voiceAvailable && !answering,
@@ -529,6 +552,37 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         }
       },
       confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Close") } },
+    )
+  }
+
+  if (askMobileData) {
+    var dontAsk by remember { mutableStateOf(false) }
+    AlertDialog(
+      onDismissRequest = { vm.answerMobileData(false) },
+      icon = { Icon(Icons.Outlined.Language, contentDescription = null) },
+      title = { Text("Search the web on mobile data?") },
+      text = {
+        Column {
+          Text(
+            "You're not on Wi-Fi. A search uses a little mobile data, usually much less " +
+              "than 1 MB. Without it, the AI answers from what it already knows."
+          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.padding(top = 12.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .toggleable(value = dontAsk, role = Role.Checkbox, onValueChange = { dontAsk = it }),
+          ) {
+            Checkbox(checked = dontAsk, onCheckedChange = null)
+            Text("Don't ask again", modifier = Modifier.padding(start = 8.dp, end = 8.dp))
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(onClick = { vm.answerMobileData(true, always = dontAsk) }) { Text("Search") }
+      },
+      dismissButton = { TextButton(onClick = { vm.answerMobileData(false) }) { Text("Not now") } },
     )
   }
 

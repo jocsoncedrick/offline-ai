@@ -1,0 +1,229 @@
+package com.offlineai.assistant.web
+
+import com.offlineai.assistant.AppConfig
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+
+/**
+ * Looks things up on free services that need no account or key, and that are meant to be
+ * used by apps: Wikipedia, DuckDuckGo's instant answers, Open-Meteo for weather and
+ * ExchangeRate-API for currencies. Only the search words are sent; never the chat.
+ */
+class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
+
+  /**
+   * @param query short search words, written from the question.
+   * @param question the person's own words, used to read places and currencies.
+   * @param localCurrency the currency of the phone's country, for "what is the euro worth?".
+   * @param homeCity the city of the phone's time zone, for "what's the weather?".
+   * @param maxChars how much text the model has room to read.
+   */
+  suspend fun lookUp(
+    query: String,
+    need: WebNeed,
+    question: String,
+    localCurrency: String,
+    homeCity: String?,
+    maxChars: Int,
+  ): WebResults =
+    withContext(Dispatchers.IO) {
+      val call = Call(System.currentTimeMillis() + AppConfig.WEB_TIMEOUT_MS)
+      val found =
+        when (need) {
+          // A weather or currency answer is all the model needs; the general sources
+          // are only the fallback when that service has none.
+          WebNeed.WEATHER ->
+            listOfNotNull(weather(query, question, homeCity, call)).ifEmpty { general(query, maxChars, call) }
+          WebNeed.CURRENCY ->
+            listOfNotNull(currency("$question $query", localCurrency, call)).ifEmpty {
+              general(query, maxChars, call)
+            }
+          WebNeed.NEWS -> news(query, question, maxChars, call)
+          else -> general(query, maxChars, call)
+        }
+      WebResults(query, fit(found, maxChars), call.reached)
+    }
+
+  /**
+   * One search: all its requests together may take only until [deadline], so a slow
+   * service never keeps the person waiting long.
+   */
+  private class Call(val deadline: Long) {
+    @Volatile var reached = false
+
+    fun timeLeft(): Long = deadline - System.currentTimeMillis()
+  }
+
+  private suspend fun general(query: String, maxChars: Int, call: Call): List<WebFinding> =
+    coroutineScope {
+      val q = encode(query)
+      val each = (maxChars / 2).coerceAtLeast(400)
+      val wiki = async {
+        fetch(
+          "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2" +
+            "&generator=search&gsrsearch=$q&gsrlimit=3&prop=extracts%7Cinfo&inprop=url" +
+            "&exintro=1&explaintext=1&exlimit=3&redirects=1",
+          call,
+        )?.let { runCatching { WebParse.wikipedia(it, each) }.getOrNull() }.orEmpty()
+      }
+      val duck = async {
+        fetch(
+          "https://api.duckduckgo.com/?q=$q&format=json&no_html=1&skip_disambig=1&no_redirect=1&t=offlineai",
+          call,
+        )?.let { runCatching { WebParse.duckDuckGo(it, query, each) }.getOrNull() }.orEmpty()
+      }
+      val fromWiki = wiki.await()
+      val fromDuck = duck.await()
+      // A direct answer first, then the encyclopedia, then anything else DuckDuckGo had.
+      val direct = fromDuck.filter { it.title == "DuckDuckGo answer" }
+      val rest = fromDuck.filter { it.title != "DuckDuckGo answer" && fromWiki.none { w -> same(w.url, it.url) } }
+      direct + fromWiki + rest
+    }
+
+  /**
+   * News: Wikipedia's list of the big stories of the day. A question about a topic gets
+   * the topic's pages first, then the list.
+   */
+  private suspend fun news(query: String, question: String, maxChars: Int, call: Call): List<WebFinding> =
+    coroutineScope {
+      val topical = WebIntent.newsTopic(question) != null
+      val feed = async { newsFeed(maxChars, call) }
+      val topic = if (topical) async { general(query, maxChars, call) } else null
+      val headlines = listOfNotNull(feed.await())
+      if (topical) topic!!.await() + headlines else headlines.ifEmpty { general(query, maxChars, call) }
+    }
+
+  /** Wikipedia's "In the news" for today, or yesterday if today's list is not out yet. */
+  private fun newsFeed(maxChars: Int, call: Call): WebFinding? {
+    val today = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+    for (date in listOf(today, today.minusDays(1))) {
+      val json =
+        fetch(
+          "https://en.wikipedia.org/api/rest_v1/feed/featured/" +
+            String.format(Locale.US, "%04d/%02d/%02d", date.year, date.monthValue, date.dayOfMonth),
+          call,
+        ) ?: continue
+      val finding = runCatching { WebParse.news(json, date, maxChars) }.getOrNull()
+      if (finding != null) return finding
+    }
+    return null
+  }
+
+  private fun weather(
+    query: String,
+    question: String,
+    homeCity: String?,
+    call: Call,
+  ): WebFinding? {
+    // Use the place the person named. Only when they named none is the phone's own city used.
+    val named = listOfNotNull(WebIntent.weatherPlace(question), WebIntent.weatherPlace(query))
+    val names = named.ifEmpty { listOfNotNull(homeCity) }
+    val tries = names.flatMap { placeTries(it) }.distinct().take(MAX_PLACE_TRIES)
+    for (attempt in tries) {
+      val geo =
+        fetch(
+          "https://geocoding-api.open-meteo.com/v1/search?name=${encode(attempt)}" +
+            "&count=1&language=en&format=json",
+          call,
+        ) ?: return null
+      val place = runCatching { WebParse.place(geo) }.getOrNull() ?: continue
+      val forecast =
+        fetch(
+          "https://api.open-meteo.com/v1/forecast?latitude=${coordinate(place.latitude)}" +
+            "&longitude=${coordinate(place.longitude)}" +
+            "&current=temperature_2m,relative_humidity_2m,apparent_temperature," +
+            "weather_code,wind_speed_10m" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min," +
+            "precipitation_probability_max&timezone=auto&forecast_days=7",
+          call,
+        ) ?: return null
+      return runCatching { WebParse.weather(place, forecast) }.getOrNull()
+    }
+    return null
+  }
+
+  private fun currency(text: String, localCurrency: String, call: Call): WebFinding? {
+    val question = WebIntent.currency(text, localCurrency) ?: return null
+    val json = fetch("https://open.er-api.com/v6/latest/${question.from}", call) ?: return null
+    return runCatching { WebParse.exchange(json, question) }.getOrNull()
+  }
+
+  /** "dubai marina" → "dubai marina", "dubai", "marina": the whole name first, then parts. */
+  private fun placeTries(name: String): List<String> {
+    val words = name.split(' ').filter { it.isNotBlank() }
+    val tries = mutableListOf(words.joinToString(" "))
+    for (n in words.size - 1 downTo 1) tries += words.take(n).joinToString(" ")
+    for (n in words.size - 1 downTo 1) tries += words.takeLast(n).joinToString(" ")
+    return tries.distinct()
+  }
+
+  /** Keeps the findings within the room the model has, dropping the least useful last. */
+  private fun fit(findings: List<WebFinding>, maxChars: Int): List<WebFinding> {
+    val kept = mutableListOf<WebFinding>()
+    var left = maxChars
+    for (f in findings.take(MAX_FINDINGS)) {
+      if (left < 200) break
+      val text = WebParse.cut(f.text, left)
+      kept += f.copy(text = text)
+      left -= text.length + f.title.length + 20
+    }
+    return kept
+  }
+
+  /** Reads a web address. Returns null if it cannot be reached or answers with an error. */
+  private fun fetch(url: String, call: Call): String? {
+    val left = call.timeLeft()
+    if (left < MIN_REQUEST_MS) return null
+    var conn: HttpURLConnection? = null
+    return try {
+      conn = URL(url).openConnection() as HttpURLConnection
+      conn.connectTimeout = minOf(CONNECT_TIMEOUT_MS.toLong(), left).toInt()
+      conn.readTimeout = minOf(READ_TIMEOUT_MS.toLong(), left).toInt()
+      conn.setRequestProperty("User-Agent", userAgent)
+      conn.setRequestProperty("Accept", "application/json")
+      val code = conn.responseCode
+      if (code !in 200..299) return null
+      call.reached = true
+      conn.inputStream.use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+          val n = input.read(buffer)
+          if (n < 0) break
+          out.write(buffer, 0, n)
+          if (out.size() > MAX_BYTES) return null
+        }
+        out.toString("UTF-8")
+      }
+    } catch (e: IOException) {
+      null
+    } finally {
+      conn?.disconnect()
+    }
+  }
+
+  private fun encode(text: String): String = URLEncoder.encode(text, "UTF-8")
+
+  private fun coordinate(x: Double): String = String.format(Locale.US, "%.4f", x)
+
+  private fun same(a: String, b: String): Boolean =
+    a.removePrefix("https://").removePrefix("http://").trimEnd('/') ==
+      b.removePrefix("https://").removePrefix("http://").trimEnd('/')
+
+  private companion object {
+    const val CONNECT_TIMEOUT_MS = 5_000
+    const val READ_TIMEOUT_MS = 7_000
+    const val MAX_BYTES = 1_000_000
+    const val MIN_REQUEST_MS = 500L
+    const val MAX_FINDINGS = 5
+    const val MAX_PLACE_TRIES = 6
+  }
+}

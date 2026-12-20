@@ -192,6 +192,8 @@ class LlmEngine(private val appContext: Context) {
     tools: List<ToolProvider>,
     images: List<ByteArray> = emptyList(),
     think: Boolean = false,
+    /** A smaller answer limit than usual, for short jobs such as writing search words. */
+    maxTokens: Int? = null,
     onThought: (String) -> Unit = {},
     onText: (String) -> Unit,
   ) {
@@ -210,7 +212,8 @@ class LlmEngine(private val appContext: Context) {
             tools = tools,
             samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = 1.0),
             maxOutputToken =
-              if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
+              maxTokens
+                ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
           )
         val active = current.createConversation(config)
         conversation = active

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -147,6 +148,30 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           )
         }
       }
+      Text("Web search", style = MaterialTheme.typography.titleSmall)
+      val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
+      val mobileData by app.webSettings.mobileData.collectAsStateWithLifecycle()
+      SettingSwitch(
+        title = "Search automatically",
+        detail =
+          "When you're online, look up news, weather, prices and other things that change. " +
+            "The globe in the message box looks up every message.",
+        checked = autoSearch,
+        onChange = { app.webSettings.setAuto(it) },
+      )
+      SettingSwitch(
+        title = "Use mobile data without asking",
+        detail = "Otherwise the app asks first when you're not on Wi-Fi.",
+        checked = mobileData,
+        onChange = { app.webSettings.setMobileData(it) },
+      )
+      Text(
+        "A search sends only a few search words to Wikipedia and DuckDuckGo, or to Open-Meteo " +
+          "for weather and ExchangeRate-API for currencies. Your chats stay on this phone. " +
+          "Offline, the AI answers from what it already knows.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
       Text("Privacy", style = MaterialTheme.typography.titleSmall)
       Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -198,5 +223,35 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         Text("Clear my profile")
       }
     }
+  }
+}
+
+/** A setting with a title, a line of explanation and a switch. */
+@Composable
+private fun SettingSwitch(
+  title: String,
+  detail: String,
+  checked: Boolean,
+  onChange: (Boolean) -> Unit,
+) {
+  Row(
+    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    modifier =
+      Modifier.fillMaxWidth()
+        .toggleable(
+          value = checked,
+          role = androidx.compose.ui.semantics.Role.Switch,
+          onValueChange = onChange,
+        ),
+  ) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+      Text(title, style = MaterialTheme.typography.bodyLarge)
+      Text(
+        detail,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    Switch(checked = checked, onCheckedChange = null)
   }
 }
