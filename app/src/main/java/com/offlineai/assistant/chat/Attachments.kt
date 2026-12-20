@@ -113,10 +113,15 @@ class AttachmentStore(private val context: Context) {
             PageText.isSavedPage(name, decoded) -> PageText.extract(decoded, MAX_TEXT_CHARS)
             // A Rich Text file (WordPad, TextEdit): its words, not its formatting codes.
             RtfText.isRtf(decoded) -> RtfText.extract(decoded, MAX_TEXT_CHARS)
+            // A calendar invite (.ics) or a contact card (.vcf): events and contacts as lines.
+            CalendarText.isCalendar(decoded) || CalendarText.isContact(decoded) ->
+              CalendarText.extract(decoded, MAX_TEXT_CHARS).ifBlank { decoded.take(MAX_TEXT_CHARS) }
             else -> decoded.take(MAX_TEXT_CHARS)
           }
         if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
-        val plain = !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded)
+        val plain =
+          !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded) &&
+            !CalendarText.isCalendar(decoded) && !CalendarText.isContact(decoded)
         val cut =
           raw.size >= MAX_FILE_BYTES ||
             (if (plain) decoded.length > MAX_TEXT_CHARS
