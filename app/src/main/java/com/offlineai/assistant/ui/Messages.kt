@@ -617,10 +617,11 @@ private fun ReasoningSection(thought: String) {
 @Composable
 private fun AttachmentsInMessage(list: List<Attachment>) {
   if (list.isEmpty()) return
-  val app = LocalContext.current.applicationContext as OfflineAiApp
+  val context = LocalContext.current
   for (att in list) {
     if (att.isImage) {
-      val thumb = remember(att.id) { app.attachments.thumbnail(att) }
+      val thumb =
+        remember(att.id) { (context.applicationContext as OfflineAiApp).attachments.thumbnail(att) }
       if (thumb != null) {
         Image(
           bitmap = thumb.asImageBitmap(),
