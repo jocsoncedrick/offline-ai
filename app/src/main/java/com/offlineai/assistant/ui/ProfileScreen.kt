@@ -173,46 +173,25 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Text("Privacy", style = MaterialTheme.typography.titleSmall)
-      Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-          Text("Lock the app", style = MaterialTheme.typography.bodyLarge)
-          Text(
-            if (canUseLock(context))
-              "Ask for your fingerprint, face or screen lock each time the app is opened. " +
-                "Screenshots are blocked while this is on."
-            else "Set up a screen lock or fingerprint in your phone's settings to use this.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-        Switch(
-          checked = lockOn,
-          enabled = lockOn || canUseLock(context),
-          onCheckedChange = { wantOn ->
-            val activity = context as? FragmentActivity
-            if (wantOn && activity != null) {
-              // Prove it is really the owner before turning the lock on.
-              authenticate(
-                activity,
-                "Turn on app lock",
-                onSuccess = { app.lock.setEnabled(true) },
-                onFailure = {},
-              )
-            } else {
-              app.lock.setEnabled(false)
-            }
-          },
-        )
-      }
-      SettingSwitch(
-        title = "Hide from screenshots",
-        detail =
-          if (lockOn) "On while the app lock is on."
-          else "Block screenshots and screen recording, and blank the app in the recent-apps list.",
-        checked = hideScreens || lockOn,
-        enabled = !lockOn,
-        onChange = { app.lock.setHideScreens(it) },
+      PrivacySettings(
+        lockOn = lockOn,
+        canLock = canUseLock(context),
+        hideScreens = hideScreens,
+        onLockChange = { wantOn ->
+          val activity = context as? FragmentActivity
+          if (wantOn && activity != null) {
+            // Prove it is really the owner before turning the lock on.
+            authenticate(
+              activity,
+              "Turn on app lock",
+              onSuccess = { app.lock.setEnabled(true) },
+              onFailure = {},
+            )
+          } else {
+            app.lock.setEnabled(false)
+          }
+        },
+        onHideScreensChange = { app.lock.setHideScreens(it) },
       )
       Button(
         onClick = {
@@ -233,6 +212,43 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         Text("Clear my profile")
       }
     }
+  }
+}
+
+/** The app lock and "Hide from screenshots" switches. */
+@Composable
+fun PrivacySettings(
+  lockOn: Boolean,
+  canLock: Boolean,
+  hideScreens: Boolean,
+  onLockChange: (Boolean) -> Unit,
+  onHideScreensChange: (Boolean) -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text("Privacy", style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+      Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Text("Lock the app", style = MaterialTheme.typography.bodyLarge)
+        Text(
+          if (canLock)
+            "Ask for your fingerprint, face or screen lock each time the app is opened. " +
+              "Screenshots are blocked while this is on."
+          else "Set up a screen lock or fingerprint in your phone's settings to use this.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Switch(checked = lockOn, enabled = lockOn || canLock, onCheckedChange = onLockChange)
+    }
+    SettingSwitch(
+      title = "Hide from screenshots",
+      detail =
+        if (lockOn) "On while the app lock is on."
+        else "Block screenshots and screen recording, and blank the app in the recent-apps list.",
+      checked = hideScreens || lockOn,
+      enabled = !lockOn,
+      onChange = onHideScreensChange,
+    )
   }
 }
 

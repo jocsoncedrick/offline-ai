@@ -593,30 +593,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
   val renaming = chatToRename
   if (renaming != null) {
-    var name by remember(renaming.id) { mutableStateOf(renaming.title) }
-    AlertDialog(
-      onDismissRequest = { chatToRename = null },
-      title = { Text("Rename chat") },
-      text = {
-        OutlinedTextField(
-          value = name,
-          onValueChange = { name = it.replace('\n', ' ').take(ChatTitles.MAX_LENGTH) },
-          singleLine = true,
-          label = { Text("Name") },
-        )
+    RenameChatDialog(
+      chat = renaming,
+      onSave = { name ->
+        vm.renameChat(renaming.id, name)
+        chatToRename = null
       },
-      confirmButton = {
-        TextButton(
-          enabled = name.isNotBlank(),
-          onClick = {
-            vm.renameChat(renaming.id, name)
-            chatToRename = null
-          },
-        ) {
-          Text("Save")
-        }
-      },
-      dismissButton = { TextButton(onClick = { chatToRename = null }) { Text("Cancel") } },
+      onDismiss = { chatToRename = null },
     )
   }
 
@@ -687,4 +670,26 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
     )
   }
+}
+
+/** Asks for a new name for a saved chat. */
+@Composable
+fun RenameChatDialog(chat: ChatSummary, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+  var name by remember(chat.id) { mutableStateOf(chat.title) }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Rename chat") },
+    text = {
+      OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.replace('\n', ' ').take(ChatTitles.MAX_LENGTH) },
+        singleLine = true,
+        label = { Text("Name") },
+      )
+    },
+    confirmButton = {
+      TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save") }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+  )
 }
