@@ -30,7 +30,8 @@ class VoiceInput(private val context: Context) {
 
   fun isAvailable(): Boolean = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
-  fun start(onText: (String) -> Unit, onProblem: (String) -> Unit) {
+  /** @param language a language tag such as "ar-AE" to listen for, or "" for the phone's language. */
+  fun start(language: String = "", onText: (String) -> Unit, onProblem: (String) -> Unit) {
     if (_listening.value) return
     if (!isAvailable()) {
       onProblem("Voice input is not available offline on this phone.")
@@ -69,6 +70,7 @@ class VoiceInput(private val context: Context) {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        if (language.isNotEmpty()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
       }
     _listening.value = true
     r.startListening(intent)
@@ -100,8 +102,8 @@ class VoiceInput(private val context: Context) {
         "Allow the microphone for Offline AI in the phone's settings to use voice input."
       SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
       SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-        "The offline speech pack for your language is missing. Download it in the phone's " +
-          "settings under language and voice input."
+        "The offline speech pack for this language is missing. Download it in the phone's " +
+          "settings under language and voice input, or pick another language in Settings."
       else -> "Voice input stopped working. Please try again."
     }
 }

@@ -16,6 +16,32 @@ enum class SpeechSpeed(val label: String, val rate: Float) {
   }
 }
 
+/** Languages the microphone can listen for, as language tags with their names. "" is the phone's own language. */
+object ListenLanguages {
+  val ALL =
+    listOf(
+      "" to "Phone's language",
+      "en-US" to "English",
+      "ar-AE" to "Arabic",
+      "hi-IN" to "Hindi",
+      "ur-PK" to "Urdu",
+      "fil-PH" to "Filipino",
+      "ml-IN" to "Malayalam",
+      "ta-IN" to "Tamil",
+      "bn-IN" to "Bengali",
+      "fr-FR" to "French",
+      "es-ES" to "Spanish",
+      "de-DE" to "German",
+      "ru-RU" to "Russian",
+      "zh-CN" to "Chinese",
+    )
+
+  /** The tag if it is one of [ALL], otherwise "" (the phone's language). */
+  fun clean(tag: String?): String = tag?.takeIf { t -> ALL.any { it.first == t } }.orEmpty()
+
+  fun label(tag: String): String = ALL.firstOrNull { it.first == tag }?.second ?: ALL.first().second
+}
+
 /** The person's voice choices, kept on the phone. */
 class VoiceSettings(context: Context) {
   private val prefs = context.getSharedPreferences("voice_options", Context.MODE_PRIVATE)
@@ -50,9 +76,20 @@ class VoiceSettings(context: Context) {
     prefs.edit().putString(KEY_SPEED, speed.name).apply()
   }
 
+  private val _listenLanguage = MutableStateFlow(ListenLanguages.clean(prefs.getString(KEY_LISTEN_LANGUAGE, "")))
+  /** The language the microphone listens for, as a tag such as "ar-AE", or "" for the phone's language. */
+  val listenLanguage: StateFlow<String> = _listenLanguage
+
+  fun setListenLanguage(tag: String) {
+    val clean = ListenLanguages.clean(tag)
+    _listenLanguage.value = clean
+    prefs.edit().putString(KEY_LISTEN_LANGUAGE, clean).apply()
+  }
+
   private companion object {
     const val KEY_SPEED = "speech_speed"
     const val KEY_READ_ALOUD = "read_spoken_answers"
     const val KEY_HANDS_FREE = "hands_free"
+    const val KEY_LISTEN_LANGUAGE = "listen_language"
   }
 }

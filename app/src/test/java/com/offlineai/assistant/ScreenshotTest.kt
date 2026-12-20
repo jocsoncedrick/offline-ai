@@ -234,6 +234,7 @@ class ScreenshotTest {
           onReadAloud = {},
           onHandsFree = {},
           onSpeed = {},
+          listenLanguage = "ar-AE",
         )
       }
     }
