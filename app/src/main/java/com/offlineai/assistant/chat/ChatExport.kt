@@ -9,11 +9,14 @@ import java.util.Locale
 /** A whole chat as plain text, for sharing or saving outside the app. */
 object ChatExport {
   private val DATE = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.ENGLISH)
+  private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
 
   /**
    * The chat's title, when it was last used, then each question and answer in order.
    * Answers lose their Markdown marks, photos and files are named but not included,
    * and failed answers are left out. Reasoning from "Think harder" is not included.
+   * A chat that runs over more than one day gets a line with the full date (never "Today",
+   * which would be wrong by the time someone reads it) before each day's first message.
    */
   fun plainText(chat: Chat, zone: ZoneId = ZoneId.systemDefault()): String {
     val out = StringBuilder()
@@ -21,10 +24,21 @@ object ChatExport {
     out.append("Offline AI chat, ")
       .append(DATE.format(Instant.ofEpochMilli(chat.updatedAt).atZone(zone)))
       .append('\n')
-    for (m in chat.messages) {
-      if (m.isError) continue
+    val shown =
+      chat.messages.filter { m ->
+        !m.isError &&
+          (m.attachments.isNotEmpty() ||
+            (if (m.fromUser) m.text.isNotBlank() else AnswerFormat.plain(m.text).isNotBlank()))
+      }
+    val dayOf = { m: ChatMessage -> Instant.ofEpochMilli(m.time).atZone(zone).toLocalDate() }
+    val manyDays = shown.map(dayOf).distinct().size > 1
+    var lastDay: java.time.LocalDate? = null
+    for (m in shown) {
       val body = if (m.fromUser) m.text.trim() else AnswerFormat.plain(m.text).trim()
-      if (body.isEmpty() && m.attachments.isEmpty()) continue
+      if (manyDays && dayOf(m) != lastDay) {
+        lastDay = dayOf(m)
+        out.append("\n--- ").append(DAY.format(lastDay)).append(" ---\n")
+      }
       out.append('\n').append(if (m.fromUser) "You:" else "Offline AI:").append('\n')
       for (a in m.attachments) {
         out.append(if (a.isImage) "[Photo: " else "[File: ").append(a.name).append("]\n")
