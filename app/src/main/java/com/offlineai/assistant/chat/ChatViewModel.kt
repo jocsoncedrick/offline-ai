@@ -614,6 +614,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _streaming.value = ""
     _streamingThought.value = ""
     _status.value = null
+    // Keeps the answer going if the app is switched away from (see BackgroundAnswers).
+    app.answers.started()
+    var readyText: String? = null
     job =
       viewModelScope.launch {
         // Save the question straight away so it is not lost if the app is closed.
@@ -735,6 +738,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
         val finished = shown + reply
         save(answeringChatId, answeringCreatedAt, finished)
+        if (!reply.isError) readyText = reply.text
         if (mine == generation) {
           _messages.value = finished
           _streaming.value = null
@@ -744,6 +748,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           updateSuggestion()
         }
       }
+    job?.invokeOnCompletion { app.answers.finished(readyText) }
   }
 
   /**
