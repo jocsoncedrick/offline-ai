@@ -18,6 +18,7 @@ object WhatsNew {
       R.string.new_look,
       R.string.new_files,
       R.string.new_widget,
+      R.string.new_calculator,
     )
 
   private const val PREFS = "whats_new"

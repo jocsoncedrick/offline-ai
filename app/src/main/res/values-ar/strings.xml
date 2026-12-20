@@ -512,7 +512,7 @@
     <string name="no_mail_app_found">لم يُعثر على تطبيق بريد في هذا الهاتف.</string>
     <string name="whats_new_title">الجديد في هذا الإصدار</string>
     <string name="new_background">تستمر الإجابة عند الانتقال إلى تطبيق آخر.</string>
-    <string name="new_buttons">يمكن للإجابات الإضافة إلى التقويم، وضبط مؤقت أو منبه، وفتح الخرائط، أو فتح رسالة في تطبيق البريد.</string>
+    <string name="new_buttons">يمكن للإجابات الإضافة إلى التقويم، وضبط مؤقت أو منبه، وفتح الخرائط، وفتح رسالة في تطبيق البريد، أو إرسال رسالة عبر واتساب.</string>
     <string name="new_links">يمكن الضغط على الروابط والعناوين وأرقام الهواتف في الإجابات.</string>
     <string name="new_look">اختر المظهر الفاتح أو الداكن، واستخدم التطبيق بالعربية، من الإعدادات.</string>
     <string name="new_files">يمكن قراءة الملاحظات الصوتية والتسجيلات وملفات وورد وإكسل وباوربوينت القديمة.</string>
@@ -521,4 +521,5 @@
     <string name="send_in_whatsapp">إرسال عبر واتساب</string>
     <string name="send_as_message">إرسال كرسالة</string>
     <string name="you_pick_who">تختار المستلم وترسلها بنفسك</string>
+    <string name="new_calculator">تحوّل الآلة الحاسبة أيضًا ضغط الإطارات والذهب بالتولة والسعرات والقدرة الحصانية والساعات.</string>
 </resources>
