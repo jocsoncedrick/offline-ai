@@ -106,4 +106,21 @@ class BackgroundAnswersTest {
     assertEquals(0, answers.running.value)
     assertNull(shown().firstOrNull())
   }
+
+  @Test fun notificationStopButtonStopsTheAnswer() {
+    var stops = 0
+    answers.started(stop = { stops++ })
+    answers.stopFromNotification()
+    assertEquals(1, stops)
+    answers.finished(null)
+    // Once nothing is being written, the button does nothing.
+    answers.stopFromNotification()
+    assertEquals(1, stops)
+  }
+
+  @Test fun stopIntentGoesToTheService() {
+    val intent = shadowOf(AnswerService.stopIntent(context)).savedIntent
+    assertEquals(AnswerService.ACTION_STOP, intent.action)
+    assertEquals(AnswerService::class.java.name, intent.component?.className)
+  }
 }

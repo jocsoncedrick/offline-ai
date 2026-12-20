@@ -679,7 +679,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _streamingThought.value = ""
     _status.value = null
     // Keeps the answer going if the app is switched away from (see BackgroundAnswers).
-    app.answers.started()
+    app.answers.started(stop = { stop() })
     var readyText: String? = null
     job =
       viewModelScope.launch {

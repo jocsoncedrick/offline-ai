@@ -40,10 +40,23 @@ class BackgroundAnswers(
     current = this
   }
 
-  /** Call when an answer starts. */
-  fun started() {
+  /** Stops the answer being written; set by the screen that started it. */
+  @Volatile private var stopper: (() -> Unit)? = null
+
+  /**
+   * Call when an answer starts.
+   *
+   * @param stop stops that answer, for the Stop button on the notification.
+   */
+  fun started(stop: (() -> Unit)? = null) {
+    if (stop != null) stopper = stop
     _running.update { it + 1 }
     AnswerService.start(context)
+  }
+
+  /** Stops the answer being written, from the notification. Keeps whatever was written so far. */
+  fun stopFromNotification() {
+    stopper?.invoke()
   }
 
   /**
@@ -53,6 +66,7 @@ class BackgroundAnswers(
    */
   fun finished(answer: String?) {
     _running.update { (it - 1).coerceAtLeast(0) }
+    if (_running.value == 0) stopper = null
     if (answer != null && !onScreen()) notifyReady(answer)
   }
 
