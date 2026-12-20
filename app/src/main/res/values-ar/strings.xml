@@ -431,4 +431,14 @@
     <string name="audio_not_supported">لا يستطيع نموذج الذكاء الاصطناعي هذا الاستماع إلى التسجيلات. جرّب أحد نماذج Gemma 4، أو اكتب ما قيل.</string>
     <string name="attached_recording">تسجيل صوتي مرفق</string>
     <string name="recording_to_send">التسجيل المرسل</string>
+    <string name="share_answer">مشاركة الإجابة</string>
+    <string name="no_app_to_share">لم يُعثر على تطبيق للمشاركة.</string>
+    <string name="no_email_app">لم يُعثر على تطبيق بريد. يمكنك الكتابة إلى %1$s.</string>
+    <string name="share_spreadsheet">حفظ جدول البيانات أو مشاركته</string>
+    <string name="spreadsheet_not_saved">تعذّر حفظ جدول البيانات.</string>
+    <string name="voice_unavailable">الإدخال الصوتي غير متاح دون اتصال على هذا الهاتف.</string>
+    <string name="voice_not_caught">لم أسمع ذلك جيدًا. حاول مرة أخرى.</string>
+    <string name="voice_needs_mic">اسمح لتطبيق Offline AI باستخدام الميكروفون من إعدادات الهاتف لاستخدام الإدخال الصوتي.</string>
+    <string name="voice_pack_missing">حزمة الكلام دون اتصال لهذه اللغة غير موجودة. نزّلها من إعدادات الهاتف ضمن اللغة والإدخال الصوتي، أو اختر لغة أخرى من الإعدادات.</string>
+    <string name="voice_stopped">توقف الإدخال الصوتي عن العمل. حاول مرة أخرى.</string>
 </resources>

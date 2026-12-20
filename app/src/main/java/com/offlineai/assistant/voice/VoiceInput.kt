@@ -8,6 +8,8 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.offlineai.assistant.Languages
+import com.offlineai.assistant.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -34,7 +36,7 @@ class VoiceInput(private val context: Context) {
   fun start(language: String = "", onText: (String) -> Unit, onProblem: (String) -> Unit) {
     if (_listening.value) return
     if (!isAvailable()) {
-      onProblem("Voice input is not available offline on this phone.")
+      onProblem(words(R.string.voice_unavailable))
       return
     }
     this.onText = onText
@@ -56,7 +58,7 @@ class VoiceInput(private val context: Context) {
             results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
           finish()
           if (text.isNotBlank()) this@VoiceInput.onText?.invoke(text)
-          else this@VoiceInput.onProblem?.invoke("I did not catch that. Please try again.")
+          else this@VoiceInput.onProblem?.invoke(words(R.string.voice_not_caught))
         }
 
         override fun onError(error: Int) {
@@ -97,13 +99,12 @@ class VoiceInput(private val context: Context) {
   private fun describe(error: Int): String =
     when (error) {
       SpeechRecognizer.ERROR_NO_MATCH,
-      SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I did not catch that. Please try again."
-      SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-        "Allow the microphone for Offline AI in the phone's settings to use voice input."
+      SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> words(R.string.voice_not_caught)
+      SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> words(R.string.voice_needs_mic)
       SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-      SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-        "The offline speech pack for this language is missing. Download it in the phone's " +
-          "settings under language and voice input, or pick another language in Settings."
-      else -> "Voice input stopped working. Please try again."
+      SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> words(R.string.voice_pack_missing)
+      else -> words(R.string.voice_stopped)
     }
+
+  private fun words(id: Int): String = Languages.wrap(context).getString(id)
 }
