@@ -96,4 +96,16 @@ class AnswerFormatTest {
     assertEquals("", AnswerFormat.codeLanguage(""))
     assertEquals("", AnswerFormat.codeLanguage("<tag>"))
   }
+
+  @Test fun readAloudNamesCodeAndReadsTablesRowByRow() {
+    assertEquals(
+      "Steps\n\nOpen the app\nTap Save\n\n(A piece of Python code, not read aloud.)\n\n" +
+        "Phone: S24, RAM: 12 GB.\nPhone: S23, RAM: 8 GB.",
+      AnswerFormat.spoken(
+        "## Steps\n- Open the **app**\n- Tap Save\n\n```py\nprint(1)\n```\n\n---\n\n" +
+          "| Phone | RAM |\n|---|---|\n| S24 | 12 GB |\n| S23 | 8 GB |"
+      ),
+    )
+    assertEquals("(A piece of code, not read aloud.)", AnswerFormat.spoken("```\nx = 1\n```"))
+  }
 }

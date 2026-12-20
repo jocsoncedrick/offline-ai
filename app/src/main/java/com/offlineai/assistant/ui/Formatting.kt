@@ -13,6 +13,9 @@ import com.offlineai.assistant.BuildConfig
 /** The answer as plain text without Markdown marks, for copying, sharing and reading aloud. */
 fun plainAnswer(text: String): String = AnswerFormat.plain(text)
 
+/** An answer as it is read aloud (see [AnswerFormat.spoken]). */
+fun spokenAnswer(text: String): String = AnswerFormat.spoken(text)
+
 fun copyToClipboard(context: Context, text: String) {
   val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
   clipboard.setPrimaryClip(ClipData.newPlainText("Offline AI", text))
