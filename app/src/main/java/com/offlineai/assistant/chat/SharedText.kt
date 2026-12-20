@@ -36,6 +36,9 @@ object FileKinds {
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" to ".xlsx",
       "application/vnd.openxmlformats-officedocument.presentationml.presentation" to ".pptx",
       "application/epub+zip" to ".epub",
+      "application/vnd.oasis.opendocument.text" to ".odt",
+      "application/vnd.oasis.opendocument.spreadsheet" to ".ods",
+      "application/vnd.oasis.opendocument.presentation" to ".odp",
       "text/html" to ".html",
     )
 

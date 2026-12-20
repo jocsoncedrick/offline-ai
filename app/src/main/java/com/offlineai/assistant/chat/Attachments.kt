@@ -87,10 +87,11 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".xlsx")) return@withContext addExcel(uri, name)
       if (lower.endsWith(".pptx")) return@withContext addSlides(uri, name)
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
+      if (ODF_ENDINGS.any { lower.endsWith(it) }) return@withContext addOpenDocument(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
           "$name can't be read yet. Text files, PDFs, Word (.docx), Excel (.xlsx), " +
-            "PowerPoint (.pptx) and e-book (.epub) files work. " +
+            "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp) and e-book (.epub) files work. " +
             "For other files, copy the text and paste it into the message."
         )
       }
@@ -183,6 +184,20 @@ class AttachmentStore(private val context: Context) {
     }
   }
 
+  private fun addOpenDocument(uri: Uri, name: String): AttachResult {
+    return try {
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { OdfText.extract(it, MAX_TEXT_CHARS) }
+          ?: return AttachResult.Problem("$name could not be read. It may not be an OpenDocument file.")
+      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+      val att = Attachment(UUID.randomUUID().toString(), name, false)
+      fileFor(att).writeText(text)
+      AttachResult.Added(att)
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be password-protected or damaged.")
+    }
+  }
+
   private fun addEbook(uri: Uri, name: String): AttachResult {
     return try {
       val text =
@@ -225,6 +240,7 @@ class AttachmentStore(private val context: Context) {
     const val MAX_FILE_BYTES = 400_000
     const val MAX_TEXT_CHARS = 120_000
     const val MAX_PDF_PAGES = 30
+    private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
       listOf(".doc", ".xls", ".ppt", ".zip", ".rar", ".apk")
 
