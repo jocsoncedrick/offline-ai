@@ -60,8 +60,7 @@ up/down on answers, "Save as template" plus a Templates list, optional app lock
 (fingerprint/face/screen lock via `androidx.biometric`, blocks screenshots while on),
 a Rewrite quick action and "Rewrite with Offline AI" in other apps' selection menu.
 Not done:
-- **"Think harder"**: needs LiteRT-LM's thinking output, which could not be checked
-  without a device. `LlmEngine` currently sends `enable_thinking = false`.
+- **"Think harder"**: built later, see "Think harder and today's date" below.
 - **Translated app interface**: all ~150 labels are hard-coded English. Right-to-left
   text already lays out correctly (`supportsRtl` is on). Needs string resources and
   reviewed translations.
@@ -94,8 +93,19 @@ GPU vs CPU, voice, app lock, and everything below.
   `updates/manifest.json` and merge to `main`. Model entries need id, displayName, repo, a
   40-character commit, fileName ending `.litertlm`, sizeBytes and minRamGb.
 
+## Think harder and today's date
+- A "Think harder" chip starts the quick-action row. When on (saved in prefs `chat_options`),
+  `LlmEngine.generate` sends `enable_thinking = true` and allows 2,048 output tokens
+  (`MAX_ANSWER_TOKENS_THINKING`). Gemma 4's reasoning arrives in `Message.channels["thought"]`,
+  is shown live while it is written, and is saved in `ChatMessage.thought`, folded under
+  "Show reasoning". It is never sent back to the model as history.
+- The system prompt now ends with today's date and the phone's time (`Prompts.dateLine`).
+
 ## Not built yet
-- "Think harder", translated app labels, PDF/Word reading, audio input.
+- Translated app labels, Word reading, audio input.
+- Ideas from similar open-source apps (surveyed 20 Dec 2026): hands-free voice chat, assistant
+  personas, chat search, a "hide from screenshots" switch, and Gemma 4's faster MTP model files
+  (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download).
 
 Standing rules for every milestone: the app updates only through Google Play and
 never downloads executable code; large downloads use WorkManager, Wi-Fi only by

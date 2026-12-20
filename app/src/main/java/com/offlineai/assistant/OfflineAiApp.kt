@@ -59,6 +59,13 @@ class OfflineAiApp : Application() {
   lateinit var templates: TemplateStore
     private set
 
+  /** The person's web search choices. */
+  lateinit var webSettings: com.offlineai.assistant.web.WebSettings
+    private set
+
+  /** Looks things up on the web when a question needs up-to-date information. */
+  val web: com.offlineai.assistant.web.WebSearch by lazy { com.offlineai.assistant.web.WebSearch() }
+
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
   private var inForeground = false
@@ -81,6 +88,7 @@ class OfflineAiApp : Application() {
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
+    webSettings = com.offlineai.assistant.web.WebSettings(this)
     attachments = com.offlineai.assistant.chat.AttachmentStore(this)
     com.offlineai.assistant.update.UpdateWorker.schedule(this, updates.enabled.value)
     theme = ThemeStore(this)

@@ -9,11 +9,21 @@ import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.llm.CalculatorTool
 import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.llm.Turn
+import com.offlineai.assistant.web.Network
+import com.offlineai.assistant.web.NetworkKind
+import com.offlineai.assistant.web.WebIntent
+import com.offlineai.assistant.web.WebNeed
+import com.offlineai.assistant.web.WebPrompt
+import com.offlineai.assistant.web.WebSource
+import com.offlineai.assistant.web.WebUse
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -52,6 +62,66 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val _streaming = MutableStateFlow<String?>(null)
   val streaming: StateFlow<String?> = _streaming
 
+  private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
+
+  /** "Think harder": the model reasons step by step before it answers. Slower, but more careful. */
+  private val _thinkHarder = MutableStateFlow(chatPrefs.getBoolean(KEY_THINK, false))
+  val thinkHarder: StateFlow<Boolean> = _thinkHarder
+
+  /** The reasoning being written right now, while "Think harder" is on. */
+  private val _streamingThought = MutableStateFlow("")
+  val streamingThought: StateFlow<String> = _streamingThought
+
+  fun setThinkHarder(on: Boolean) {
+    _thinkHarder.value = on
+    chatPrefs.edit().putBoolean(KEY_THINK, on).apply()
+  }
+
+  /** The globe button: look up every message on the web while the phone is online. */
+  private val _webSearch = MutableStateFlow(chatPrefs.getBoolean(KEY_WEB, false))
+  val webSearch: StateFlow<Boolean> = _webSearch
+
+  fun setWebSearch(on: Boolean) {
+    _webSearch.value = on
+    chatPrefs.edit().putBoolean(KEY_WEB, on).apply()
+  }
+
+  /** What the assistant is doing before it starts writing, such as "Searching the web…". */
+  private val _status = MutableStateFlow<String?>(null)
+  val status: StateFlow<String?> = _status
+
+  /** True while the person is asked whether a search may use mobile data. */
+  private val _askMobileData = MutableStateFlow(false)
+  val askMobileData: StateFlow<Boolean> = _askMobileData
+  private var mobileDataAnswer: CompletableDeferred<Boolean>? = null
+
+  /** The person's answer to the mobile data question. */
+  fun answerMobileData(allow: Boolean, always: Boolean = false) {
+    if (allow && always) app.webSettings.setMobileData(true)
+    mobileDataAnswer?.complete(allow)
+  }
+
+  private val _searchResults = MutableStateFlow<List<ChatMatch>?>(null)
+  /** Chats matching the search box in the history list, or null while the box is empty. */
+  val searchResults: StateFlow<List<ChatMatch>?> = _searchResults
+  private var searchJob: Job? = null
+  private var searchQuery = ""
+
+  fun search(query: String) {
+    searchJob?.cancel()
+    val q = query.trim()
+    searchQuery = q
+    if (q.isEmpty()) {
+      _searchResults.value = null
+      return
+    }
+    searchJob =
+      viewModelScope.launch {
+        delay(SEARCH_DELAY_MS)
+        _searchResults.value = repository.search(q)
+      }
+  }
+
   /** A short message to show the person once, such as an error. */
   private val _notice = MutableStateFlow<String?>(null)
   val notice: StateFlow<String?> = _notice
@@ -69,6 +139,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   init {
     viewModelScope.launch { repository.loadSummaries() }
+    // Saved, renamed or deleted chats change the results of a search that is still open.
+    viewModelScope.launch {
+      repository.summaries.collect { if (searchQuery.isNotEmpty()) search(searchQuery) }
+    }
   }
 
   val isAnswering: Boolean
@@ -133,8 +207,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   /** Leaves the current chat. An answer still being written is stopped and saved. */
   private fun detach() {
     stop()
+    mobileDataAnswer?.complete(false)
     generation++
     _streaming.value = null
+    _streamingThought.value = ""
+    _status.value = null
   }
 
   fun newChat() {
@@ -202,6 +279,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   fun stop() {
     if (isAnswering) {
       stopFlag?.set(true)
+      mobileDataAnswer?.complete(false)
       engine.stop()
     }
   }
@@ -267,6 +345,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(attached),
+      question = body,
+      webWanted = action == null && attached.isEmpty() && wantsWeb(body, earlier),
     )
     return true
   }
@@ -301,7 +381,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(userMessage.attachments),
+      question = userMessage.text,
+      webWanted =
+        action == null && userMessage.attachments.isEmpty() && wantsWeb(userMessage.text, earlier),
     )
+  }
+
+  /** Whether a message should be looked up on the web (if the phone is online). */
+  private fun wantsWeb(text: String, earlier: List<ChatMessage>): Boolean {
+    if (_webSearch.value) return true
+    if (!app.webSettings.auto.value) return false
+    if (WebIntent.classify(text) != WebNeed.NONE) return true
+    // A short follow-up ("and tomorrow?") to an answer that used the web searches again.
+    val last = earlier.lastOrNull()
+    return last != null && !last.fromUser && last.web == WebUse.SEARCHED &&
+      WebIntent.isShortFollowUp(text)
   }
 
   private fun answer(
@@ -309,6 +403,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     prompt: String,
     usesCalculator: Boolean,
     images: List<ByteArray> = emptyList(),
+    question: String = "",
+    webWanted: Boolean = false,
   ) {
     val mine = ++generation
     val stopped = AtomicBoolean(false)
@@ -316,17 +412,48 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val answeringChatId = chatId
     val answeringCreatedAt = createdAt
     val shown = _messages.value
+    val think = _thinkHarder.value
     _streaming.value = ""
+    _streamingThought.value = ""
+    _status.value = null
     job =
       viewModelScope.launch {
         // Save the question straight away so it is not lost if the app is closed.
         save(answeringChatId, answeringCreatedAt, shown)
 
         val written = StringBuilder()
+        val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
         var problem: String? = null
+        var sources = emptyList<WebSource>()
+        var webUse = WebUse.NONE
         try {
-          val history = buildHistory(earlier, Prompts.estimateTokens(prompt))
+          var finalPrompt = prompt
+          if (webWanted) {
+            val search = async {
+              try {
+                webStep(question, earlier, prompt, mine, stopped)
+              } catch (e: CancellationException) {
+                throw e
+              } catch (t: Throwable) {
+                // A web problem never stops the answer: the AI answers from what it knows.
+                WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.UNREACHABLE), emptyList(), WebUse.FAILED)
+              }
+            }
+            // Stop works straight away, even while a web service is slow to answer.
+            while (!search.isCompleted && !stopped.get()) delay(STOP_CHECK_MS)
+            if (stopped.get()) {
+              search.cancel()
+              throw Stopped()
+            }
+            val step = search.await()
+            finalPrompt = step.prompt
+            sources = step.sources
+            webUse = step.use
+          }
+          if (mine == generation) _status.value = null
+          if (stopped.get()) throw Stopped()
+          val history = buildHistory(earlier, Prompts.estimateTokens(finalPrompt))
           val tools =
             if (usesCalculator) {
               listOf(
@@ -339,12 +466,26 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
               emptyList()
             }
-          val base = AppConfig.SYSTEM_PROMPT + profileStore.profile.value.systemAddition()
+          val base =
+            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition()
           val system = if (usesCalculator) base + AppConfig.CALCULATOR_PROMPT else base
-          engine.generate(system, history, prompt, tools, images) { piece ->
+          engine.generate(
+            system,
+            history,
+            finalPrompt,
+            tools,
+            images,
+            think = think,
+            onThought = { piece ->
+              val soFar = synchronized(thinking) { thinking.append(piece).toString() }
+              if (mine == generation) _streamingThought.value = soFar
+            },
+          ) { piece ->
             val soFar = synchronized(written) { written.append(piece).toString() }
             if (mine == generation) _streaming.value = soFar
           }
+        } catch (e: Stopped) {
+          // Stopped before the answer started: the reply below says so.
         } catch (e: CancellationException) {
           throw e
         } catch (t: Throwable) {
@@ -352,6 +493,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val text = synchronized(written) { written.toString() }.trim()
+        val thought = synchronized(thinking) { thinking.toString() }.trim()
         val now = System.currentTimeMillis()
         val reply =
           when {
@@ -363,10 +505,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 time = now,
                 calculations = calculations.toList(),
                 stopped = stopped.get(),
+                thought = thought,
+                sources = sources,
+                web = webUse,
               )
             problem != null -> ChatMessage(newId(), false, problem, now, isError = true)
             stopped.get() ->
               ChatMessage(newId(), false, "Stopped.", now, stopped = true, isError = true)
+            thought.isNotEmpty() ->
+              ChatMessage(
+                newId(),
+                false,
+                "The AI used all its room for thinking and did not get to the answer. " +
+                  "Please try again, ask a shorter question, or switch off Think harder.",
+                now,
+                isError = true,
+                thought = thought,
+              )
             else ->
               ChatMessage(
                 newId(),
@@ -381,15 +536,119 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (mine == generation) {
           _messages.value = finished
           _streaming.value = null
+          _streamingThought.value = ""
+          _status.value = null
           if (problem != null && text.isNotEmpty()) _notice.value = problem
           updateSuggestion()
         }
       }
   }
 
+  /** Stops an answer that has not started yet, such as during a web search. */
+  private class Stopped : Exception()
+
+  private class WebStep(val prompt: String, val sources: List<WebSource>, val use: String)
+
+  /**
+   * Looks the question up on the web, if the phone is online and the person allows it, and
+   * returns the message for the model with the results in front of it.
+   */
+  private suspend fun webStep(
+    question: String,
+    earlier: List<ChatMessage>,
+    prompt: String,
+    mine: Int,
+    stopped: AtomicBoolean,
+  ): WebStep {
+    val network = Network.current(app)
+    if (network == NetworkKind.OFFLINE) {
+      return WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.OFFLINE), emptyList(), WebUse.OFFLINE)
+    }
+    if (network == NetworkKind.MOBILE && !app.webSettings.mobileData.value) {
+      if (mine == generation) _status.value = "Waiting for your OK to use mobile data…"
+      if (!askForMobileData() || stopped.get()) {
+        return WebStep(
+          WebPrompt.withoutWeb(prompt, WebPrompt.NOT_SEARCHED),
+          emptyList(),
+          WebUse.DECLINED,
+        )
+      }
+    }
+    if (mine == generation) _status.value = "Searching the web…"
+    val query = writeQuery(question, earlier)
+    if (stopped.get()) return WebStep(prompt, emptyList(), WebUse.NONE)
+
+    val room = (maxPromptTokens() - Prompts.estimateTokens(prompt) - WEB_SPARE_TOKENS) * CHARS_PER_TOKEN
+    val budget = room.coerceAtMost(AppConfig.MAX_WEB_CHARS)
+    if (budget < MIN_WEB_CHARS) return WebStep(prompt, emptyList(), WebUse.NONE)
+
+    // The question first, then the search words (which also settle follow-ups such as "and tomorrow?").
+    val need =
+      listOf(question, query).map { WebIntent.classify(it) }.firstOrNull { it != WebNeed.NONE }
+        ?: WebNeed.GENERAL
+    val home = WebIntent.homeCity(java.time.ZoneId.systemDefault().id)
+    val results = app.web.lookUp(query, need, question, localCurrency(), home, budget)
+    return when {
+      results.findings.isNotEmpty() ->
+        WebStep(
+          WebPrompt.withResults(prompt, results),
+          results.findings.map { it.source },
+          WebUse.SEARCHED,
+        )
+      !results.reached ->
+        WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.UNREACHABLE), emptyList(), WebUse.FAILED)
+      else ->
+        WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.NOTHING_FOUND), emptyList(), WebUse.NOTHING)
+    }
+  }
+
+  /** Has the model turn the question into a few search words, using the last exchange. */
+  private suspend fun writeQuery(question: String, earlier: List<ChatMessage>): String {
+    val lastQuestion = earlier.lastOrNull { it.fromUser }?.text
+    val lastAnswer = earlier.lastOrNull { !it.fromUser && !it.isError }?.text
+    val written = StringBuilder()
+    try {
+      engine.generate(
+        WebPrompt.QUERY_SYSTEM,
+        emptyList(),
+        WebPrompt.queryRequest(question, lastQuestion, lastAnswer, Prompts.dateLine()),
+        emptyList(),
+        maxTokens = QUERY_TOKENS,
+      ) { piece -> synchronized(written) { written.append(piece) } }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (t: Throwable) {
+      // The question itself makes a good enough search.
+    }
+    val query = WebPrompt.cleanQuery(synchronized(written) { written.toString() })
+    return query.ifEmpty { WebPrompt.fallbackQuery(question) }
+  }
+
+  /** Asks the person whether a search may use mobile data, and waits for the answer. */
+  private suspend fun askForMobileData(): Boolean {
+    val reply = CompletableDeferred<Boolean>()
+    mobileDataAnswer = reply
+    _askMobileData.value = true
+    return try {
+      reply.await()
+    } finally {
+      _askMobileData.value = false
+      mobileDataAnswer = null
+    }
+  }
+
+  /** The currency of the phone's country, such as AED in the Emirates. */
+  private fun localCurrency(): String =
+    runCatching { java.util.Currency.getInstance(java.util.Locale.getDefault()).currencyCode }
+      .getOrNull() ?: "USD"
+
   /** The most tokens a single message may use, leaving room for the answer. */
   private fun maxPromptTokens(): Int =
-    engine.contextTokens - AppConfig.MAX_ANSWER_TOKENS - AppConfig.RESERVED_TOKENS
+    engine.contextTokens - answerTokens() - AppConfig.RESERVED_TOKENS
+
+  /** Room kept for the answer, and for the reasoning when "Think harder" is on. */
+  private fun answerTokens(): Int =
+    if (_thinkHarder.value) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS
 
   /**
    * Picks the last few question-and-answer pairs to remind the model of, as long
@@ -465,5 +724,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     const val MAX_FILES = 3
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
+    const val KEY_THINK = "think_harder"
+    const val KEY_WEB = "web_search"
+    /** Search words are short: a few tokens are enough. */
+    const val QUERY_TOKENS = 40
+    /** A cautious guess of how many characters of web text fit in one token. */
+    const val CHARS_PER_TOKEN = 3
+    /** Room kept for the instructions wrapped around the web results. */
+    const val WEB_SPARE_TOKENS = 300
+    /** Below this, there is no room for useful web results. */
+    const val MIN_WEB_CHARS = 600
+    /** How often a web search checks whether Stop was pressed. */
+    const val STOP_CHECK_MS = 100L
+    /** Waits for a pause in typing before searching. */
+    const val SEARCH_DELAY_MS = 250L
   }
 }

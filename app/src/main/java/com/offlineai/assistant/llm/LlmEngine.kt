@@ -181,6 +181,8 @@ class LlmEngine(private val appContext: Context) {
    *
    * @param history the few earlier messages the model should remember.
    * @param tools extra abilities, such as the calculator.
+   * @param think lets the model reason step by step before it answers ("Think harder").
+   * @param onThought called with each new piece of that reasoning.
    * @param onText called with each new piece of the answer.
    */
   suspend fun generate(
@@ -189,6 +191,10 @@ class LlmEngine(private val appContext: Context) {
     prompt: String,
     tools: List<ToolProvider>,
     images: List<ByteArray> = emptyList(),
+    think: Boolean = false,
+    /** A smaller answer limit than usual, for short jobs such as writing search words. */
+    maxTokens: Int? = null,
+    onThought: (String) -> Unit = {},
     onText: (String) -> Unit,
   ) {
     lock.withLock {
@@ -205,7 +211,9 @@ class LlmEngine(private val appContext: Context) {
               history.map { if (it.fromUser) Message.user(it.text) else Message.model(it.text) },
             tools = tools,
             samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = 1.0),
-            maxOutputToken = AppConfig.MAX_ANSWER_TOKENS,
+            maxOutputToken =
+              maxTokens
+                ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
           )
         val active = current.createConversation(config)
         conversation = active
@@ -215,6 +223,8 @@ class LlmEngine(private val appContext: Context) {
           val callback =
             object : MessageCallback {
               override fun onMessage(message: Message) {
+                val thought = message.channels[THOUGHT_CHANNEL]
+                if (!thought.isNullOrEmpty()) onThought(thought)
                 val piece = message.toString()
                 if (piece.isNotEmpty()) onText(piece)
               }
@@ -241,7 +251,7 @@ class LlmEngine(private val appContext: Context) {
                   Contents.of(images.map { Content.ImageBytes(it) } + Content.Text(prompt))
                 ),
               callback,
-              extraContext = mapOf("enable_thinking" to false),
+              extraContext = mapOf("enable_thinking" to think),
             )
           } catch (t: Throwable) {
             if (continuation.isActive) continuation.resumeWithException(t)
@@ -253,6 +263,8 @@ class LlmEngine(private val appContext: Context) {
 
   companion object {
     private const val TAG = "OfflineAiEngine"
+    /** Where the model's step-by-step reasoning arrives when thinking is on. */
+    private const val THOUGHT_CHANNEL = "thought"
     private const val KEY_GPU_ATTEMPT = "gpu_attempt_in_progress"
     private const val KEY_GPU_CRASHES = "gpu_crashes"
   }

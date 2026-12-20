@@ -64,7 +64,7 @@ fun QuickActionSheet(
           .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(action.label, style = MaterialTheme.typography.titleLarge)
+      Text(action.label, style = MaterialTheme.typography.headlineSmall)
 
       OutlinedTextField(
         value = text,

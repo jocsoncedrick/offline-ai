@@ -1,5 +1,9 @@
 package com.offlineai.assistant.chat
 
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 /**
  * The quick actions shown above the message box. Each one wraps the person's
  * text in a ready-made instruction for the AI model.
@@ -220,6 +224,16 @@ object Prompts {
    * A cautious estimate of how many tokens a text uses. English averages about four
    * letters per token; other scripts can need a token per character.
    */
+  /**
+   * Tells the model today's date and the time on the phone, which it cannot know by itself,
+   * so it can answer "what day is it" or write "see you next Monday" correctly.
+   */
+  fun dateLine(now: ZonedDateTime = ZonedDateTime.now()): String =
+    " Today is " + now.format(DATE_FORMAT) + " and the time is " + now.format(TIME_FORMAT) + "."
+
+  private val DATE_FORMAT = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
+  private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+
   fun estimateTokens(text: String): Int {
     var ascii = 0
     var other = 0

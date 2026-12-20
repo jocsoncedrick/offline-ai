@@ -2,6 +2,8 @@ package com.offlineai.assistant
 
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.web.WebSource
+import com.offlineai.assistant.web.WebUse
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,6 +32,9 @@ class ChatModelsTest {
               calculations = listOf("2 + 2 = 4"),
               stopped = true,
               isError = true,
+              thought = "Two and two make four.",
+              sources = listOf(WebSource("Dubai", "https://en.wikipedia.org/wiki/Dubai")),
+              web = WebUse.SEARCHED,
             ),
           ),
       )
@@ -48,6 +53,9 @@ class ChatModelsTest {
     assertTrue(loaded.calculations.isEmpty())
     assertFalse(loaded.stopped)
     assertFalse(loaded.isError)
+    assertEquals("", loaded.thought)
+    assertTrue(loaded.sources.isEmpty())
+    assertEquals(WebUse.NONE, loaded.web)
     val chat = Chat.fromJson(JSONObject("""{"id":"c"}"""))
     assertEquals("Chat", chat.title)
     assertTrue(chat.messages.isEmpty())
