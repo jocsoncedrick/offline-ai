@@ -31,6 +31,6 @@ class WhatsNewTest {
 
   @Test
   fun hasItems() {
-    assertTrue(WhatsNew.ITEMS.size in 3..10)
+    assertTrue(WhatsNew.ITEMS.size in 3..12)
   }
 }

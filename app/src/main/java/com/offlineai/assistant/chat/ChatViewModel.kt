@@ -1002,6 +1002,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   ): WebStep {
     val network = Network.current(app)
     if (network == NetworkKind.OFFLINE) {
+      // Exchange rates still work offline: Gulf pegs are fixed, others come from the last search.
+      if (WebIntent.classify(question) == WebNeed.CURRENCY) {
+        val saved = app.web.offlineCurrency(question, localCurrency())
+        if (saved != null) {
+          return WebStep(WebPrompt.withSavedRates(prompt, saved), emptyList(), WebUse.SAVED_RATES)
+        }
+      }
       return WebStep(WebPrompt.withoutWeb(prompt, WebPrompt.OFFLINE), emptyList(), WebUse.OFFLINE)
     }
     if (network == NetworkKind.MOBILE && !app.webSettings.mobileData.value) {

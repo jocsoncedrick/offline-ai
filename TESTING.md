@@ -284,3 +284,8 @@ issue #3.
 1. Copy a news article link (for example from Gulf News or The National) and send "Summarise this" with the link.
 2. The status should say "Reading the link…", and the answer should match the article, with the page under Sources.
 3. Try a link to a page that needs a sign-in: the answer should say it couldn't read the page.
+
+## Exchange rates offline
+
+1. Turn on flight mode and ask "100 dollars in dirhams": the answer should be 367.25 AED, with the offline note.
+2. With internet, ask "500 AED in rupees". Then turn on flight mode and ask again: the answer should use the saved rate and say its date.

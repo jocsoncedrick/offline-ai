@@ -536,4 +536,6 @@
     <string name="reading_link">جارٍ قراءة الرابط…</string>
     <string name="link_failed">تعذّر فتح الرابط، لذلك لم يطّلع الذكاء الاصطناعي على تلك الصفحة.</string>
     <string name="new_links_read">الصق رابط صفحة واسأل عنها، مثل \"لخّص هذا\"</string>
+    <string name="web_saved_rates">بدون إنترنت: يعتمد هذا على أسعار الربط الثابتة بالدولار أو آخر أسعار حفظها التطبيق.</string>
+    <string name="new_offline_rates">تحويل الدرهم والريال والدولار يعمل بدون إنترنت أيضاً</string>
 </resources>

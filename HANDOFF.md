@@ -366,3 +366,10 @@ text with `WebPrompt.withPages`; a page that can't be read gets `WebPrompt.linkU
 the note "The link couldn't be opened". This follows the same rules as web search: automatic
 search on, the mobile-data question, and offline notes. Pages built only by scripts read as
 unreadable.
+## Exchange rates offline
+
+`web/SavedRates.kt`: currencies fixed to the US dollar (AED, SAR, QAR, OMR, BHD, JOD, USD) convert
+exactly with no internet. Every successful rate lookup also saves that currency's rate table in
+`files/rates/`, and when the phone is offline (or the rate service fails) a currency question is
+answered from it, saying the rate's date and that it may be out of date. The note under the answer
+says so.

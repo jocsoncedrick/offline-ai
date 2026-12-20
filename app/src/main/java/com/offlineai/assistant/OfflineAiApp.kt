@@ -79,7 +79,11 @@ class OfflineAiApp : Application() {
     private set
 
   /** Looks things up on the web when a question needs up-to-date information. */
-  val web: com.offlineai.assistant.web.WebSearch by lazy { com.offlineai.assistant.web.WebSearch() }
+  val web: com.offlineai.assistant.web.WebSearch by lazy {
+    com.offlineai.assistant.web.WebSearch().apply {
+      savedRates = com.offlineai.assistant.web.SavedRates(java.io.File(filesDir, "rates"))
+    }
+  }
 
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
