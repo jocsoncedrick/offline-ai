@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -661,7 +662,12 @@ private fun AttachmentsInMessage(list: List<Attachment>) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(bottom = 6.dp),
       ) {
-        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+        val audioLabel = stringResource(R.string.attached_recording)
+        Icon(
+          if (att.isAudio) Icons.Outlined.AudioFile else Icons.Outlined.Description,
+          contentDescription = if (att.isAudio) audioLabel else null,
+          modifier = Modifier.size(18.dp),
+        )
         Spacer(Modifier.width(6.dp))
         Text(att.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
       }

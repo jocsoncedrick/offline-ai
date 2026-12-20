@@ -48,6 +48,18 @@ object FileKinds {
       "application/zip" to ".zip",
       "message/rfc822" to ".eml",
       "application/vnd.ms-outlook" to ".msg",
+      "audio/mpeg" to ".mp3",
+      "audio/mp3" to ".mp3",
+      "audio/mp4" to ".m4a",
+      "audio/x-m4a" to ".m4a",
+      "audio/aac" to ".aac",
+      "audio/wav" to ".wav",
+      "audio/x-wav" to ".wav",
+      "audio/ogg" to ".ogg",
+      "audio/opus" to ".opus",
+      "audio/amr" to ".amr",
+      "audio/3gpp" to ".3gp",
+      "audio/flac" to ".flac",
     )
 
   /**

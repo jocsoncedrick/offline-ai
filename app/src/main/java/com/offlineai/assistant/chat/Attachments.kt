@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.offlineai.assistant.Languages
+import com.offlineai.assistant.R
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
@@ -12,14 +14,34 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** A photo or text file attached to a message. The data stays in the app's private storage. */
-data class Attachment(val id: String, val name: String, val isImage: Boolean) {
-  fun toJson(): JSONObject =
-    JSONObject().put("id", id).put("name", name).put("image", isImage)
+/**
+ * A photo, sound recording or text file attached to a message. The data stays in the app's
+ * private storage.
+ */
+data class Attachment(
+  val id: String,
+  val name: String,
+  val isImage: Boolean,
+  val isAudio: Boolean = false,
+) {
+  /** A file whose words are given to the model as text. */
+  val isText: Boolean
+    get() = !isImage && !isAudio
+
+  fun toJson(): JSONObject {
+    val o = JSONObject().put("id", id).put("name", name).put("image", isImage)
+    if (isAudio) o.put("audio", true)
+    return o
+  }
 
   companion object {
     fun fromJson(o: JSONObject) =
-      Attachment(o.getString("id"), o.optString("name", "file"), o.optBoolean("image", false))
+      Attachment(
+        o.getString("id"),
+        o.optString("name", "file"),
+        o.optBoolean("image", false),
+        o.optBoolean("audio", false),
+      )
   }
 }
 
@@ -39,7 +61,12 @@ sealed interface AttachResult {
 class AttachmentStore(private val context: Context) {
   private val dir = File(context.filesDir, "attachments").apply { mkdirs() }
 
-  private fun fileFor(a: Attachment) = File(dir, a.id + if (a.isImage) ".jpg" else ".txt")
+  private fun fileFor(a: Attachment) =
+    File(dir, a.id + when {
+      a.isImage -> ".jpg"
+      a.isAudio -> ".wav"
+      else -> ".txt"
+    })
 
   private fun displayName(uri: Uri): String {
     val name =
@@ -83,6 +110,7 @@ class AttachmentStore(private val context: Context) {
     withContext(Dispatchers.IO) {
       val name = displayName(uri)
       val lower = name.lowercase()
+      if (AudioClip.isAudioName(name)) return@withContext addAudio(uri, name)
       if (lower.endsWith(".pdf")) return@withContext addPdf(uri, name)
       if (lower.endsWith(".docx")) return@withContext addWord(uri, name)
       // Some apps save Rich Text or web pages as .doc: those are read as text below.
@@ -102,7 +130,7 @@ class AttachmentStore(private val context: Context) {
           "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), " +
             "PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
             "saved emails (.eml and Outlook .msg), " +
-            "e-book (.epub) and .zip files of text work. " +
+            "e-book (.epub), .zip files of text and sound recordings work. " +
             "For other files, copy the text and paste it into the message."
         )
       }
@@ -315,6 +343,42 @@ class AttachmentStore(private val context: Context) {
       AttachResult.Problem("$name could not be read. It may be damaged.")
     }
   }
+
+  /**
+   * A sound recording (voice note, music, a meeting). Its first [AudioClip.MAX_SECONDS]
+   * seconds are kept as a small WAV file the model can listen to.
+   */
+  suspend fun addAudio(uri: Uri, name: String): AttachResult =
+    withContext(Dispatchers.IO) {
+      val decoded =
+        AudioDecoder.decode(context, uri, AudioClip.MAX_SECONDS)
+          ?: return@withContext AttachResult.Problem(
+            Languages.wrap(context).getString(R.string.audio_unreadable, name)
+          )
+      val pcm = AudioClip.prepare(decoded.samples, decoded.sampleRate, decoded.channels)
+      if (pcm.isEmpty()) {
+        return@withContext AttachResult.Problem(
+          Languages.wrap(context).getString(R.string.audio_unreadable, name)
+        )
+      }
+      val att = Attachment(UUID.randomUUID().toString(), name, isImage = false, isAudio = true)
+      try {
+        fileFor(att).writeBytes(AudioClip.wav(pcm))
+      } catch (e: Exception) {
+        return@withContext AttachResult.Problem(
+          Languages.wrap(context).getString(R.string.audio_unreadable, name)
+        )
+      }
+      val note =
+        if (decoded.longer) {
+          Languages.wrap(context)
+            .getString(R.string.audio_cut, name, AudioClip.MAX_SECONDS.toString())
+        } else null
+      AttachResult.Added(att, note)
+    }
+
+  fun audioBytes(a: Attachment): ByteArray? =
+    runCatching { fileFor(a).readBytes() }.getOrNull()
 
   fun imageBytes(a: Attachment): ByteArray? =
     runCatching { fileFor(a).readBytes() }.getOrNull()

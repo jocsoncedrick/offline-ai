@@ -62,6 +62,11 @@ class LlmEngine(private val appContext: Context) {
   private val lock = Mutex()
   private var engine: Engine? = null
   private var loadedModelId: String? = null
+
+  /** True when the loaded model's listening part is loaded too, for sound recordings. */
+  @Volatile
+  var hearsAudio = false
+    private set
   @Volatile private var conversation: Conversation? = null
 
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
@@ -75,9 +80,15 @@ class LlmEngine(private val appContext: Context) {
    *
    * @param ignoreLowMemory try even when Android reports that memory is short.
    */
-  suspend fun load(spec: ModelSpec, file: File, ignoreLowMemory: Boolean = false) {
+  suspend fun load(
+    spec: ModelSpec,
+    file: File,
+    ignoreLowMemory: Boolean = false,
+    /** Also load the part that listens to sound. It takes more memory, so only when needed. */
+    withAudio: Boolean = false,
+  ) {
     lock.withLock {
-      if (engine != null && loadedModelId == spec.id) return
+      if (engine != null && loadedModelId == spec.id && (hearsAudio || !withAudio)) return
       withContext(Dispatchers.IO) {
         closeLocked()
         _state.value = State.Loading
@@ -101,6 +112,8 @@ class LlmEngine(private val appContext: Context) {
                   modelPath = file.path,
                   backend = if (useGpu) Backend.GPU() else Backend.CPU(),
                   visionBackend = if (useGpu) Backend.GPU() else Backend.CPU(),
+                  // Google's own app runs the listening part on the CPU on every phone.
+                  audioBackend = if (withAudio) Backend.CPU() else null,
                   maxNumTokens = contextTokens,
                   maxNumImages = 1,
                 )
@@ -113,6 +126,7 @@ class LlmEngine(private val appContext: Context) {
             }
             engine = created
             loadedModelId = spec.id
+            hearsAudio = withAudio
             if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
             _state.value = State.Ready(spec.id, useGpu)
             Log.i(TAG, "Model ${spec.id} loaded on ${if (useGpu) "GPU" else "CPU"}")
@@ -174,6 +188,7 @@ class LlmEngine(private val appContext: Context) {
     runCatching { engine?.close() }
     engine = null
     loadedModelId = null
+    hearsAudio = false
   }
 
   /** Stops the answer that is being written, if any. */
@@ -196,6 +211,8 @@ class LlmEngine(private val appContext: Context) {
     prompt: String,
     tools: List<ToolProvider>,
     images: List<ByteArray> = emptyList(),
+    /** Sound recordings, as WAV files (see AudioClip). */
+    audio: List<ByteArray> = emptyList(),
     think: Boolean = false,
     /** A smaller answer limit than usual, for short jobs such as writing search words. */
     maxTokens: Int? = null,
@@ -250,10 +267,14 @@ class LlmEngine(private val appContext: Context) {
             }
           try {
             active.sendMessageAsync(
-              if (images.isEmpty()) Message.user(prompt)
+              if (images.isEmpty() && audio.isEmpty()) Message.user(prompt)
               else
                 Message.user(
-                  Contents.of(images.map { Content.ImageBytes(it) } + Content.Text(prompt))
+                  Contents.of(
+                    images.map { Content.ImageBytes(it) } +
+                      audio.map { Content.AudioBytes(it) } +
+                      Content.Text(prompt)
+                  )
                 ),
               callback,
               extraContext = mapOf("enable_thinking" to think),
