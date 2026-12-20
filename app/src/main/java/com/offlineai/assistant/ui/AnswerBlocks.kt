@@ -18,8 +18,8 @@ sealed interface AnswerBlock {
 
   data class Heading(val level: Int, val text: String) : AnswerBlock
 
-  /** A code block written between ``` fences. */
-  data class Code(val code: String) : AnswerBlock
+  /** A code block written between ``` fences, with the language named after the opening fence, if any. */
+  data class Code(val code: String, val language: String = "") : AnswerBlock
 
   data class Table(val header: List<String>, val rows: List<List<String>>) : AnswerBlock
 
@@ -32,6 +32,25 @@ object AnswerFormat {
   private val RULE = Regex("^(?:(?:\\*\\s*){3,}|(?:-\\s*){3,}|(?:_\\s*){3,})$")
   private val TABLE_SEPARATOR = Regex("^\\|?\\s*:?-{2,}:?\\s*(?:\\|\\s*:?-{2,}:?\\s*)*\\|?$")
   private val BULLET = Regex("^([*+-])\\s+")
+
+  private val LANGUAGE_NAMES =
+    mapOf(
+      "kt" to "Kotlin", "kotlin" to "Kotlin", "py" to "Python", "python" to "Python",
+      "js" to "JavaScript", "javascript" to "JavaScript", "ts" to "TypeScript",
+      "typescript" to "TypeScript", "java" to "Java", "sh" to "Shell", "bash" to "Shell",
+      "shell" to "Shell", "zsh" to "Shell", "json" to "JSON", "html" to "HTML", "css" to "CSS",
+      "sql" to "SQL", "xml" to "XML", "yaml" to "YAML", "yml" to "YAML", "c" to "C",
+      "cpp" to "C++", "c++" to "C++", "cs" to "C#", "csharp" to "C#", "go" to "Go",
+      "rust" to "Rust", "rs" to "Rust", "swift" to "Swift", "php" to "PHP", "ruby" to "Ruby",
+      "rb" to "Ruby", "dart" to "Dart", "md" to "Markdown", "markdown" to "Markdown",
+    )
+
+  /** A readable name for the language written after ``` ("py" becomes "Python"), or "" for none. */
+  fun codeLanguage(tag: String): String {
+    val word = tag.trim().substringBefore(' ').trim('{', '}', '.')
+    if (word.isEmpty() || word.length > 20 || !word.all { it.isLetterOrDigit() || it in "+#-_" }) return ""
+    return LANGUAGE_NAMES[word.lowercase()] ?: word.replaceFirstChar { it.uppercase() }
+  }
 
   /** Splits an answer into blocks. Works on half-written answers too (an open code fence runs to the end). */
   fun parse(text: String): List<AnswerBlock> {
@@ -52,13 +71,14 @@ object AnswerFormat {
       when {
         trimmed.startsWith("```") -> {
           flush()
+          val language = codeLanguage(trimmed.removePrefix("```"))
           val code = mutableListOf<String>()
           i++
           while (i < lines.size && !lines[i].trim().startsWith("```")) {
             code.add(lines[i])
             i++
           }
-          blocks.add(AnswerBlock.Code(code.joinToString("\n").trimEnd()))
+          blocks.add(AnswerBlock.Code(code.joinToString("\n").trimEnd(), language))
         }
         trimmed.isEmpty() -> flush()
         HEADING.matches(trimmed) -> {

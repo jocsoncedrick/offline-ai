@@ -20,7 +20,7 @@ class AnswerFormatTest {
 
   @Test fun readsCodeBlocksEvenWhileStillBeingWritten() {
     assertEquals(
-      listOf(AnswerBlock.Text(listOf("Try:")), AnswerBlock.Code("val x = 1\nprint(x)")),
+      listOf(AnswerBlock.Text(listOf("Try:")), AnswerBlock.Code("val x = 1\nprint(x)", "Kotlin")),
       AnswerFormat.parse("Try:\n```kotlin\nval x = 1\nprint(x)\n```"),
     )
     assertEquals(
@@ -84,5 +84,16 @@ class AnswerFormatTest {
     assertEquals("Use snake_case_names in code", AnswerFormat.plain("Use `snake_case_names` in *code*"))
     assertEquals("Phone | RAM\nS24 | 12 GB", AnswerFormat.plain("| Phone | RAM |\n|---|---|\n| S24 | 12 GB |"))
     assertEquals("Plan\n\n• a", AnswerFormat.plain("# Plan\n- a"))
+  }
+
+  @Test fun codeBlocksKeepTheirLanguage() {
+    assertEquals(
+      listOf(AnswerBlock.Code("print(1)", "Python")),
+      AnswerFormat.parse("```py\nprint(1)\n```"),
+    )
+    assertEquals("Kotlin", AnswerFormat.codeLanguage("kotlin"))
+    assertEquals("Elixir", AnswerFormat.codeLanguage("elixir"))
+    assertEquals("", AnswerFormat.codeLanguage(""))
+    assertEquals("", AnswerFormat.codeLanguage("<tag>"))
   }
 }

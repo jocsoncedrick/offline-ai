@@ -68,7 +68,7 @@ fun AnswerContent(text: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 4.dp),
           )
-        is AnswerBlock.Code -> CodeBlock(block.code)
+        is AnswerBlock.Code -> CodeBlock(block.code, block.language)
         is AnswerBlock.Table -> TableBlock(block, codeSpan)
         AnswerBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
       }
@@ -77,7 +77,7 @@ fun AnswerContent(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CodeBlock(code: String) {
+private fun CodeBlock(code: String, language: String) {
   val context = LocalContext.current
   Surface(
     shape = RoundedCornerShape(12.dp),
@@ -86,15 +86,30 @@ private fun CodeBlock(code: String) {
     modifier = Modifier.fillMaxWidth(),
   ) {
     Box {
-      Text(
+      Column {
+        if (language.isNotEmpty()) {
+          Text(
+            language,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 12.dp, top = 10.dp),
+          )
+        }
+        Text(
         code,
         fontFamily = FontFamily.Monospace,
         style = MaterialTheme.typography.bodySmall,
         softWrap = false,
         modifier =
           Modifier.horizontalScroll(rememberScrollState())
-            .padding(start = 12.dp, end = 44.dp, top = 10.dp, bottom = 10.dp),
+            .padding(
+              start = 12.dp,
+              end = 44.dp,
+              top = if (language.isEmpty()) 10.dp else 4.dp,
+              bottom = 10.dp,
+            ),
       )
+      }
       IconButton(
         onClick = { copyToClipboard(context, code) },
         modifier = Modifier.align(Alignment.TopEnd).size(40.dp),
