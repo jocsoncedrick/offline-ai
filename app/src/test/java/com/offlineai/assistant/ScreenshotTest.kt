@@ -1086,4 +1086,31 @@ class ScreenshotTest {
     }
     save("40-whats-new")
   }
+
+  @Test
+  @Config(qualifiers = "+ar-ldrtl")
+  fun arabicEmailAndWhatsNew() {
+    val question = "اكتب ايميل لمديري أطلب إجازة يوم الخميس"
+    val answer =
+      "إليك مسودة:\n\n**الموضوع:** طلب إجازة يوم الخميس\n\nالسيد المدير المحترم،\n\n" +
+        "أرجو الموافقة على منحي إجازة يوم الخميس القادم لظرف عائلي، وقد أنهيت المهام المطلوبة مني.\n\nمع الشكر،\nمارك"
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(ChatMessage("q", true, question, now), canEdit = true, onCopy = {}, onEdit = {}, onSaveTemplate = {})
+        AssistantMessage(
+          ChatMessage("a", false, answer, now, email = com.offlineai.assistant.chat.EmailDraft.from(question, answer)),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+        com.offlineai.assistant.ui.WhatsNewCard(onDismiss = {})
+      }
+    }
+    save("41-arabic-email-and-whats-new")
+  }
 }
