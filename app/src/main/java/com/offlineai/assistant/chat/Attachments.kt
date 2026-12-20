@@ -85,6 +85,8 @@ class AttachmentStore(private val context: Context) {
       val lower = name.lowercase()
       if (lower.endsWith(".pdf")) return@withContext addPdf(uri, name)
       if (lower.endsWith(".docx")) return@withContext addWord(uri, name)
+      // Some apps save Rich Text or web pages as .doc: those are read as text below.
+      if (lower.endsWith(".doc")) addOldWord(uri, name)?.let { return@withContext it }
       if (lower.endsWith(".xlsx")) return@withContext addExcel(uri, name)
       if (lower.endsWith(".pptx")) return@withContext addSlides(uri, name)
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
@@ -92,7 +94,7 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
-          "$name can't be read yet. Text files, PDFs, Word (.docx), Excel (.xlsx), " +
+          "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx), " +
             "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
             "e-book (.epub) and .zip files of text work. " +
             "For other files, copy the text and paste it into the message."
@@ -173,6 +175,21 @@ class AttachmentStore(private val context: Context) {
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
       AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+    }
+  }
+
+  /** An old Word file's text, or null when the file is not one (so it is read as text). */
+  private fun addOldWord(uri: Uri, name: String): AttachResult? {
+    return try {
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { DocText.extract(it, MAX_TEXT_CHARS) }
+          ?: return null
+      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: DocText.Locked) {
+      AttachResult.Problem("$name is locked with a password, so the AI can't read it.")
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be damaged.")
     }
   }
 
@@ -267,7 +284,7 @@ class AttachmentStore(private val context: Context) {
     const val MAX_PDF_PAGES = 30
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
-      listOf(".doc", ".xls", ".ppt", ".rar", ".7z", ".apk")
+      listOf(".xls", ".ppt", ".rar", ".7z", ".apk")
 
     /** Gives a message's text plus the text of any attached files, ready for the model. */
     fun withFiles(prompt: String, files: List<Pair<String, String>>): String {

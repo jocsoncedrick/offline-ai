@@ -9,7 +9,7 @@ import org.xml.sax.helpers.DefaultHandler
 
 /**
  * Reads the text of a Word file (.docx) on the phone. A .docx file is a zip archive whose
- * text is in word/document.xml; only that part is read. Old .doc files are not supported.
+ * text is in word/document.xml; only that part is read. Old .doc files are read by [DocText].
  */
 object WordText {
   private const val WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
