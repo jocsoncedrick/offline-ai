@@ -31,6 +31,8 @@ data class ChatMessage(
   val sources: List<WebSource> = emptyList(),
   /** How the answer relates to the web: one of the [WebUse] values. */
   val web: String = WebUse.NONE,
+  /** Events the AI suggested for the calendar, shown under the answer as buttons. */
+  val events: List<CalendarEvent> = emptyList(),
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -49,6 +51,7 @@ data class ChatMessage(
       if (thought.isNotEmpty()) put("thought", thought)
       if (sources.isNotEmpty()) put("sources", JSONArray().also { a -> sources.forEach { a.put(it.toJson()) } })
       if (web.isNotEmpty()) put("web", web)
+      if (events.isNotEmpty()) put("events", JSONArray().also { a -> events.forEach { a.put(it.toJson()) } })
     }
 
   companion object {
@@ -83,6 +86,10 @@ data class ChatMessage(
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(WebSource::fromJson) }
           } ?: emptyList(),
         web = o.optString("web", WebUse.NONE),
+        events =
+          o.optJSONArray("events")?.let { arr ->
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(CalendarEvent::fromJson) }
+          } ?: emptyList(),
       )
     }
   }

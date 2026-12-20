@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -65,6 +66,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -266,6 +268,7 @@ fun AssistantMessage(
       }
     }
     if (message.sources.isNotEmpty()) SourcesRow(message.sources)
+    if (message.events.isNotEmpty()) EventButtons(message.events)
     val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
@@ -801,3 +804,42 @@ fun DayHeading(text: String) {
     color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 }
+
+/**
+ * One button for each event the AI suggested. A tap opens the phone's calendar app with the
+ * event filled in; the person saves it there.
+ */
+@Composable
+fun EventButtons(events: List<com.offlineai.assistant.chat.CalendarEvent>) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val locale = context.resources.configuration.locales[0]
+  Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    for (event in events) {
+      val time = remember(event, locale) { event.whenText(locale) }
+      val label = stringResource(R.string.add_to_calendar_named, event.title, time)
+      OutlinedButton(
+        onClick = {
+          try {
+            context.startActivity(event.insertIntent())
+          } catch (e: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(context, context.getString(R.string.no_calendar_app), android.widget.Toast.LENGTH_LONG).show()
+          }
+        },
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.semantics { contentDescription = label },
+      ) {
+        Icon(Icons.Outlined.EditCalendar, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+          Text(event.title, style = MaterialTheme.typography.labelLarge)
+          Text(
+            time,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
