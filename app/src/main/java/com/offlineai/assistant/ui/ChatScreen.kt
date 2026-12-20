@@ -566,7 +566,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRate = { vm.rate(message.id, it) },
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = { vm.send(CONTINUE_PROMPT) },
-                    onFollowUp = { vm.send(it.prompt) },
+                    onFollowUp = { vm.send(it) },
                   )
                 }
                 }
