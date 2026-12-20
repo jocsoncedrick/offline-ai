@@ -185,6 +185,28 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /** Several files picked at once: as many as fit, read one after another. */
+  fun addFiles(uris: List<android.net.Uri>) {
+    if (uris.isEmpty()) return
+    val room = MAX_FILES - _pending.value.count { !it.isImage }
+    if (room <= 0) {
+      _notice.value = "You can attach up to $MAX_FILES files at a time."
+      return
+    }
+    viewModelScope.launch {
+      val problems = mutableListOf<String>()
+      for (uri in uris.take(room)) {
+        when (val r = store.addFile(uri)) {
+          is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+          is AttachResult.Problem -> problems.add(r.message)
+        }
+      }
+      AttachNotice.forBatch(problems, (uris.size - room).coerceAtLeast(0), MAX_FILES)?.let {
+        _notice.value = it
+      }
+    }
+  }
+
   fun removePending(a: Attachment) {
     _pending.value = _pending.value - a
     store.delete(listOf(a))
