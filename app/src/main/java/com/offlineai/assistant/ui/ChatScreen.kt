@@ -247,6 +247,26 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   }
 
+  // Text shared from another app goes into the message box, so the person can add a question.
+  val shared by app.sharedText.collectAsStateWithLifecycle()
+  LaunchedEffect(shared) {
+    val text = shared
+    if (text != null) {
+      input = if (input.isBlank()) text else input.trimEnd() + "\n\n" + text
+      app.sharedText.value = null
+    }
+  }
+
+  // A photo or file shared from another app is attached to the next message.
+  val sharedFile by app.sharedFile.collectAsStateWithLifecycle()
+  LaunchedEffect(sharedFile) {
+    val file = sharedFile
+    if (file != null) {
+      if (file.isImage) vm.addPhoto(file.uri) else vm.addFile(file.uri)
+      app.sharedFile.value = null
+    }
+  }
+
   LaunchedEffect(notice) {
     val message = notice
     if (message != null) {
