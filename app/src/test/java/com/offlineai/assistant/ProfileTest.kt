@@ -64,4 +64,11 @@ class RewriteActionTest {
     assertTrue(prompt.contains("Rewrite the text below"))
     assertEquals(QuickAction.REWRITE, QuickAction.byId("rewrite"))
   }
+
+  @Test fun answerLengthReachesTheSystemPrompt() {
+    assertTrue(Profile(answerLength = Profile.SHORT).systemAddition().contains("very short answers"))
+    assertTrue(Profile(answerLength = Profile.DETAILED).systemAddition().contains("fuller answers"))
+    assertEquals("", Profile(answerLength = "").systemAddition())
+    assertEquals("", Profile(answerLength = "weird").cleaned().answerLength)
+  }
 }

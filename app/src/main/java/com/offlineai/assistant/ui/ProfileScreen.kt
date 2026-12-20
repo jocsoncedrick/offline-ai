@@ -55,6 +55,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   var tone by remember { mutableStateOf(saved.tone) }
   var signature by remember { mutableStateOf(saved.signature) }
   var replyLanguage by remember { mutableStateOf(saved.replyLanguage) }
+  var answerLength by remember { mutableStateOf(saved.answerLength) }
   var languageMenu by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -138,6 +139,16 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           }
         }
       }
+      Text("Length of answers", style = MaterialTheme.typography.titleSmall)
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, label) in listOf(Profile.SHORT to "Short", "" to "Normal", Profile.DETAILED to "Detailed")) {
+          FilterChip(
+            selected = answerLength == value,
+            onClick = { answerLength = value },
+            label = { Text(label) },
+          )
+        }
+      }
       Text("Appearance", style = MaterialTheme.typography.titleSmall)
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,7 +227,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       Button(
         onClick = {
-          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage))
+          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength))
           onBack()
         },
         modifier = Modifier.fillMaxWidth(),

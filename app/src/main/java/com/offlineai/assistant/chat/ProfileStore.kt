@@ -20,6 +20,7 @@ class ProfileStore(context: Context) {
       .putString("tone", p.tone)
       .putString("signature", p.signature)
       .putString("replyLanguage", p.replyLanguage)
+      .putString("answerLength", p.answerLength)
       .commit()
     _profile.value = p
   }
@@ -36,6 +37,7 @@ class ProfileStore(context: Context) {
         tone = prefs.getString("tone", QuickOptions.TONE_FORMAL).orEmpty(),
         signature = prefs.getString("signature", "").orEmpty(),
         replyLanguage = prefs.getString("replyLanguage", "").orEmpty(),
+        answerLength = prefs.getString("answerLength", "").orEmpty(),
       )
       .cleaned()
 }
