@@ -3,6 +3,7 @@ package com.offlineai.assistant.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.OfflineAiApp
+import com.offlineai.assistant.download.DownloadEta
 import com.offlineai.assistant.download.DownloadState
 import com.offlineai.assistant.download.DownloadWorker
 import com.offlineai.assistant.download.Downloads
@@ -122,7 +125,20 @@ fun DownloadPanel(app: OfflineAiApp, spec: ModelSpec, modifier: Modifier = Modif
           Text("Checking the downloaded file…")
         } else {
           ProgressLine(s.done, s.total)
-          Text(progressText(s.done, s.total))
+          var speed by remember { mutableStateOf<Double?>(null) }
+          var reading by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+          LaunchedEffect(s.done) {
+            val now = SystemClock.elapsedRealtime()
+            val before = reading
+            if (before == null) {
+              reading = s.done to now
+            } else if (now - before.second >= 500) {
+              speed = DownloadEta.speed(speed, before.first, before.second, s.done, now)
+              reading = s.done to now
+            }
+          }
+          val left = DownloadEta.text(s.total - s.done, speed)
+          Text(progressText(s.done, s.total) + (left?.let { ". $it" } ?: ""))
           OutlinedButton(onClick = { Downloads.pause(context, spec) }) { Text("Pause") }
         }
       }
