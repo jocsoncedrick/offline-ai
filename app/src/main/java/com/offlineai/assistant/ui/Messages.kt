@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.text.style.TextDirection
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
@@ -119,7 +120,7 @@ fun UserMessage(
     val action = QuickAction.byId(message.action)
     if (action != null) {
       Text(
-        Prompts.describe(action, message.options),
+        describeQuickAction(action, message.options),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(end = 6.dp, bottom = 4.dp),
@@ -133,7 +134,7 @@ fun UserMessage(
         modifier =
           Modifier.clip(RoundedCornerShape(20.dp))
             .combinedClickable(
-              onClickLabel = "Message options",
+              onClickLabel = stringResource(R.string.message_options),
               onClick = { menu = true },
               onLongClick = { menu = true },
             ),
@@ -145,7 +146,7 @@ fun UserMessage(
           }
           if (!message.extra.isNullOrBlank()) {
             Text(
-              "To say back: ${message.extra}",
+              stringResource(R.string.to_say_back, message.extra.orEmpty()),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.padding(top = 6.dp),
@@ -155,7 +156,7 @@ fun UserMessage(
       }
       DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
         DropdownMenuItem(
-          text = { Text("Copy") },
+          text = { Text(stringResource(R.string.copy)) },
           leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
           onClick = {
             menu = false
@@ -164,7 +165,7 @@ fun UserMessage(
         )
         if (canEdit) {
           DropdownMenuItem(
-            text = { Text("Edit and ask again") },
+            text = { Text(stringResource(R.string.edit_ask_again)) },
             leadingIcon = { Icon(Icons.Outlined.Edit, null) },
             onClick = {
               menu = false
@@ -173,7 +174,7 @@ fun UserMessage(
           )
         }
         DropdownMenuItem(
-          text = { Text("Save as template") },
+          text = { Text(stringResource(R.string.save_as_template)) },
           leadingIcon = { Icon(Icons.Outlined.BookmarkAdd, null) },
           onClick = {
             menu = false
@@ -213,14 +214,15 @@ fun AssistantMessage(
       ) {
         Icon(
           Icons.Outlined.Calculate,
-          contentDescription = "Worked out by the calculator",
+          contentDescription = stringResource(R.string.by_calculator),
           modifier = Modifier.size(16.dp),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(6.dp))
         Text(
           line,
-          style = MaterialTheme.typography.labelLarge,
+          // Sums read left to right ("3 + 2 = 5") even when the app is in Arabic.
+          style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
@@ -249,7 +251,7 @@ fun AssistantMessage(
     if (message.stopped && !message.isError) {
       Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
         Text(
-          "Stopped",
+          stringResource(R.string.stopped),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -257,13 +259,13 @@ fun AssistantMessage(
         if (canRegenerate) {
           Spacer(Modifier.width(8.dp))
           TextButton(onClick = onContinue, contentPadding = PaddingValues(horizontal = 8.dp)) {
-            Text("Continue", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.continue_answer), style = MaterialTheme.typography.labelLarge)
           }
         }
       }
     }
     if (message.sources.isNotEmpty()) SourcesRow(message.sources)
-    val note = webNote(message.web)
+    val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -332,33 +334,33 @@ private fun AnswerActions(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       if (!message.isError) {
-        SmallAction(Icons.Outlined.ContentCopy, "Copy answer", onCopy)
+        SmallAction(Icons.Outlined.ContentCopy, stringResource(R.string.copy_answer), onCopy)
         SmallAction(
           if (message.rating == 1) Icons.Filled.ThumbUpFilled else Icons.Outlined.ThumbUp,
-          "Good answer",
+          stringResource(R.string.good_answer),
           { onRate(1) },
           highlighted = message.rating == 1,
         )
         SmallAction(
           if (message.rating == -1) Icons.Filled.ThumbDownFilled else Icons.Outlined.ThumbDown,
-          "Bad answer",
+          stringResource(R.string.bad_answer),
           { onRate(-1) },
           highlighted = message.rating == -1,
         )
       }
-      if (canRegenerate) SmallAction(Icons.Outlined.Refresh, "Answer again", onRegenerate)
+      if (canRegenerate) SmallAction(Icons.Outlined.Refresh, stringResource(R.string.answer_again), onRegenerate)
       if (speaking) {
-        SmallAction(Icons.Filled.StopCircle, "Stop reading aloud", onSpeak, highlighted = true)
+        SmallAction(Icons.Filled.StopCircle, stringResource(R.string.stop_reading), onSpeak, highlighted = true)
       }
       if (!message.isError) {
         Box {
-          SmallAction(Icons.Outlined.MoreHoriz, "More options", { more = true })
+          SmallAction(Icons.Outlined.MoreHoriz, stringResource(R.string.more_options), { more = true })
           DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
             // Follow-ups only make sense for the newest answer, when nothing is being written.
             if (canRegenerate) {
               for (f in FollowUp.entries) {
                 DropdownMenuItem(
-                  text = { Text(f.label) },
+                  text = { Text(stringResource(f.labelRes())) },
                   leadingIcon = {
                     Icon(
                       when (f) {
@@ -376,7 +378,7 @@ private fun AnswerActions(
                 )
               }
               DropdownMenuItem(
-                text = { Text(TranslateFollowUp.label(translateTo)) },
+                text = { Text(stringResource(R.string.translate_to, languageName(translateTo))) },
                 leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                 onClick = {
                   more = false
@@ -386,7 +388,7 @@ private fun AnswerActions(
               HorizontalDivider()
             }
             DropdownMenuItem(
-              text = { Text(if (speaking) "Stop reading aloud" else "Read aloud") },
+              text = { Text(stringResource(if (speaking) R.string.stop_reading else R.string.read_out)) },
               leadingIcon = { Icon(Icons.AutoMirrored.Outlined.VolumeUp, null) },
               onClick = {
                 more = false
@@ -394,7 +396,7 @@ private fun AnswerActions(
               },
             )
             DropdownMenuItem(
-              text = { Text("Share") },
+              text = { Text(stringResource(R.string.share)) },
               leadingIcon = { Icon(Icons.Outlined.Share, null) },
               onClick = {
                 more = false
@@ -403,7 +405,7 @@ private fun AnswerActions(
             )
             if (table != null) {
               DropdownMenuItem(
-                text = { Text("Save table as Excel") },
+                text = { Text(stringResource(R.string.save_excel)) },
                 leadingIcon = { Icon(Icons.Outlined.Share, null) },
                 onClick = {
                   more = false
@@ -411,7 +413,7 @@ private fun AnswerActions(
                 },
               )
               DropdownMenuItem(
-                text = { Text("Save table as CSV") },
+                text = { Text(stringResource(R.string.save_csv)) },
                 leadingIcon = { Icon(Icons.Outlined.Share, null) },
                 onClick = {
                   more = false
@@ -420,7 +422,7 @@ private fun AnswerActions(
               )
             }
             DropdownMenuItem(
-              text = { Text("Report a problem") },
+              text = { Text(stringResource(R.string.report_problem)) },
               leadingIcon = { Icon(Icons.Outlined.Flag, null) },
               onClick = {
                 more = false
@@ -471,7 +473,7 @@ fun StreamingMessage(text: String, thought: String, status: String? = null) {
         }
         Spacer(Modifier.width(10.dp))
         Text(
-          status ?: if (thought.isEmpty()) "Thinking…" else "Thinking it through…",
+          status ?: stringResource(if (thought.isEmpty()) R.string.thinking else R.string.thinking_through),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -509,11 +511,12 @@ private fun SourcesRow(sources: List<WebSource>) {
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     sources.forEachIndexed { i, source ->
+      val described = stringResource(R.string.source_n, (i + 1).toString(), source.title)
       Surface(
         onClick = { openLink(context, source.url) },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.semantics { contentDescription = "Source ${i + 1}: ${source.title}" },
+        modifier = Modifier.semantics { contentDescription = described },
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -552,12 +555,12 @@ private fun openLink(context: android.content.Context, url: String) {
 }
 
 /** Why an answer that needed the web was written without it. */
-private fun webNote(use: String): String? =
+private fun webNote(use: String): Int? =
   when (use) {
-    WebUse.OFFLINE -> "Offline, so this comes from what the AI already knows."
-    WebUse.DECLINED -> "Not searched, to save mobile data. This comes from what the AI already knows."
-    WebUse.FAILED -> "The web couldn't be reached, so this comes from what the AI already knows."
-    WebUse.NOTHING -> "The web search found nothing useful, so this comes from what the AI already knows."
+    WebUse.OFFLINE -> R.string.web_offline
+    WebUse.DECLINED -> R.string.web_declined
+    WebUse.FAILED -> R.string.web_failed
+    WebUse.NOTHING -> R.string.web_nothing
     else -> null
   }
 
@@ -597,7 +600,7 @@ private fun ReasoningSection(thought: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier =
           Modifier.fillMaxWidth()
-            .clickable(onClickLabel = if (open) "Hide reasoning" else "Show reasoning") {
+            .clickable(onClickLabel = stringResource(if (open) R.string.hide_reasoning else R.string.show_reasoning)) {
               open = !open
             }
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -610,7 +613,7 @@ private fun ReasoningSection(thought: String) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-          "Reasoning",
+          stringResource(R.string.reasoning),
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.weight(1f),
@@ -648,7 +651,7 @@ private fun AttachmentsInMessage(list: List<Attachment>) {
       if (thumb != null) {
         Image(
           bitmap = thumb.asImageBitmap(),
-          contentDescription = "Attached photo",
+          contentDescription = stringResource(R.string.attached_photo),
           modifier = Modifier.padding(bottom = 8.dp).size(180.dp).clip(RoundedCornerShape(14.dp)),
           contentScale = ContentScale.Crop,
         )
@@ -767,15 +770,15 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
   ) {
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
       Text(
-        "This chat is getting long. A new chat keeps answers quick and accurate.",
+        stringResource(R.string.long_chat),
         style = MaterialTheme.typography.bodyMedium,
       )
       Row(
         modifier = Modifier.align(Alignment.End),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        TextButton(onClick = onDismiss) { Text("Not now") }
-        TextButton(onClick = onNewChat) { Text("New chat") }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) }
+        TextButton(onClick = onNewChat) { Text(stringResource(R.string.new_chat)) }
       }
     }
   }

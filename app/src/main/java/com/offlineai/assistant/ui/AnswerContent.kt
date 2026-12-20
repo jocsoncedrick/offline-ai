@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +118,7 @@ private fun CodeBlock(code: String, language: String) {
       ) {
         Icon(
           Icons.Outlined.ContentCopy,
-          contentDescription = "Copy code",
+          contentDescription = stringResource(R.string.copy_code),
           modifier = Modifier.size(18.dp),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
