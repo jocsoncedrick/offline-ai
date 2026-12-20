@@ -7,6 +7,16 @@ import java.util.zip.ZipOutputStream
 /** Turns a table from an answer into a CSV or Excel (.xlsx) file, entirely on the phone. */
 object SpreadsheetExport {
   private val NUMBER = Regex("-?(0|[1-9]\\d{0,14})(\\.\\d{1,10})?")
+  /** A number written with thousands commas, such as "1,250" or "-12,000.50". */
+  private val GROUPED = Regex("-?[1-9]\\d{0,2}(,\\d{3}){1,4}(\\.\\d{1,10})?")
+
+  /** The cell as a plain number for Excel ("1,250" becomes "1250"), or null if it is not one. */
+  fun numberValue(cell: String): String? =
+    when {
+      NUMBER.matches(cell) -> cell
+      GROUPED.matches(cell) -> cell.replace(",", "")
+      else -> null
+    }
 
   private fun clean(cell: String): String =
     cell.replace("**", "").replace("`", "").replace(Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), "").trim()
@@ -31,7 +41,7 @@ object SpreadsheetExport {
     return byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + (text + "\r\n").toByteArray(Charsets.UTF_8)
   }
 
-  /** An Excel workbook with one sheet; numbers are real numbers, the rest is text. */
+  /** An Excel workbook with one sheet; numbers (also "1,250") are real numbers, the rest is text. */
   fun xlsx(header: List<String>, body: List<List<String>>): ByteArray {
     val sheet = StringBuilder()
     sheet.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
@@ -40,8 +50,9 @@ object SpreadsheetExport {
       sheet.append("<row r=\"").append(r + 1).append("\">")
       row.forEachIndexed { c, cell ->
         val ref = column(c) + (r + 1)
-        if (r > 0 && NUMBER.matches(cell)) {
-          sheet.append("<c r=\"").append(ref).append("\"><v>").append(cell).append("</v></c>")
+        val number = if (r > 0) numberValue(cell) else null
+        if (number != null) {
+          sheet.append("<c r=\"").append(ref).append("\"><v>").append(number).append("</v></c>")
         } else if (cell.isNotEmpty()) {
           sheet.append("<c r=\"").append(ref).append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
           sheet.append(escape(cell)).append("</t></is></c>")
