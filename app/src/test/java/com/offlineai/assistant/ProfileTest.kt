@@ -71,4 +71,11 @@ class RewriteActionTest {
     assertEquals("", Profile(answerLength = "").systemAddition())
     assertEquals("", Profile(answerLength = "weird").cleaned().answerLength)
   }
+
+  @Test fun notesReachTheSystemPromptOnOneLine() {
+    val text = Profile(notes = "  I live in Dubai.\nUse dirhams.  ").systemAddition()
+    assertTrue(text.contains("\"I live in Dubai. Use dirhams.\""))
+    assertEquals("", Profile(notes = "   ").systemAddition())
+    assertEquals(Profile.MAX_NOTES, Profile(notes = "a".repeat(900)).cleaned().notes.length)
+  }
 }

@@ -56,6 +56,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   var signature by remember { mutableStateOf(saved.signature) }
   var replyLanguage by remember { mutableStateOf(saved.replyLanguage) }
   var answerLength by remember { mutableStateOf(saved.answerLength) }
+  var notes by remember { mutableStateOf(saved.notes) }
   var languageMenu by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -112,6 +113,15 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         onValueChange = { signature = it.take(Profile.MAX_SIGNATURE) },
         label = { Text("Email signature") },
         placeholder = { Text("Best regards,\nSam") },
+        minLines = 3,
+        modifier = Modifier.fillMaxWidth(),
+      )
+      OutlinedTextField(
+        value = notes,
+        onValueChange = { notes = it.take(Profile.MAX_NOTES) },
+        label = { Text("Anything else the AI should know") },
+        placeholder = { Text("I live in Dubai. Use metric units and dirhams.") },
+        supportingText = { Text("${notes.length} / ${Profile.MAX_NOTES}") },
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
       )
@@ -203,7 +213,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       Button(
         onClick = {
-          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength))
+          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes))
           onBack()
         },
         modifier = Modifier.fillMaxWidth(),
