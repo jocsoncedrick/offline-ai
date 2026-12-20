@@ -221,7 +221,7 @@ issue #3.
 - [ ] Ask a question about an Arabic voice note: the answer understands the Arabic.
 - [ ] Tools > Record: allow the microphone, speak for 10 seconds, tap Done: the recording is
       attached. Cancel throws it away. A recording under half a second says it was too short.
-- [ ] Record or attach something 2 to 3 minutes long: the chat shows "Listening to part 1 of 5…"
+- [ ] Record or attach something 2 to 3 minutes long: the chat shows "Listening to Voice note, part 1 of 5…"
       and the answer covers the whole recording, not only its start.
 - [ ] Something over 5 minutes keeps its first 5 minutes and says so.
 - [ ] Press and hold the app icon: "Record a voice note" opens a new chat with the recorder.
