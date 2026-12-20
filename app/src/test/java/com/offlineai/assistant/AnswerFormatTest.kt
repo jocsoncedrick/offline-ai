@@ -51,6 +51,28 @@ class AnswerFormatTest {
     )
   }
 
+  @Test fun reviewCases() {
+    // A heading ending in # keeps it.
+    assertEquals(listOf(AnswerBlock.Heading(2, "Learning C#")), AnswerFormat.parse("## Learning C#"))
+    assertEquals(listOf(AnswerBlock.Heading(1, "Title")), AnswerFormat.parse("# Title ##"))
+    // A line with a | above a --- divider is not a table.
+    assertEquals(
+      listOf(AnswerBlock.Text(listOf("Use either A | B")), AnswerBlock.Rule, AnswerBlock.Text(listOf("Next"))),
+      AnswerFormat.parse("Use either A | B\n---\nNext"),
+    )
+    // Text after a table is not pulled into it.
+    assertEquals(
+      listOf(
+        AnswerBlock.Table(listOf("a", "b"), listOf(listOf("1", "2"))),
+        AnswerBlock.Text(listOf("Note: use x || y")),
+      ),
+      AnswerFormat.parse("| a | b |\n|---|---|\n| 1 | 2 |\nNote: use x || y"),
+    )
+    // An italic mark that is never closed stays a plain star.
+    assertEquals("*a*b and more", AnswerFormat.inline("*a*b and more").text)
+    assertEquals("Note: text", AnswerFormat.inline("*Note:* text").text)
+  }
+
   @Test fun bulletsBecomeRound() {
     assertEquals("• item", AnswerFormat.bulletLine("* item"))
     assertEquals("  • nested", AnswerFormat.bulletLine("  - nested"))

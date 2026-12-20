@@ -72,10 +72,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   /** Chats matching the search box in the history list, or null while the box is empty. */
   val searchResults: StateFlow<List<ChatMatch>?> = _searchResults
   private var searchJob: Job? = null
+  private var searchQuery = ""
 
   fun search(query: String) {
     searchJob?.cancel()
     val q = query.trim()
+    searchQuery = q
     if (q.isEmpty()) {
       _searchResults.value = null
       return
@@ -104,6 +106,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   init {
     viewModelScope.launch { repository.loadSummaries() }
+    // Saved, renamed or deleted chats change the results of a search that is still open.
+    viewModelScope.launch {
+      repository.summaries.collect { if (searchQuery.isNotEmpty()) search(searchQuery) }
+    }
   }
 
   val isAnswering: Boolean

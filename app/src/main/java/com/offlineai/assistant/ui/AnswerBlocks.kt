@@ -28,7 +28,7 @@ sealed interface AnswerBlock {
 }
 
 object AnswerFormat {
-  private val HEADING = Regex("^(#{1,6})\\s+(.*?)\\s*#*\\s*$")
+  private val HEADING = Regex("^(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$")
   private val RULE = Regex("^(?:(?:\\*\\s*){3,}|(?:-\\s*){3,}|(?:_\\s*){3,})$")
   private val TABLE_SEPARATOR = Regex("^\\|?\\s*:?-{2,}:?\\s*(?:\\|\\s*:?-{2,}:?\\s*)*\\|?$")
   private val BULLET = Regex("^([*+-])\\s+")
@@ -68,14 +68,20 @@ object AnswerFormat {
         }
         '|' in trimmed &&
           i + 1 < lines.size &&
-          TABLE_SEPARATOR.matches(lines[i + 1].trim()) &&
-          lines[i + 1].contains('-') -> {
+          lines[i + 1].contains('|') &&
+          lines[i + 1].contains('-') &&
+          TABLE_SEPARATOR.matches(lines[i + 1].trim()) -> {
           flush()
           val header = cells(trimmed)
+          val piped = trimmed.startsWith("|")
           val rows = mutableListOf<List<String>>()
           i += 2
-          while (i < lines.size && '|' in lines[i] && lines[i].isNotBlank()) {
-            rows.add(cells(lines[i].trim()))
+          while (i < lines.size) {
+            val row = lines[i].trim()
+            val isRow =
+              if (piped) row.startsWith("|") else '|' in row && cells(row).size == header.size
+            if (!isRow) break
+            rows.add(cells(row))
             i++
           }
           blocks.add(AnswerBlock.Table(header, rows))
@@ -149,13 +155,11 @@ object AnswerFormat {
           i++
         }
         (c == '*' || c == '_') && italic == null && !next.isWhitespace() &&
-          (prev.isWhitespace() || prev in "([{\"'") &&
-          text.indexOf(c, i + 1).let { it > i + 1 && !text[it - 1].isWhitespace() } -> {
+          (prev.isWhitespace() || prev in "([{\"'") && closingMark(text, c, i + 2) > 0 -> {
           emit()
           italic = c
         }
-        c == italic && !prev.isWhitespace() &&
-          (next.isWhitespace() || !next.isLetterOrDigit()) -> {
+        c == italic && closesItalic(text, i) -> {
           emit()
           italic = null
         }
@@ -164,6 +168,24 @@ object AnswerFormat {
       i++
     }
     emit()
+  }
+
+  /** Where the italic mark [c] that opens before [from] is closed, or -1 if it never is. */
+  private fun closingMark(text: String, c: Char, from: Int): Int {
+    var j = from
+    while (j < text.length) {
+      if (text[j] == c && closesItalic(text, j)) return j
+      j++
+    }
+    return -1
+  }
+
+  /** A closing italic mark follows a letter and comes before a space, punctuation or the end. */
+  private fun closesItalic(text: String, at: Int): Boolean {
+    val before = text[at - 1]
+    val after = if (at + 1 < text.length) text[at + 1] else ' '
+    return !before.isWhitespace() && (after.isWhitespace() || !after.isLetterOrDigit()) &&
+      !(text[at] == '*' && after == '*')
   }
 
   /** The answer as plain text without any marks, for copying, sharing and reading aloud. */

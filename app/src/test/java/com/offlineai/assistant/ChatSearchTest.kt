@@ -31,6 +31,12 @@ class ChatSearchTest {
       ChatSearch.match(chat, "heater")?.snippet,
     )
     assertNull(ChatSearch.match(chat, "bicycle"))
+    // Words are found as they appear on screen, without the ** marks.
+    assertEquals("2", chat.messages[1].id)
+    assertEquals(
+      "Dear landlord, the heater stopped working.",
+      ChatSearch.match(chat.copy(messages = chat.messages.drop(1)), "the heater stopped")?.snippet,
+    )
     assertNull(ChatSearch.match(chat, "  "))
   }
 

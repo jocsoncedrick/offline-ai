@@ -11,10 +11,11 @@ data class ChatMatch(val summary: ChatSummary, val snippet: String?)
 object ChatSearch {
   /** The chat as a search result if its title or one of its messages contains [query]. */
   fun match(chat: Chat, query: String): ChatMatch? {
-    val q = query.trim()
+    val q = flatten(query)
     if (q.isEmpty()) return null
-    val inTitle = chat.title.contains(q, ignoreCase = true)
-    val hit = chat.messages.firstOrNull { !it.isError && it.text.contains(q, ignoreCase = true) }
+    val inTitle = flatten(chat.title).contains(q, ignoreCase = true)
+    val hit =
+      chat.messages.firstOrNull { !it.isError && flatten(it.text).contains(q, ignoreCase = true) }
     if (!inTitle && hit == null) return null
     return ChatMatch(
       ChatSummary(chat.id, chat.title, chat.updatedAt),
@@ -24,7 +25,7 @@ object ChatSearch {
 
   /** About [width] characters around the first place [query] appears, on one line. */
   fun snippet(text: String, query: String, width: Int = 90): String {
-    val flat = text.replace("**", "").replace("`", "").replace(Regex("\\s+"), " ").trim()
+    val flat = flatten(text)
     if (flat.length <= width) return flat
     val at = flat.indexOf(query, ignoreCase = true)
     if (at < 0) return flat.take(width).trimEnd() + "…"
@@ -34,6 +35,12 @@ object ChatSearch {
     val suffix = if (end < flat.length) "…" else ""
     return prefix + flat.substring(start, end).trim() + suffix
   }
+
+  /** The text as the person sees it: without bold and code marks, on one line. */
+  private fun flatten(text: String): String =
+    text.replace("**", "").replace("`", "").replace(WHITESPACE, " ").trim()
+
+  private val WHITESPACE = Regex("\\s+")
 
   /** The heading a chat goes under in the history list, from when it was last used. */
   fun group(
