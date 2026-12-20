@@ -63,13 +63,14 @@ class BackgroundAnswers(
 
   private fun notifyReady(answer: String) {
     if (!canNotify(context)) return
+    val words = com.offlineai.assistant.Languages.wrap(context)
     val text =
-      if (keepPrivate()) "Open Offline AI to read it."
+      if (keepPrivate()) words.getString(R.string.n_open_to_read)
       else preview(answer)
     val notification =
       NotificationCompat.Builder(context, READY_CHANNEL)
         .setSmallIcon(R.drawable.ic_notification_answer)
-        .setContentTitle("Your answer is ready")
+        .setContentTitle(words.getString(R.string.n_ready))
         .setContentText(text)
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setContentIntent(openApp(context))
@@ -127,16 +128,17 @@ class BackgroundAnswers(
 
     private fun createChannels(context: Context) {
       val manager = context.getSystemService(NotificationManager::class.java) ?: return
+      val words = com.offlineai.assistant.Languages.wrap(context)
       manager.createNotificationChannel(
-        NotificationChannel(WRITING_CHANNEL, "Answer being written", NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(WRITING_CHANNEL, words.getString(R.string.ch_writing), NotificationManager.IMPORTANCE_LOW)
           .apply {
-            description = "Shown while the AI finishes an answer after you switch apps."
+            description = words.getString(R.string.ch_writing_detail)
             setShowBadge(false)
           }
       )
       manager.createNotificationChannel(
-        NotificationChannel(READY_CHANNEL, "Answer ready", NotificationManager.IMPORTANCE_DEFAULT)
-          .apply { description = "Tells you when an answer finished while you were in another app." }
+        NotificationChannel(READY_CHANNEL, words.getString(R.string.ch_ready), NotificationManager.IMPORTANCE_DEFAULT)
+          .apply { description = words.getString(R.string.ch_ready_detail) }
       )
     }
   }

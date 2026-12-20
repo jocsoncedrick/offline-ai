@@ -1,5 +1,6 @@
 package com.offlineai.assistant.download
 
+import com.offlineai.assistant.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -258,10 +259,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
     val percent = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
+    val words = com.offlineai.assistant.Languages.wrap(context)
     val notification =
       NotificationCompat.Builder(context, CHANNEL_ID)
-        .setContentTitle("Downloading AI model")
-        .setContentText("$percent% of ${Device.formatSize(total)}")
+        .setContentTitle(words.getString(R.string.n_downloading))
+        .setContentText(words.getString(R.string.n_download_progress, percent.toString(), Device.formatSize(total)))
         .setSmallIcon(android.R.drawable.stat_sys_download)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -300,7 +302,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     fun createNotificationChannel(context: Context) {
       val manager = context.getSystemService(NotificationManager::class.java)
       manager.createNotificationChannel(
-        NotificationChannel(CHANNEL_ID, "Model downloads", NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(
+          CHANNEL_ID,
+          com.offlineai.assistant.Languages.wrap(context).getString(R.string.ch_downloads),
+          NotificationManager.IMPORTANCE_LOW,
+        )
       )
     }
   }

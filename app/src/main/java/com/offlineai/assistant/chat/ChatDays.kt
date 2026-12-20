@@ -17,6 +17,7 @@ object ChatDays {
     messages: List<ChatMessage>,
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault(),
+    words: Words = Words.ENGLISH,
   ): Map<String, String> {
     val days = messages.map { Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() }
     if (days.distinct().size < 2) return emptyMap()
@@ -24,7 +25,7 @@ object ChatDays {
     var previous: java.time.LocalDate? = null
     for ((i, message) in messages.withIndex()) {
       val day = days[i]
-      if (day != previous) out[message.id] = label(message.time, now, zone)
+      if (day != previous) out[message.id] = label(message.time, now, zone, words)
       previous = day
     }
     return out
@@ -35,16 +36,25 @@ object ChatDays {
     time: Long,
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault(),
+    words: Words = Words.ENGLISH,
   ): String {
     val day = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val ago = ChronoUnit.DAYS.between(day, today)
     return when {
-      ago <= 0 -> "Today"
-      ago == 1L -> "Yesterday"
-      ago < 7 -> day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-      day.year == today.year -> day.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
-      else -> day.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
+      ago <= 0 -> words.today
+      ago == 1L -> words.yesterday
+      ago < 7 -> day.dayOfWeek.getDisplayName(TextStyle.FULL, words.locale)
+      // Western digits in every language, as elsewhere in the app.
+      day.year == today.year -> day.format(DateTimeFormatter.ofPattern("d MMM", words.locale))
+      else -> day.format(DateTimeFormatter.ofPattern("d MMM yyyy", words.locale))
+    }
+  }
+
+  /** The words for "Today" and "Yesterday", and the language for weekday and month names. */
+  data class Words(val today: String, val yesterday: String, val locale: Locale) {
+    companion object {
+      val ENGLISH = Words("Today", "Yesterday", Locale.ENGLISH)
     }
   }
 }

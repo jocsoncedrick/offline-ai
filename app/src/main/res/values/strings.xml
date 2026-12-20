@@ -386,4 +386,15 @@
     <string name="model_unloaded">The AI model was unloaded while the app was in the background. Please try again.</string>
     <string name="chat_too_long">This chat has become too long for the AI. Please start a new chat.</string>
     <string name="went_wrong">Something went wrong while answering. Please try again. (Details: %1$s)</string>
+    <string name="n_writing">Writing your answer</string>
+    <string name="n_writing_text">You can use other apps. The answer will be ready when you come back.</string>
+    <string name="n_open_to_read">Open Offline AI to read it.</string>
+    <string name="n_ready">Your answer is ready</string>
+    <string name="ch_writing">Answer being written</string>
+    <string name="ch_writing_detail">Shown while the AI finishes an answer after you switch apps.</string>
+    <string name="ch_ready">Answer ready</string>
+    <string name="ch_ready_detail">Tells you when an answer finished while you were in another app.</string>
+    <string name="n_downloading">Downloading AI model</string>
+    <string name="n_download_progress">%1$s%% of %2$s</string>
+    <string name="ch_downloads">Model downloads</string>
 </resources>

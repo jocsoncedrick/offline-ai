@@ -64,11 +64,12 @@ class AnswerService : Service() {
       }
   }
 
-  private fun notification() =
-    NotificationCompat.Builder(this, BackgroundAnswers.WRITING_CHANNEL)
+  private fun notification(): android.app.Notification {
+    val words = com.offlineai.assistant.Languages.wrap(this)
+    return NotificationCompat.Builder(this, BackgroundAnswers.WRITING_CHANNEL)
       .setSmallIcon(R.drawable.ic_notification_answer)
-      .setContentTitle("Writing your answer")
-      .setContentText("You can use other apps. The answer will be ready when you come back.")
+      .setContentTitle(words.getString(R.string.n_writing))
+      .setContentText(words.getString(R.string.n_writing_text))
       .setContentIntent(BackgroundAnswers.openApp(this))
       .setOngoing(true)
       .setSilent(true)
@@ -76,6 +77,7 @@ class AnswerService : Service() {
       .setCategory(NotificationCompat.CATEGORY_PROGRESS)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
       .build()
+  }
 
   override fun onDestroy() {
     runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }

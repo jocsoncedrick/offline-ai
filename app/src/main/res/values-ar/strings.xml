@@ -393,4 +393,15 @@
     <string name="model_unloaded">أُغلق نموذج الذكاء الاصطناعي أثناء وجود التطبيق في الخلفية. يرجى المحاولة مجددًا.</string>
     <string name="chat_too_long">أصبحت هذه المحادثة أطول مما يستطيع الذكاء الاصطناعي التعامل معه. يرجى بدء محادثة جديدة.</string>
     <string name="went_wrong">حدث خطأ أثناء الإجابة. يرجى المحاولة مجددًا. (التفاصيل: %1$s)</string>
+    <string name="n_writing">جارٍ كتابة إجابتك</string>
+    <string name="n_writing_text">يمكنك استخدام تطبيقات أخرى. ستكون الإجابة جاهزة عند عودتك.</string>
+    <string name="n_open_to_read">افتح Offline AI لقراءتها.</string>
+    <string name="n_ready">إجابتك جاهزة</string>
+    <string name="ch_writing">إجابة قيد الكتابة</string>
+    <string name="ch_writing_detail">يظهر بينما يُكمل الذكاء الاصطناعي إجابة بعد انتقالك إلى تطبيق آخر.</string>
+    <string name="ch_ready">الإجابة جاهزة</string>
+    <string name="ch_ready_detail">يُعلمك عند اكتمال إجابة بينما كنت في تطبيق آخر.</string>
+    <string name="n_downloading">جارٍ تنزيل نموذج الذكاء الاصطناعي</string>
+    <string name="n_download_progress">%1$s%% من %2$s</string>
+    <string name="ch_downloads">تنزيلات النموذج</string>
 </resources>
