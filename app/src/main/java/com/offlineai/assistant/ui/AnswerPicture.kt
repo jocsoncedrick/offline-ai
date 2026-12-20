@@ -90,7 +90,10 @@ object AnswerPicture {
     canvas.translate(PAD, y)
     footLayout.draw(canvas)
     canvas.restore()
-    canvas.drawCircle(WIDTH - PAD - 10f, y + footLayout.height / 2f, 10f, dot)
+    // The dot sits at the far end from where the footer text starts.
+    val footRtl = footLayout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
+    val dotX = if (footRtl) PAD + 10f else WIDTH - PAD - 10f
+    canvas.drawCircle(dotX, y + footLayout.height / 2f, 10f, dot)
     return bitmap
   }
 }
