@@ -11,7 +11,19 @@ enum class ThemeMode(val label: String) {
   DARK("Dark"),
 }
 
-/** Remembers the chosen [ThemeMode] on the phone. */
+/** How big the text in the chat screen is, on top of the phone's own font size. */
+enum class TextSize(val label: String, val scale: Float) {
+  SMALL("Small", 0.9f),
+  NORMAL("Normal", 1.0f),
+  LARGE("Large", 1.15f),
+  LARGEST("Largest", 1.3f);
+
+  companion object {
+    fun fromName(name: String?): TextSize = entries.firstOrNull { it.name == name } ?: NORMAL
+  }
+}
+
+/** Remembers the chosen [ThemeMode] and [TextSize] on the phone. */
 class ThemeStore(context: Context) {
   private val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
 
@@ -20,6 +32,14 @@ class ThemeStore(context: Context) {
       ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM
     )
   val mode: StateFlow<ThemeMode> = _mode
+
+  private val _textSize = MutableStateFlow(TextSize.fromName(prefs.getString("text_size", null)))
+  val textSize: StateFlow<TextSize> = _textSize
+
+  fun setTextSize(size: TextSize) {
+    prefs.edit().putString("text_size", size.name).apply()
+    _textSize.value = size
+  }
 
   fun set(mode: ThemeMode) {
     prefs.edit().putString("theme", mode.name).commit()
