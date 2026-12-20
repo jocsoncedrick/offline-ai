@@ -400,6 +400,101 @@ class ScreenshotTest {
     save("20-car-loan-and-ramadan-countdown")
   }
 
+  @Test fun oldOfficeFilesWithChequeSplit() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "Does the rent in my old lease match the budget sheet? How much is each cheque?",
+            now,
+            attachments =
+              listOf(
+                Attachment("x", "Tenancy 2019.doc", false),
+                Attachment("y", "Budget 2019.xls", false),
+                Attachment("z", "Move plan.ppt", false),
+              ),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "**Yes, they match.** The lease says **AED 85,000 a year, paid in 4 cheques**, and the " +
+              "Rent row of the budget sheet is 85,000.\n\n" +
+              "- **Each cheque:** 21,250 AED\n" +
+              "- **Deposit:** 4,250 AED, from the table in the lease\n\n" +
+              "Slide 2 of the move plan lists the same rent.",
+            now,
+            calculations = listOf("85000 / 4 = 21250"),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("21-old-word-excel-powerpoint-files")
+  }
+
+  @Test fun sunriseAndQiblaDark() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "When are sunrise and sunset in Dubai on Monday 21 December? And which way is the Qibla from here?",
+            now,
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "- **Sunrise:** 06:59\n" +
+              "- **Sunset:** 17:34, so about 10 h 34 min of daylight\n" +
+              "- **Qibla:** 258° from true north, a little south of due west (west-southwest), " +
+              "1,631 km to the Kaaba\n\n" +
+              "A phone compass may point to magnetic north, which can be a few degrees off.",
+            now,
+            calculations =
+              listOf(
+                "sunrise and sunset in Dubai on 2026-12-21 = In Dubai on Monday 21 Dec 2026: " +
+                  "sunrise 06:59, sunset 17:34 (10 h 34 min of daylight)",
+                "qibla from Dubai = Qibla from Dubai: 258.2 degrees from true north, clockwise " +
+                  "(west-southwest), 1,631 km to the Kaaba. A phone compass may show magnetic north, " +
+                  "which can differ by a few degrees.",
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("22-sunrise-sunset-and-qibla-dark")
+  }
+
   @Test fun arabicWeatherQuestion() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -147,3 +147,20 @@ issue #3.
       example "What time does Dubai Mall open today?"). Sources under the answer include
       ordinary websites, not only Wikipedia.
 - [ ] Remove key: answers go back to the free sources only.
+
+## Old Office files
+
+- [ ] Attach an old Word file (.doc) from Files or Gmail and ask what it says. The answer uses its
+      words, and tables come through as rows.
+- [ ] Do the same with an old Excel file (.xls) and an old PowerPoint file (.ppt). Ask for a
+      total from the sheet, and for the speaker notes of slide 1.
+- [ ] Share a .doc, .xls and .ppt into the app from another app: each is attached.
+- [ ] A password-locked .doc, .xls or .ppt says it is locked, and the app does not freeze.
+
+## Sunrise, sunset and Qibla
+
+- [ ] Ask "When is sunrise in Dubai tomorrow?": the time matches a weather app to within a
+      minute or two, and the calculator line shows under the answer.
+- [ ] Ask "Which way is the Qibla?" with no city: it uses Dubai (the phone's time zone) and says
+      about 258 degrees, west-southwest.
+- [ ] Ask "sunset in London on 2027-06-21": about 21:21, London time.
