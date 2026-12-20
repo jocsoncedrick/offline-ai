@@ -619,6 +619,7 @@ private fun webNote(use: String): Int? =
     WebUse.FAILED -> R.string.web_failed
     WebUse.NOTHING -> R.string.web_nothing
     WebUse.LINK_FAILED -> R.string.link_failed
+    WebUse.LINK_OFF -> R.string.link_off
     WebUse.SAVED_RATES -> R.string.web_saved_rates
     else -> null
   }

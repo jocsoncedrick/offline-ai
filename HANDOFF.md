@@ -398,3 +398,12 @@ says so.
 - The first launch after updating skips older records, so nothing old shows up.
 - Useful for the phone test: if the app closes while loading E4B, the report says whether it was
   memory.
+
+## Sharing a web page into the app (CI green, not yet run on the phone)
+
+- Sharing a page from Chrome or Samsung Internet puts "Summarise this page:" above its title and
+  address in the message box, so one tap of send reads and summarises it. Text that only contains
+  a link somewhere is left as it was. (`SharedText.compose`'s `askAboutPage`.)
+- When web search is off (no globe, automatic search off), a link isn't opened: the AI is told it
+  hasn't seen the page and must not guess, and a note under the answer says web search is off
+  (`WebUse.LINK_OFF`). Before, it could make up what the page said.

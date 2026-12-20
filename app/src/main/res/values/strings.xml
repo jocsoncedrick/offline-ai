@@ -532,4 +532,6 @@
     <string name="closed_share">Share details</string>
     <string name="closed_share_title">Share the problem report</string>
     <string name="closed_dismiss">Dismiss</string>
+    <string name="share_page_prompt">Summarise this page:</string>
+    <string name="link_off">Web search is off in Settings, so the AI hasn\'t opened that link.</string>
 </resources>

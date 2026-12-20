@@ -551,4 +551,6 @@
     <string name="closed_share">مشاركة التفاصيل</string>
     <string name="closed_share_title">مشاركة تقرير المشكلة</string>
     <string name="closed_dismiss">إخفاء</string>
+    <string name="share_page_prompt">لخّص هذه الصفحة:</string>
+    <string name="link_off">البحث على الإنترنت متوقف في الإعدادات، لذلك لم يفتح الذكاء الاصطناعي هذا الرابط.</string>
 </resources>
