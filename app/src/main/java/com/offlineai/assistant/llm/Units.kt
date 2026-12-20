@@ -7,16 +7,20 @@ import java.math.RoundingMode
 /**
  * Unit conversions for the calculator, such as "5 km to mi", "30 C to F", "2.5 kg in lb" or
  * "1,200 sq ft to m2". Lengths, areas, weights, volumes, speeds, temperatures and file sizes are
- * known. US gallons and cups are used, and file sizes count in thousands (1 GB = 1000 MB), as
+ * known, and so is fuel use ("8 L/100km to km/l", "30 mpg to l/100km"). US gallons, cups and
+ * miles per gallon are used, and file sizes count in thousands (1 GB = 1000 MB), as
  * phones and shops show them.
  */
 internal object Units {
   private val MC = MathContext(34, RoundingMode.HALF_EVEN)
 
-  private enum class Kind { LENGTH, AREA, MASS, VOLUME, SPEED, TEMPERATURE, DATA }
+  private enum class Kind { LENGTH, AREA, MASS, VOLUME, SPEED, TEMPERATURE, DATA, FUEL }
 
-  /** How much of the kind's base unit (metre, kilogram, litre, metre per second) one unit is. */
-  private class Unit(val kind: Kind, val factor: BigDecimal)
+  /**
+   * How much of the kind's base unit (metre, kilogram, litre, metre per second, km per litre)
+   * one unit is. Litres per 100 km go the other way round, so they are marked [perDistance].
+   */
+  private class Unit(val kind: Kind, val factor: BigDecimal, val perDistance: Boolean = false)
 
   private fun d(s: String) = BigDecimal(s)
 
@@ -53,6 +57,9 @@ internal object Units {
     add(Kind.SPEED, d("1000").divide(PER_HOUR, MC), "km/h", "kmh", "kph")
     add(Kind.SPEED, d("1609.344").divide(PER_HOUR, MC), "mph")
     add(Kind.SPEED, d("1852").divide(PER_HOUR, MC), "knot", "knots", "kn")
+    add(Kind.FUEL, d("1"), "km/l", "kmpl", "kpl")
+    add(Kind.FUEL, d("0.425143707430272"), "mpg")
+    for (n in listOf("l/100km", "lp100km")) put(n, Unit(Kind.FUEL, d("100"), perDistance = true))
     add(Kind.DATA, d("1000"), "kb")
     add(Kind.DATA, d("1000000"), "mb")
     add(Kind.DATA, d("1000000000"), "gb")
@@ -63,18 +70,19 @@ internal object Units {
   }
 
   private val CONVERSION =
-    Regex("^(.+?)\\s*([a-z°][a-z°/²2]*)\\s+(?:to|in|into|as)\\s+([a-z°][a-z°/²2]*)\\s*\\??$")
+    Regex("^(.+?)\\s*([a-z°][a-z0-9°/²]*)\\s+(?:to|in|into|as)\\s+([a-z°][a-z0-9°/²]*)\\s*\\??$")
 
-  /** Area names written in more than one word, as one word the table knows. */
+  /** Area and fuel-use names written in more than one word, as one word the table knows. */
   private val SPELLED_AREAS =
     listOf(
       Regex("\\b(square|sq\\.?) ?(feet|foot|ft)\\b\\.?") to "sqft",
       Regex("\\b(square|sq\\.?) ?(kilometres|kilometers|kilometre|kilometer|km)\\b") to "km2",
       Regex("\\b(square|sq\\.?) ?(metres|meters|metre|meter|m)\\b") to "sqm",
+      Regex("\\b(?:l|litres|liters) ?(?:/|per) ?100 ?(?:km|kilometres|kilometers)\\b") to "l/100km",
     )
 
   /** How an area is shown when it was asked for in words: "1 sq ft", not "1 sqft". */
-  private val SHOWN = mapOf("sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
+  private val SHOWN = mapOf("l/100km" to "L/100km", "sqft" to "sq ft", "sqm" to "m²", "km2" to "km²", "m2" to "m²", "ft2" to "sq ft")
 
   /**
    * If [text] asks for a conversion between two known units, returns the amount part, the
@@ -94,6 +102,8 @@ internal object Units {
     val convert: (BigDecimal) -> BigDecimal =
       if (from.kind == Kind.TEMPERATURE) {
         { v -> fromKelvin(toKelvin(v, fromName), toName) }
+      } else if (from.perDistance || to.perDistance) {
+        { v -> fromKmPerLitre(toKmPerLitre(v, from), to) }
       } else {
         { v -> v.multiply(from.factor, MC).divide(to.factor, MC) }
       }
@@ -105,6 +115,17 @@ internal object Units {
         SHOWN[toName] ?: toName
       }
     return Triple(amount, convert, written)
+  }
+
+  private fun toKmPerLitre(v: BigDecimal, unit: Unit): BigDecimal {
+    if (!unit.perDistance) return v.multiply(unit.factor, MC)
+    if (v.signum() <= 0) throw Calculator.CalcException("Fuel use must be more than 0")
+    return unit.factor.divide(v, MC)
+  }
+
+  private fun fromKmPerLitre(kmPerLitre: BigDecimal, unit: Unit): BigDecimal {
+    if (kmPerLitre.signum() <= 0) throw Calculator.CalcException("Fuel use must be more than 0")
+    return if (unit.perDistance) unit.factor.divide(kmPerLitre, MC) else kmPerLitre.divide(unit.factor, MC)
   }
 
   private val K0 = d("273.15")
