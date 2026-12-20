@@ -30,6 +30,7 @@ enum class QuickAction(
   TRANSLATE("translate", "Translate", "Paste or type the text to translate"),
   REWRITE("rewrite", "Rewrite", "Paste or type the text to rewrite"),
   EXPLAIN("explain", "Explain simply", "Paste the text, or name the topic, to explain"),
+  TODO("todo", "Make to-do list", "Paste notes, a message or a plan"),
   MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
 
   companion object {
@@ -184,6 +185,18 @@ object Prompts {
             "Answer in the same language as the text.",
           ),
           "Text or topic:",
+          body,
+        )
+      QuickAction.TODO ->
+        wrap(
+          listOf(
+            "Turn the text below into a to-do list of the tasks it asks for or mentions.",
+            "Give a numbered list. Start each task with a verb, keep it to one short line, and add any date, time or person the text gives for it.",
+            "Put tasks with the nearest dates first. Use only what is in the text and do not invent tasks, dates or names.",
+            "If the text has no tasks, say so in one sentence.",
+            "Write the list in the same language as the text, with nothing before or after it.",
+          ),
+          "Text:",
           body,
         )
       QuickAction.MATH ->
