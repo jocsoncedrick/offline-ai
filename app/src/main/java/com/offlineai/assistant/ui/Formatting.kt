@@ -9,6 +9,7 @@ import android.net.Uri
 import android.widget.Toast
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.BuildConfig
+import com.offlineai.assistant.R
 
 /** The answer as plain text without Markdown marks, for copying, sharing and reading aloud. */
 fun plainAnswer(text: String): String = AnswerFormat.plain(text)
@@ -28,16 +29,16 @@ fun readClipboard(context: Context): String {
   return clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
 }
 
-fun shareText(context: Context, text: String, title: String = "Share answer") {
+fun shareText(context: Context, text: String, title: String? = null) {
   val send =
     Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
       putExtra(Intent.EXTRA_TEXT, text)
     }
   try {
-    context.startActivity(Intent.createChooser(send, title))
+    context.startActivity(Intent.createChooser(send, title ?: words(context, R.string.share_answer)))
   } catch (e: ActivityNotFoundException) {
-    Toast.makeText(context, "No app found to share with.", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, words(context, R.string.no_app_to_share), Toast.LENGTH_LONG).show()
   }
 }
 
@@ -70,7 +71,7 @@ fun reportAnswer(context: Context, question: String?, answer: String, modelName:
   } catch (e: ActivityNotFoundException) {
     Toast.makeText(
         context,
-        "No email app found. You can write to ${AppConfig.SUPPORT_EMAIL}.",
+        words(context, R.string.no_email_app, AppConfig.SUPPORT_EMAIL),
         Toast.LENGTH_LONG,
       )
       .show()
@@ -97,8 +98,12 @@ fun shareTable(context: Context, table: AnswerBlock.Table, excel: Boolean) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
-    context.startActivity(Intent.createChooser(send, "Save or share spreadsheet"))
+    context.startActivity(Intent.createChooser(send, words(context, R.string.share_spreadsheet)))
   } catch (e: Exception) {
-    Toast.makeText(context, "The spreadsheet could not be saved.", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, words(context, R.string.spreadsheet_not_saved), Toast.LENGTH_LONG).show()
   }
 }
+
+/** Text in the language chosen in the app, which may differ from the phone's. */
+private fun words(context: Context, id: Int, vararg args: String): String =
+  com.offlineai.assistant.Languages.wrap(context).getString(id, *args)

@@ -416,4 +416,14 @@
     <string name="audio_not_supported">This AI model can\'t listen to recordings. Try a Gemma 4 model, or type what was said.</string>
     <string name="attached_recording">Attached recording</string>
     <string name="recording_to_send">Recording to send</string>
+    <string name="share_answer">Share answer</string>
+    <string name="no_app_to_share">No app found to share with.</string>
+    <string name="no_email_app">No email app found. You can write to %1$s.</string>
+    <string name="share_spreadsheet">Save or share spreadsheet</string>
+    <string name="spreadsheet_not_saved">The spreadsheet could not be saved.</string>
+    <string name="voice_unavailable">Voice input is not available offline on this phone.</string>
+    <string name="voice_not_caught">I did not catch that. Please try again.</string>
+    <string name="voice_needs_mic">Allow the microphone for Offline AI in the phone\'s settings to use voice input.</string>
+    <string name="voice_pack_missing">The offline speech pack for this language is missing. Download it in the phone\'s settings under language and voice input, or pick another language in Settings.</string>
+    <string name="voice_stopped">Voice input stopped working. Please try again.</string>
 </resources>
