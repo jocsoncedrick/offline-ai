@@ -1,0 +1,55 @@
+package com.offlineai.assistant
+
+import com.offlineai.assistant.chat.Chat
+import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.ChatSearch
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ChatSearchTest {
+  private val chat =
+    Chat(
+      id = "c",
+      title = "Holiday plans",
+      createdAt = 1,
+      updatedAt = 2,
+      messages =
+        listOf(
+          ChatMessage("1", true, "Write an email to my landlord about the broken heater", 1),
+          ChatMessage("2", false, "Dear landlord, the **heater** stopped working.", 2),
+        ),
+    )
+
+  @Test fun findsTitlesAndMessagesIgnoringCase() {
+    assertEquals(null, ChatSearch.match(chat, "HOLIDAY")?.snippet)
+    assertEquals("c", ChatSearch.match(chat, "HOLIDAY")?.summary?.id)
+    assertEquals(
+      "Write an email to my landlord about the broken heater",
+      ChatSearch.match(chat, "heater")?.snippet,
+    )
+    assertNull(ChatSearch.match(chat, "bicycle"))
+    assertNull(ChatSearch.match(chat, "  "))
+  }
+
+  @Test fun snippetsShowTheWordsAroundTheMatch() {
+    val text = "a ".repeat(60) + "needle" + " b".repeat(60)
+    val s = ChatSearch.snippet(text, "needle", width = 30)
+    assertEquals(true, s.startsWith("…") && s.endsWith("…") && s.contains("needle"))
+    assertEquals("the heater stopped", ChatSearch.snippet("the **heater** stopped", "heater"))
+  }
+
+  @Test fun groupsByDay() {
+    val zone = ZoneId.of("Asia/Dubai")
+    val now = ZonedDateTime.of(2026, 12, 20, 10, 0, 0, 0, zone)
+    fun ago(days: Long) = now.minusDays(days).toInstant().toEpochMilli()
+    val n = now.toInstant().toEpochMilli()
+    assertEquals("Today", ChatSearch.group(ago(0), n, zone))
+    assertEquals("Yesterday", ChatSearch.group(ago(1), n, zone))
+    assertEquals("Previous 7 days", ChatSearch.group(ago(5), n, zone))
+    assertEquals("Previous 30 days", ChatSearch.group(ago(20), n, zone))
+    assertEquals("Older", ChatSearch.group(ago(90), n, zone))
+  }
+}

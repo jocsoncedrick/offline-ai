@@ -7,52 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.BuildConfig
 
-/**
- * Tidies the model's answer for display. The model writes simple Markdown
- * ("**bold**", "# Heading", "* bullet"); this turns it into real bold text and bullets.
- */
-fun formatAnswer(text: String): AnnotatedString = buildAnnotatedString {
-  val lines = text.lines()
-  lines.forEachIndexed { index, raw ->
-    val trimmed = raw.trimStart()
-    val indent = raw.length - trimmed.length
-    var line = raw
-    var heading = false
-    if (trimmed.startsWith("#")) {
-      line = trimmed.trimStart('#').trim()
-      heading = true
-    } else if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
-      line = " ".repeat(indent) + "• " + trimmed.substring(2)
-    }
-
-    var position = 0
-    var bold = heading
-    while (position <= line.length) {
-      val marker = line.indexOf("**", position)
-      val end = if (marker < 0) line.length else marker
-      val piece = line.substring(position, end)
-      if (piece.isNotEmpty()) {
-        if (bold) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(piece) }
-        else append(piece)
-      }
-      if (marker < 0) break
-      if (!heading) bold = !bold
-      position = marker + 2
-    }
-    if (index < lines.lastIndex) append('\n')
-  }
-}
-
-/** The answer as plain text, for copying and sharing. */
-fun plainAnswer(text: String): String = formatAnswer(text).text
+/** The answer as plain text without Markdown marks, for copying, sharing and reading aloud. */
+fun plainAnswer(text: String): String = AnswerFormat.plain(text)
 
 fun copyToClipboard(context: Context, text: String) {
   val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

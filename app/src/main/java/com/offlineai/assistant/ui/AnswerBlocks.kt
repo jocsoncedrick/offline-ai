@@ -1,0 +1,183 @@
+package com.offlineai.assistant.ui
+
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+
+/**
+ * One piece of an answer. The model writes simple Markdown; the answer is split into
+ * these pieces so headings, code and tables can each be drawn in their own way.
+ * Text inside the pieces still holds the inline marks (**bold**, *italic*, `code`).
+ */
+sealed interface AnswerBlock {
+  /** Ordinary lines, including bullet and numbered list items. */
+  data class Text(val lines: List<String>) : AnswerBlock
+
+  data class Heading(val level: Int, val text: String) : AnswerBlock
+
+  /** A code block written between ``` fences. */
+  data class Code(val code: String) : AnswerBlock
+
+  data class Table(val header: List<String>, val rows: List<List<String>>) : AnswerBlock
+
+  /** A dividing line (---). */
+  data object Rule : AnswerBlock
+}
+
+object AnswerFormat {
+  private val HEADING = Regex("^(#{1,6})\\s+(.*?)\\s*#*\\s*$")
+  private val RULE = Regex("^(?:(?:\\*\\s*){3,}|(?:-\\s*){3,}|(?:_\\s*){3,})$")
+  private val TABLE_SEPARATOR = Regex("^\\|?\\s*:?-{2,}:?\\s*(?:\\|\\s*:?-{2,}:?\\s*)*\\|?$")
+  private val BULLET = Regex("^([*+-])\\s+")
+
+  /** Splits an answer into blocks. Works on half-written answers too (an open code fence runs to the end). */
+  fun parse(text: String): List<AnswerBlock> {
+    val lines = text.replace("\r\n", "\n").split('\n')
+    val blocks = mutableListOf<AnswerBlock>()
+    val paragraph = mutableListOf<String>()
+    fun flush() {
+      if (paragraph.isNotEmpty()) {
+        blocks.add(AnswerBlock.Text(paragraph.toList()))
+        paragraph.clear()
+      }
+    }
+
+    var i = 0
+    while (i < lines.size) {
+      val line = lines[i]
+      val trimmed = line.trim()
+      when {
+        trimmed.startsWith("```") -> {
+          flush()
+          val code = mutableListOf<String>()
+          i++
+          while (i < lines.size && !lines[i].trim().startsWith("```")) {
+            code.add(lines[i])
+            i++
+          }
+          blocks.add(AnswerBlock.Code(code.joinToString("\n").trimEnd()))
+        }
+        trimmed.isEmpty() -> flush()
+        HEADING.matches(trimmed) -> {
+          flush()
+          val m = HEADING.find(trimmed)!!
+          blocks.add(AnswerBlock.Heading(m.groupValues[1].length, m.groupValues[2]))
+        }
+        '|' in trimmed &&
+          i + 1 < lines.size &&
+          TABLE_SEPARATOR.matches(lines[i + 1].trim()) &&
+          lines[i + 1].contains('-') -> {
+          flush()
+          val header = cells(trimmed)
+          val rows = mutableListOf<List<String>>()
+          i += 2
+          while (i < lines.size && '|' in lines[i] && lines[i].isNotBlank()) {
+            rows.add(cells(lines[i].trim()))
+            i++
+          }
+          blocks.add(AnswerBlock.Table(header, rows))
+          continue
+        }
+        RULE.matches(trimmed) -> {
+          flush()
+          blocks.add(AnswerBlock.Rule)
+        }
+        else -> paragraph.add(line.trimEnd())
+      }
+      i++
+    }
+    flush()
+    return blocks
+  }
+
+  private fun cells(row: String): List<String> {
+    var r = row
+    if (r.startsWith("|")) r = r.substring(1)
+    if (r.endsWith("|") && !r.endsWith("\\|")) r = r.dropLast(1)
+    return r.split(Regex("(?<!\\\\)\\|")).map { it.trim().replace("\\|", "|") }
+  }
+
+  /** A text line with bullets made round: "* item" becomes "• item", keeping the indent. */
+  fun bulletLine(line: String): String {
+    val trimmed = line.trimStart()
+    val indent = line.length - trimmed.length
+    val m = BULLET.find(trimmed) ?: return line
+    return " ".repeat(indent) + "• " + trimmed.substring(m.range.last + 1)
+  }
+
+  /**
+   * Turns **bold**, *italic* and `code` marks into real styles. A single "*" between spaces,
+   * as in "3 * 4", stays a multiplication sign, and snake_case words keep their underscores.
+   */
+  fun inline(text: String, code: SpanStyle = SpanStyle()): AnnotatedString = buildAnnotatedString {
+    var bold = false
+    var italic: Char? = null
+    val run = StringBuilder()
+    fun emit() {
+      if (run.isEmpty()) return
+      val style =
+        SpanStyle(
+          fontWeight = if (bold) FontWeight.Bold else null,
+          fontStyle = if (italic != null) FontStyle.Italic else null,
+        )
+      if (bold || italic != null) withStyle(style) { append(run.toString()) } else append(run.toString())
+      run.clear()
+    }
+
+    var i = 0
+    while (i < text.length) {
+      val c = text[i]
+      val prev = if (i > 0) text[i - 1] else ' '
+      val next = if (i + 1 < text.length) text[i + 1] else ' '
+      when {
+        c == '`' -> {
+          val end = text.indexOf('`', i + 1)
+          if (end > i + 1) {
+            emit()
+            withStyle(code) { append(text.substring(i + 1, end)) }
+            i = end
+          } else {
+            run.append(c)
+          }
+        }
+        c == '*' && next == '*' -> {
+          emit()
+          bold = !bold
+          i++
+        }
+        (c == '*' || c == '_') && italic == null && !next.isWhitespace() &&
+          (prev.isWhitespace() || prev in "([{\"'") &&
+          text.indexOf(c, i + 1).let { it > i + 1 && !text[it - 1].isWhitespace() } -> {
+          emit()
+          italic = c
+        }
+        c == italic && !prev.isWhitespace() &&
+          (next.isWhitespace() || !next.isLetterOrDigit()) -> {
+          emit()
+          italic = null
+        }
+        else -> run.append(c)
+      }
+      i++
+    }
+    emit()
+  }
+
+  /** The answer as plain text without any marks, for copying, sharing and reading aloud. */
+  fun plain(text: String): String =
+    parse(text).joinToString("\n\n") { block ->
+      when (block) {
+        is AnswerBlock.Text -> block.lines.joinToString("\n") { inline(bulletLine(it)).text }
+        is AnswerBlock.Heading -> inline(block.text).text
+        is AnswerBlock.Code -> block.code
+        is AnswerBlock.Table ->
+          (listOf(block.header) + block.rows).joinToString("\n") { row ->
+            row.joinToString(" | ") { inline(it).text }
+          }
+        AnswerBlock.Rule -> "———"
+      }
+    }
+}

@@ -41,6 +41,21 @@ class ChatRepository(context: Context) {
       _summaries.value = list
     }
 
+  /** Chats whose title or messages contain [query], newest first. Reads every saved chat. */
+  suspend fun search(query: String): List<ChatMatch> =
+    withContext(Dispatchers.IO) {
+      dir.listFiles { f -> f.name.endsWith(".json") }
+        .orEmpty()
+        .mapNotNull { f ->
+          try {
+            ChatSearch.match(Chat.fromJson(JSONObject(f.readText())), query)
+          } catch (e: Exception) {
+            null
+          }
+        }
+        .sortedByDescending { it.summary.updatedAt }
+    }
+
   suspend fun load(id: String): Chat? =
     withContext(Dispatchers.IO) {
       try {

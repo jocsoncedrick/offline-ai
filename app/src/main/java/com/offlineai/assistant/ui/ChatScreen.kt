@@ -41,6 +41,10 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.foundation.lazy.LazyListScope
+import com.offlineai.assistant.chat.ChatMatch
+import com.offlineai.assistant.chat.ChatSearch
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.filled.Lightbulb as LightbulbFilled
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -135,6 +139,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val activeModel by app.modelStore.active.collectAsStateWithLifecycle()
   val templates by app.templates.templates.collectAsStateWithLifecycle()
   val thinkHarder by vm.thinkHarder.collectAsStateWithLifecycle()
+  val searchResults by vm.searchResults.collectAsStateWithLifecycle()
+  var historyQuery by rememberSaveable { mutableStateOf("") }
   val streamingThought by vm.streamingThought.collectAsStateWithLifecycle()
 
   val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -242,6 +248,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     drawerContent = {
       HistoryDrawer(
         summaries = summaries,
+        searchResults = searchResults,
+        query = historyQuery,
+        onQueryChange = {
+          historyQuery = it
+          vm.search(it)
+        },
         openChatId = openChatId,
         onNewChat = {
           vm.newChat()
@@ -863,8 +875,7 @@ private fun AssistantBubble(
           }
         }
         if (message.thought.isNotEmpty()) ReasoningSection(message.thought)
-        val shown = remember(message.text) { formatAnswer(message.text) }
-        SelectionContainer { Text(shown) }
+        SelectionContainer { AnswerContent(message.text) }
         if (message.stopped && !message.isError) {
           Text(
             "Stopped",
@@ -943,7 +954,7 @@ private fun StreamingBubble(text: String, thought: String) {
           }
         } else {
           if (thought.isNotEmpty()) ReasoningSection(thought)
-          Text(formatAnswer(text))
+          AnswerContent(text)
         }
       }
     }
@@ -995,6 +1006,9 @@ private fun ReasoningSection(thought: String) {
 @Composable
 private fun HistoryDrawer(
   summaries: List<ChatSummary>,
+  searchResults: List<ChatMatch>?,
+  query: String,
+  onQueryChange: (String) -> Unit,
   openChatId: String,
   onNewChat: () -> Unit,
   onOpen: (String) -> Unit,
@@ -1010,6 +1024,24 @@ private fun HistoryDrawer(
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
       )
+      if (summaries.isNotEmpty() || query.isNotEmpty()) {
+        OutlinedTextField(
+          value = query,
+          onValueChange = onQueryChange,
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+          placeholder = { Text("Search chats") },
+          leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+          trailingIcon = {
+            if (query.isNotEmpty()) {
+              IconButton(onClick = { onQueryChange("") }) {
+                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+              }
+            }
+          },
+          singleLine = true,
+          shape = RoundedCornerShape(24.dp),
+        )
+      }
       NavigationDrawerItem(
         label = { Text("New chat") },
         icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -1018,27 +1050,37 @@ private fun HistoryDrawer(
       )
       HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-      if (summaries.isEmpty()) {
-        Text(
-          "No saved chats yet. Chats are stored only on this phone.",
-          modifier = Modifier.weight(1f).padding(12.dp),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      } else {
-        LazyColumn(modifier = Modifier.weight(1f)) {
-          items(summaries, key = { it.id }) { summary ->
-            NavigationDrawerItem(
-              label = { Text(summary.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-              selected = summary.id == openChatId,
-              onClick = { onOpen(summary.id) },
-              badge = {
-                IconButton(onClick = { onDelete(summary) }) {
-                  Icon(Icons.Outlined.Delete, contentDescription = "Delete this chat")
-                }
-              },
-            )
+      // Results of a deleted chat drop out straight away.
+      val results = searchResults?.filter { r -> summaries.any { it.id == r.summary.id } }
+      when {
+        summaries.isEmpty() ->
+          Text(
+            "No saved chats yet. Chats are stored only on this phone.",
+            modifier = Modifier.weight(1f).padding(12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        results != null && results.isEmpty() ->
+          Text(
+            "No chats contain \"${query.trim()}\".",
+            modifier = Modifier.weight(1f).padding(12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        results != null ->
+          LazyColumn(modifier = Modifier.weight(1f)) {
+            items(results, key = { it.summary.id }) { match ->
+              ChatRow(
+                summary = match.summary,
+                snippet = match.snippet,
+                selected = match.summary.id == openChatId,
+                onOpen = onOpen,
+                onDelete = onDelete,
+              )
+            }
           }
-        }
+        else ->
+          LazyColumn(modifier = Modifier.weight(1f)) {
+            groupedChats(summaries, openChatId, onOpen, onDelete)
+          }
       }
 
       HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -1058,6 +1100,74 @@ private fun HistoryDrawer(
         TextButton(onClick = onDeleteAll, modifier = Modifier.padding(bottom = 8.dp)) {
           Text("Delete all chats")
         }
+      }
+    }
+  }
+}
+
+/** The saved chats under "Today", "Yesterday" and older headings. */
+private fun LazyListScope.groupedChats(
+  summaries: List<ChatSummary>,
+  openChatId: String,
+  onOpen: (String) -> Unit,
+  onDelete: (ChatSummary) -> Unit,
+) {
+  val now = System.currentTimeMillis()
+  summaries.groupBy { ChatSearch.group(it.updatedAt, now) }.forEach { (heading, chats) ->
+    item(key = "heading-$heading") {
+      Text(
+        heading,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+      )
+    }
+    items(chats, key = { it.id }) { summary ->
+      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete)
+    }
+  }
+}
+
+/** One saved chat in the history list, with the matching words under it during a search. */
+@Composable
+private fun ChatRow(
+  summary: ChatSummary,
+  snippet: String?,
+  selected: Boolean,
+  onOpen: (String) -> Unit,
+  onDelete: (ChatSummary) -> Unit,
+) {
+  Surface(
+    onClick = { onOpen(summary.id) },
+    shape = RoundedCornerShape(24.dp),
+    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+    contentColor =
+      if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+      else MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          summary.title,
+          style = MaterialTheme.typography.labelLarge,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (snippet != null) {
+          Text(
+            snippet,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+      IconButton(onClick = { onDelete(summary) }) {
+        Icon(Icons.Outlined.Delete, contentDescription = "Delete this chat")
       }
     }
   }

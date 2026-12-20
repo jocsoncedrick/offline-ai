@@ -14,6 +14,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -65,6 +66,25 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   fun setThinkHarder(on: Boolean) {
     _thinkHarder.value = on
     chatPrefs.edit().putBoolean(KEY_THINK, on).apply()
+  }
+
+  private val _searchResults = MutableStateFlow<List<ChatMatch>?>(null)
+  /** Chats matching the search box in the history list, or null while the box is empty. */
+  val searchResults: StateFlow<List<ChatMatch>?> = _searchResults
+  private var searchJob: Job? = null
+
+  fun search(query: String) {
+    searchJob?.cancel()
+    val q = query.trim()
+    if (q.isEmpty()) {
+      _searchResults.value = null
+      return
+    }
+    searchJob =
+      viewModelScope.launch {
+        delay(SEARCH_DELAY_MS)
+        _searchResults.value = repository.search(q)
+      }
   }
 
   /** A short message to show the person once, such as an error. */
@@ -514,5 +534,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
     const val KEY_THINK = "think_harder"
+    /** Waits for a pause in typing before searching. */
+    const val SEARCH_DELAY_MS = 250L
   }
 }
