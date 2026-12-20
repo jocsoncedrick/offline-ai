@@ -228,3 +228,14 @@ fun etaText(res: android.content.res.Resources, minutes: Long?): String? {
     }
   }
 }
+
+@Composable
+private fun failureText(error: String): String =
+  when (error) {
+    DownloadWorker.ERR_STORAGE -> stringResource(R.string.err_storage)
+    DownloadWorker.ERR_NETWORK -> stringResource(R.string.err_network)
+    DownloadWorker.ERR_VERIFY -> stringResource(R.string.err_verify)
+    DownloadWorker.ERR_LOGIN -> stringResource(R.string.err_login, AppConfig.SUPPORT_EMAIL)
+    DownloadWorker.ERR_NOT_FOUND -> stringResource(R.string.err_not_found, AppConfig.SUPPORT_EMAIL)
+    else -> stringResource(R.string.err_other)
+  }
