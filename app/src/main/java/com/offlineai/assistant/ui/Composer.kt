@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -157,7 +159,7 @@ fun Composer(
             Box(contentAlignment = Alignment.Center) {
               Icon(
                 Icons.Filled.Add,
-                contentDescription = "Add a photo or file, quick actions and more",
+                contentDescription = stringResource(R.string.add_more),
                 modifier = Modifier.size(20.dp),
               )
             }
@@ -173,7 +175,7 @@ fun Composer(
           IconButton(onClick = onMic, modifier = Modifier.size(40.dp)) {
             Icon(
               if (listening) Icons.Filled.Mic else Icons.Outlined.MicNone,
-              contentDescription = if (listening) "Stop listening" else "Speak your message",
+              contentDescription = stringResource(if (listening) R.string.stop_listening else R.string.speak_message),
               tint =
                 if (listening) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -183,7 +185,7 @@ fun Composer(
         }
         if (answering) {
           FilledIconButton(onClick = onStop, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.Stop, contentDescription = "Stop answering", modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_answering), modifier = Modifier.size(18.dp))
           }
         } else {
           FilledIconButton(
@@ -196,7 +198,7 @@ fun Composer(
                 disabledContentColor = MaterialTheme.colorScheme.outline,
               ),
           ) {
-            Icon(Icons.Filled.ArrowUpward, contentDescription = "Send", modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.send), modifier = Modifier.size(20.dp))
           }
         }
       }
@@ -207,10 +209,11 @@ fun Composer(
 /** The globe: when it is lit, every message is looked up on the web while online. */
 @Composable
 private fun GlobeButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+  val state = stringResource(if (on) R.string.on else R.string.off)
   IconButton(
     onClick = onClick,
     enabled = enabled,
-    modifier = Modifier.size(40.dp).semantics { stateDescription = if (on) "On" else "Off" },
+    modifier = Modifier.size(40.dp).semantics { stateDescription = state },
   ) {
     Surface(
       shape = CircleShape,
@@ -223,7 +226,7 @@ private fun GlobeButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
           Icons.Outlined.Language,
-          contentDescription = "Search the web for every message",
+          contentDescription = stringResource(R.string.search_every_message),
           modifier = Modifier.size(20.dp),
         )
       }
@@ -247,11 +250,11 @@ private fun ThinkHarderPill(onOff: () -> Unit, enabled: Boolean) {
     ) {
       Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
       Spacer(Modifier.size(4.dp))
-      Text("Think harder", style = MaterialTheme.typography.labelMedium)
+      Text(stringResource(R.string.think_harder), style = MaterialTheme.typography.labelMedium)
       Spacer(Modifier.size(4.dp))
       Icon(
         Icons.Filled.Close,
-        contentDescription = "Switch off Think harder",
+        contentDescription = stringResource(R.string.think_harder_off),
         modifier = Modifier.size(14.dp),
       )
     }
@@ -267,7 +270,7 @@ private fun PendingAttachment(att: Attachment, onRemove: () -> Unit) {
     if (thumb != null) {
       Image(
         bitmap = thumb.asImageBitmap(),
-        contentDescription = "Photo to send",
+        contentDescription = stringResource(R.string.photo_to_send),
         modifier = Modifier.padding(top = 6.dp, end = 6.dp).size(60.dp).clip(RoundedCornerShape(12.dp)),
         contentScale = ContentScale.Crop,
       )
@@ -305,7 +308,7 @@ private fun PendingAttachment(att: Attachment, onRemove: () -> Unit) {
       modifier = Modifier.align(Alignment.TopEnd).size(22.dp),
     ) {
       Box(contentAlignment = Alignment.Center) {
-        Icon(Icons.Filled.Close, contentDescription = "Remove ${att.name}", modifier = Modifier.size(14.dp))
+        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_named, att.name), modifier = Modifier.size(14.dp))
       }
     }
   }

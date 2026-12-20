@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -175,7 +177,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val micPermission =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
       if (granted) startDictation()
-      else scope.launch { snackbar.showSnackbar("Voice input needs the microphone permission.") }
+      else scope.launch { snackbar.showSnackbar(context.getString(R.string.mic_permission)) }
     }
   val onMic: () -> Unit = {
     if (listening) {
@@ -312,7 +314,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     if (SpeechText.isStopPhrase(input)) {
       input = ""
       dictated = false
-      scope.launch { snackbar.showSnackbar("Hands-free paused. Tap the microphone to talk again.") }
+      scope.launch { snackbar.showSnackbar(context.getString(R.string.hands_free_paused)) }
       return@LaunchedEffect
     }
     if (ready && !answering && input.isNotBlank()) sendMessage()
@@ -427,7 +429,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           scope.launch { drawerState.close() }
         },
         onDelete = { chatToDelete = it },
-        onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, "Share chat") } },
+        onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, context.getString(R.string.share_chat)) } },
         onRename = { chatToRename = it },
         onPin = { summary, on -> vm.setPinned(summary.id, on) },
         onSavePdf = { summary ->
@@ -480,7 +482,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               horizontalAlignment = Alignment.CenterHorizontally,
               modifier =
                 Modifier.clip(RoundedCornerShape(12.dp))
-                  .clickable(onClickLabel = "AI model", onClick = onOpenModel)
+                  .clickable(onClickLabel = stringResource(R.string.ai_model), onClick = onOpenModel)
                   .padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
               Text("Offline AI", style = MaterialTheme.typography.titleMedium)
@@ -506,12 +508,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           },
           navigationIcon = {
             IconButton(onClick = { scope.launch { drawerState.open() } }) {
-              Icon(Icons.Filled.Menu, contentDescription = "Chat history and settings")
+              Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.history_and_settings))
             }
           },
           actions = {
             IconButton(onClick = startNewChat) {
-              Icon(Icons.Outlined.AddComment, contentDescription = "Start a new chat")
+              Icon(Icons.Outlined.AddComment, contentDescription = stringResource(R.string.start_new_chat))
             }
           },
         )
@@ -569,11 +571,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     canEdit = !answering,
                     onCopy = {
                       copyToClipboard(context, message.text)
-                      scope.launch { snackbar.showSnackbar("Copied") }
+                      scope.launch { snackbar.showSnackbar(context.getString(R.string.copied)) }
                     },
                     onSaveTemplate = {
                       app.templates.add(message.text)
-                      scope.launch { snackbar.showSnackbar("Saved as a template") }
+                      scope.launch { snackbar.showSnackbar(context.getString(R.string.saved_template)) }
                     },
                     onEdit = {
                       val action = QuickAction.byId(message.action)
@@ -596,7 +598,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     speaking = speakingId == message.id,
                     onCopy = {
                       copyToClipboard(context, plainAnswer(message.text))
-                      scope.launch { snackbar.showSnackbar("Copied") }
+                      scope.launch { snackbar.showSnackbar(context.getString(R.string.copied)) }
                     },
                     onShare = { shareText(context, plainAnswer(message.text)) },
                     onRegenerate = { vm.regenerate() },
@@ -624,7 +626,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
               ) {
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Jump to the newest message")
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.jump_newest))
               }
             }
           }
@@ -636,7 +638,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
-              "Editing your earlier message",
+              stringResource(R.string.editing_earlier),
               modifier = Modifier.weight(1f),
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -647,13 +649,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 input = ""
               }
             ) {
-              Text("Cancel")
+              Text(stringResource(R.string.cancel))
             }
           }
         }
         if (listening) {
           Text(
-            "Listening… tap the microphone when you are done.",
+            stringResource(R.string.listening),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
@@ -666,7 +668,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             input = it
             if (it.isBlank()) dictated = false
           },
-          placeholder = if (messages.isEmpty()) "How can I help you today?" else "Reply…",
+          placeholder = stringResource(if (messages.isEmpty()) R.string.help_today else R.string.reply_hint),
           pending = pending,
           onRemovePending = { vm.removePending(it) },
           thinkHarder = thinkHarder,
@@ -677,9 +679,9 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             vm.setWebSearch(on)
             val message =
               when {
-                on -> "Web search on: every message is looked up when you're online."
-                autoSearch -> "Web search off: only news, weather and prices are looked up."
-                else -> "Web search off: answers come from what the AI already knows."
+                on -> context.getString(R.string.web_on)
+                autoSearch -> context.getString(R.string.web_off_auto)
+                else -> context.getString(R.string.web_off)
               }
             scope.launch {
               snackbar.currentSnackbarData?.dismiss()
@@ -754,12 +756,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   if (showTemplates) {
     AlertDialog(
       onDismissRequest = { showTemplates = false },
-      title = { Text("Templates") },
+      title = { Text(stringResource(R.string.templates)) },
       text = {
         if (templates.isEmpty()) {
           Text(
-            "Nothing saved yet. Tap one of your messages, then Save as template, or type " +
-              "something in the message box and save it here."
+            stringResource(R.string.templates_empty)
           )
         } else {
           LazyColumn {
@@ -781,14 +782,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   )
                 }
                 IconButton(onClick = { app.templates.remove(template.id) }) {
-                  Icon(Icons.Outlined.Delete, contentDescription = "Delete this template")
+                  Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete_template))
                 }
               }
             }
           }
         }
       },
-      confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Close") } },
+      confirmButton = { TextButton(onClick = { showTemplates = false }) { Text(stringResource(R.string.close)) } },
       dismissButton = {
         // Lets a template be made straight from the message box, without sending it first.
         val boxText = input.trim()
@@ -796,10 +797,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           TextButton(
             onClick = {
               app.templates.add(boxText)
-              scope.launch { snackbar.showSnackbar("Saved as a template") }
+              scope.launch { snackbar.showSnackbar(context.getString(R.string.saved_template)) }
             }
           ) {
-            Text("Save message box text")
+            Text(stringResource(R.string.save_box_text))
           }
         }
       },
@@ -811,12 +812,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     AlertDialog(
       onDismissRequest = { vm.answerMobileData(false) },
       icon = { Icon(Icons.Outlined.Language, contentDescription = null) },
-      title = { Text("Search the web on mobile data?") },
+      title = { Text(stringResource(R.string.mobile_search_title)) },
       text = {
         Column {
           Text(
-            "You're not on Wi-Fi. A search uses a little mobile data, usually much less " +
-              "than 1 MB. Without it, the AI answers from what it already knows."
+            stringResource(R.string.mobile_search_text)
           )
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -826,14 +826,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 .toggleable(value = dontAsk, role = Role.Checkbox, onValueChange = { dontAsk = it }),
           ) {
             Checkbox(checked = dontAsk, onCheckedChange = null)
-            Text("Don't ask again", modifier = Modifier.padding(start = 8.dp, end = 8.dp))
+            Text(stringResource(R.string.dont_ask_again), modifier = Modifier.padding(start = 8.dp, end = 8.dp))
           }
         }
       },
       confirmButton = {
-        TextButton(onClick = { vm.answerMobileData(true, always = dontAsk) }) { Text("Search") }
+        TextButton(onClick = { vm.answerMobileData(true, always = dontAsk) }) { Text(stringResource(R.string.search)) }
       },
-      dismissButton = { TextButton(onClick = { vm.answerMobileData(false) }) { Text("Not now") } },
+      dismissButton = { TextButton(onClick = { vm.answerMobileData(false) }) { Text(stringResource(R.string.not_now)) } },
     )
   }
 
@@ -853,8 +853,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   if (deleting != null) {
     AlertDialog(
       onDismissRequest = { chatToDelete = null },
-      title = { Text("Delete this chat?") },
-      text = { Text("\"${deleting.title}\" will be removed from this phone. This cannot be undone.") },
+      title = { Text(stringResource(R.string.delete_chat_title)) },
+      text = { Text(stringResource(R.string.delete_chat_text, deleting.title)) },
       confirmButton = {
         TextButton(
           onClick = {
@@ -862,18 +862,18 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             chatToDelete = null
           }
         ) {
-          Text("Delete")
+          Text(stringResource(R.string.delete))
         }
       },
-      dismissButton = { TextButton(onClick = { chatToDelete = null }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { chatToDelete = null }) { Text(stringResource(R.string.cancel)) } },
     )
   }
 
   if (confirmDeleteAll) {
     AlertDialog(
       onDismissRequest = { confirmDeleteAll = false },
-      title = { Text("Delete all chats?") },
-      text = { Text("Every saved chat will be removed from this phone. This cannot be undone.") },
+      title = { Text(stringResource(R.string.delete_all_title)) },
+      text = { Text(stringResource(R.string.delete_all_text)) },
       confirmButton = {
         TextButton(
           onClick = {
@@ -883,10 +883,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             confirmDeleteAll = false
           }
         ) {
-          Text("Delete all")
+          Text(stringResource(R.string.delete_all))
         }
       },
-      dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text(stringResource(R.string.cancel)) } },
     )
   }
 
@@ -894,11 +894,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   if (reporting != null) {
     AlertDialog(
       onDismissRequest = { reportTarget = null },
-      title = { Text("Report this answer?") },
+      title = { Text(stringResource(R.string.report_title)) },
       text = {
         Text(
-          "This opens your email app with a message to our support team that contains this " +
-            "question and answer. Nothing is sent until you press Send in your email app."
+          stringResource(R.string.report_text)
         )
       },
       confirmButton = {
@@ -910,10 +909,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             reportTarget = null
           }
         ) {
-          Text("Open email")
+          Text(stringResource(R.string.open_email))
         }
       },
-      dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { reportTarget = null }) { Text(stringResource(R.string.cancel)) } },
     )
   }
 }
@@ -924,19 +923,19 @@ fun RenameChatDialog(chat: ChatSummary, onSave: (String) -> Unit, onDismiss: () 
   var name by remember(chat.id) { mutableStateOf(chat.title) }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Rename chat") },
+    title = { Text(stringResource(R.string.rename_chat)) },
     text = {
       OutlinedTextField(
         value = name,
         onValueChange = { name = it.replace('\n', ' ').take(ChatTitles.MAX_LENGTH) },
         singleLine = true,
-        label = { Text("Name") },
+        label = { Text(stringResource(R.string.name)) },
       )
     },
     confirmButton = {
-      TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save") }
+      TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.save)) }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
   )
 }
 

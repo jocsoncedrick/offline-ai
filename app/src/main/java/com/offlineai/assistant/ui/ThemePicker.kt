@@ -1,5 +1,10 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.material.icons.outlined.Translate
+import com.offlineai.assistant.AppLanguage
+import androidx.annotation.StringRes
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +33,15 @@ fun ThemeMode.icon(): ImageVector =
     ThemeMode.SYSTEM -> Icons.Outlined.PhoneAndroid
   }
 
+/** The label of each theme choice, in the app's language. */
+@StringRes
+fun ThemeMode.labelRes(): Int =
+  when (this) {
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+    ThemeMode.SYSTEM -> R.string.theme_system
+  }
+
 /** The order the choices are shown in: Light, Dark, then the phone's own setting. */
 val THEME_ORDER = listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM)
 
@@ -38,7 +52,7 @@ fun ThemeMode.toggled(darkNow: Boolean): ThemeMode = if (darkNow) ThemeMode.LIGH
 @Composable
 fun ThemePicker(mode: ThemeMode, onMode: (ThemeMode) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("Theme", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleSmall)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
       THEME_ORDER.forEachIndexed { index, choice ->
         SegmentedButton(
@@ -48,12 +62,53 @@ fun ThemePicker(mode: ThemeMode, onMode: (ThemeMode) -> Unit, modifier: Modifier
           icon = {
             Icon(choice.icon(), contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
           },
-          label = { Text(choice.label) },
+          label = { Text(stringResource(choice.labelRes())) },
         )
       }
     }
     Text(
-      "System matches your phone's dark mode, so the app turns dark when your phone does.",
+      stringResource(R.string.theme_note),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** The order of the language choices: each language is named in itself, then the phone's own. */
+val LANGUAGE_ORDER = listOf(AppLanguage.ENGLISH, AppLanguage.ARABIC, AppLanguage.SYSTEM)
+
+/** English, العربية or the phone's language, for the app's buttons and labels. */
+@Composable
+fun LanguagePicker(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, modifier: Modifier = Modifier) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(stringResource(R.string.language), style = MaterialTheme.typography.titleSmall)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+      LANGUAGE_ORDER.forEachIndexed { index, choice ->
+        SegmentedButton(
+          selected = language == choice,
+          onClick = { onLanguage(choice) },
+          shape = SegmentedButtonDefaults.itemShape(index, LANGUAGE_ORDER.size),
+          icon = {
+            if (choice == AppLanguage.SYSTEM) {
+              Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+            } else {
+              Icon(Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+            }
+          },
+          label = {
+            Text(
+              when (choice) {
+                AppLanguage.ENGLISH -> "English"
+                AppLanguage.ARABIC -> "العربية"
+                AppLanguage.SYSTEM -> stringResource(R.string.language_phone)
+              }
+            )
+          },
+        )
+      }
+    }
+    Text(
+      stringResource(R.string.language_note),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
