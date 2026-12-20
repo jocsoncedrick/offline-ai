@@ -250,8 +250,26 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   Graphite previews for Mark to pick from on 21 Dec. The real icon and colours are unchanged
   until he picks.
 
+## Arabic interface (PRs #149 to #153, CI green, not yet run on the phone)
+
+- **Language setting:** Settings > Language (English, العربية, or follow the phone) and the same
+  choice on the first-run setup screen. `AppLanguage.kt` keeps the choice in the "appearance"
+  prefs; `MainActivity.attachBaseContext` applies it with `Languages.wrap`, and the activity is
+  recreated on change. `res/xml/locales_config.xml` lists en and ar for Android 13+.
+- **Strings:** every on-screen word is in `res/values/strings.xml` with Arabic in
+  `res/values-ar/strings.xml`. Use `%1$s` slots and pass numbers as text so digits stay Western
+  (never `%d`). Plurals (minutes, hours, templates, models) use Arabic one/two/few/many/other.
+  `TranslationsTest` fails if a key lacks Arabic or the slots differ.
+- **Outside Compose:** `ChatViewModel`, notifications, the download worker and update results
+  word their text with `Languages.wrap(context)`. Update results are saved as codes
+  ("found:T:M", "failed") and worded by the card. Chat day headings take `ChatDays.Words`.
+- **Kept in English on purpose:** prompts and instructions sent to the AI, quick-action ids,
+  saved chat titles, and language names stored in options (they are shown translated).
+- **Right-to-left:** Compose mirrors the layout; calculator lines force left-to-right so sums
+  read "3 + 2 = 5". Pictures 26 to 30.
+
 ## Not built yet
-- Translated app labels, audio input, .rar/.7z files. Prayer times: Mark said to skip them.
+- Audio input, .rar/.7z files. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
