@@ -69,7 +69,8 @@ class EmailDraftTest {
     assertTrue(EmailDraft.wanted("Can you write an email to my landlord about the leak"))
     assertTrue(EmailDraft.wanted("I need an email asking for a refund"))
     assertTrue(EmailDraft.wanted("Reply to this email: Dear Mark, the meeting moved."))
-    assertTrue(EmailDraft.wanted("ممكن تكتب... اكتب ايميل للبنك"))
+    assertTrue(EmailDraft.wanted("ممكن تكتب ايميل للبنك"))
+    assertFalse(EmailDraft.wanted("هل يجب أن أرد على هذا الايميل؟"))
     // Asked for, but the answer is an explanation rather than an email.
     assertNull(EmailDraft.from("Write an email to the bank", "I can't send emails, but the bank's site has a contact form you can use."))
   }

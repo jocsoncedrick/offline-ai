@@ -45,17 +45,17 @@ data class EmailDraft(val subject: String, val body: String, val to: List<String
     /** Asking for writing, said at the start: "write…", "can you draft…", "I need an email…". */
     internal val WRITE =
       Regex(
-        "(?i)^\\W*(please\\s+)?((can|could|would|will) you\\s+)?(please\\s+)?(help me\\s+(to\\s+)?)?" +
+        "(?i)^[\\s\\p{P}\\p{S}]*(please\\s+)?((can|could|would|will) you\\s+)?(please\\s+)?(help me\\s+(to\\s+)?)?" +
           "(write|draft|compose|reply|respond|answer|prepare|create|send|text|rewrite|make|i need|i want|give me|what (should|do|can) i (say|reply|write|text|send))\\b" +
-          "|^\\W*(من فضلك\\s+|ممكن\\s+|لو سمحت\\s+)?(اكتب|أكتب|اكتبي|صغ|صياغة|جهز|حضر|رد|أرسل|ارسل|ساعدني|أريد|اريد|بماذا أرد|شو أرد|شو ارد|ماذا أقول|شو أقول)"
+          "|^[\\s\\p{P}\\p{S}]*(من فضلك\\s+|ممكن\\s+|لو سمحت\\s+)?(تكتب|تكتبلي|اكتبلي|اكتب|أكتب|اكتبي|صغ|صياغة|جهز|حضر|رد|أرسل|ارسل|ساعدني|أريد|اريد|بماذا أرد|شو أرد|شو ارد|ماذا أقول|شو أقول)"
       )
     private val ADDRESS = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
     private val SUBJECT =
       Regex("^\\s*[*_#>\\s]*(subject(?: line)?|re|الموضوع|عنوان الرسالة)\\s*[*_]*\\s*[:：]\\s*[*_]*\\s*(.*?)[*_\\s]*$", RegexOption.IGNORE_CASE)
     private val GREETING =
-      Regex("(?im)^\\W*(hi|hello|hey|dear|good (morning|afternoon|evening)|to whom|السلام|مرحبا|مرحباً|عزيزي|عزيزتي|السيد|السيدة|الأستاذ|صباح|مساء)\\b")
+      Regex("(?im)^[\\s\\p{P}\\p{S}]*(hi|hello|hey|dear|good (morning|afternoon|evening)|to whom|السلام|مرحبا|مرحباً|عزيزي|عزيزتي|السيد|السيدة|الأستاذ|صباح|مساء)\\b")
     private val SIGN_OFF =
-      Regex("(?im)^\\W*(regards|best|kind regards|best regards|warm regards|thanks|thank you|many thanks|sincerely|yours|cheers|مع (خالص )?(الشكر|التحية|التقدير)|شكرا|شكرًا|وتفضلوا|تحياتي)\\b")
+      Regex("(?im)^[\\s\\p{P}\\p{S}]*(regards|best|kind regards|best regards|warm regards|thanks|thank you|many thanks|sincerely|yours|cheers|مع (خالص )?(الشكر|التحية|التقدير)|شكرا|شكرًا|وتفضلوا|تحياتي)\\b")
     private val INTRO = Regex("(?i)^(here('| i)s|here is|sure|of course|certainly|below is|إليك|اليك|بالتأكيد|طبعا).*[:：]\\s*$")
     private val RULE = Regex("^\\s*(-{3,}|\\*{3,}|_{3,}|```.*)\\s*$")
 
