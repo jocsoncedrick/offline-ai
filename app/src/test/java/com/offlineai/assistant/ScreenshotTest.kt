@@ -1015,4 +1015,37 @@ class ScreenshotTest {
     }
     save("36-open-in-maps")
   }
+
+  @Test fun tappableLinks() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "How do I renew my car registration in Dubai?", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "You can renew it online on [the RTA website](https://www.rta.ae) or in the RTA app.\n\n" +
+              "- **Before you start:** the car needs valid insurance and a passed test if it is over 3 years old.\n" +
+              "- **Questions:** call 800 9090 or write to ask@rta.ae.",
+            now,
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("37-tappable-links")
+  }
 }

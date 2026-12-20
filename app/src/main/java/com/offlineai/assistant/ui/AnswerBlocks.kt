@@ -1,10 +1,14 @@
 package com.offlineai.assistant.ui
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 
 /**
@@ -138,7 +142,15 @@ object AnswerFormat {
    * Turns **bold**, *italic* and `code` marks into real styles. A single "*" between spaces,
    * as in "3 * 4", stays a multiplication sign, and snake_case words keep their underscores.
    */
-  fun inline(text: String, code: SpanStyle = SpanStyle()): AnnotatedString = buildAnnotatedString {
+  fun inline(text: String, code: SpanStyle = SpanStyle(), link: SpanStyle = LINK): AnnotatedString =
+    linked(inlineMarks(text, code, link), link)
+
+  /** The look of a link when no colour is given: underlined. */
+  val LINK = SpanStyle(textDecoration = TextDecoration.Underline)
+
+  private val MARKDOWN_LINK = Regex("""\[([^\]\n]{1,200})\]\((https?://[^\s)]+)\)""")
+
+  private fun inlineMarks(text: String, code: SpanStyle, link: SpanStyle): AnnotatedString = buildAnnotatedString {
     var bold = false
     var italic: Char? = null
     val run = StringBuilder()
@@ -158,7 +170,16 @@ object AnswerFormat {
       val c = text[i]
       val prev = if (i > 0) text[i - 1] else ' '
       val next = if (i + 1 < text.length) text[i + 1] else ' '
+      val md = if (c == '[') MARKDOWN_LINK.matchAt(text, i) else null
       when {
+        md != null -> {
+          emit()
+          val label = md.groupValues[1].replace("**", "").replace("`", "")
+          val style =
+            SpanStyle(fontWeight = if (bold) FontWeight.Bold else null).merge(link)
+          withLink(LinkAnnotation.Url(md.groupValues[2], TextLinkStyles(style))) { append(label) }
+          i = md.range.last
+        }
         c == '`' -> {
           val end = text.indexOf('`', i + 1)
           if (end > i + 1) {
@@ -188,6 +209,51 @@ object AnswerFormat {
       i++
     }
     emit()
+  }
+
+  private val WEB = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
+  private val EMAIL = Regex("""(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}""")
+  private val PHONE =
+    Regex(
+      """(?<![\w+])(?:\+\d{1,3}[ -]?\(?\d{1,4}\)?(?:[ -]?\d{2,4}){2,4}|0(?:5\d|[2-9])[ -]?\d{3}[ -]?\d{4}|(?:800|600)[ -]?\d{4,7})(?![\w])"""
+    )
+
+  /**
+   * Makes web addresses, emails and phone numbers in [text] tappable. A web address opens the
+   * browser, an email the mail app, and a phone number the dialer, where the person still has to
+   * press call. Parts that are already links are left alone.
+   */
+  fun linked(text: AnnotatedString, link: SpanStyle = LINK): AnnotatedString {
+    val plain = text.text
+    val taken = text.getLinkAnnotations(0, plain.length).map { it.start until it.end }.toMutableList()
+    val found = mutableListOf<Triple<Int, Int, String>>()
+    fun add(start: Int, end: Int, url: String) {
+      if (end <= start) return
+      val r = start until end
+      if (taken.any { it.first < r.last + 1 && r.first < it.last + 1 }) return
+      taken.add(r)
+      found.add(Triple(start, end, url))
+    }
+    for (m in WEB.findAll(plain)) {
+      var end = m.range.last + 1
+      while (end > m.range.first && plain[end - 1] in ".,;:!?'\")]}") {
+        // Keep a closing bracket that belongs to the address, as in Wikipedia links.
+        if (plain[end - 1] == ')' && plain.substring(m.range.first, end).count { it == '(' } >
+          plain.substring(m.range.first, end - 1).count { it == ')' }) break
+        end--
+      }
+      val raw = plain.substring(m.range.first, end)
+      add(m.range.first, end, if (raw.startsWith("www.", ignoreCase = true)) "https://$raw" else raw)
+    }
+    for (m in EMAIL.findAll(plain)) add(m.range.first, m.range.last + 1, "mailto:" + m.value)
+    for (m in PHONE.findAll(plain)) {
+      val digits = m.value.count { it.isDigit() }
+      if (digits in 7..15) add(m.range.first, m.range.last + 1, "tel:" + m.value.filter { it.isDigit() || it == '+' })
+    }
+    if (found.isEmpty()) return text
+    return AnnotatedString.Builder(text).apply {
+      for ((start, end, url) in found) addLink(LinkAnnotation.Url(url, TextLinkStyles(link)), start, end)
+    }.toAnnotatedString()
   }
 
   /** Where the italic mark [c] that opens before [from] is closed, or -1 if it never is. */

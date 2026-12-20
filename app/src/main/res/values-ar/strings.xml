@@ -498,4 +498,5 @@
     <string name="open_in_maps">افتح في الخرائط</string>
     <string name="open_in_maps_named">افتح %1$s في الخرائط</string>
     <string name="no_maps_app">لم يُعثر على تطبيق خرائط في هذا الهاتف.</string>
+    <string name="no_app_for_link">لا يوجد تطبيق في هذا الهاتف يمكنه فتح هذا الرابط.</string>
 </resources>
