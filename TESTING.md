@@ -203,3 +203,13 @@ issue #3.
 
 - [ ] With a working model, the Model screen reads normally and shows no "Download again"
       button. (A damaged file can't easily be made on a phone; the virtual phone test covers it.)
+
+## Arabic interface
+
+- [ ] Settings > Language > العربية: the app reopens in Arabic, laid out right to left.
+- [ ] The side menu, chat, quick actions (Write email, Translate) and Settings read in Arabic.
+- [ ] Numbers stay as 0 to 9, and a calculator line reads "3 + 2 = 5", not backwards.
+- [ ] Switch back to English, then to "Phone": the app follows the phone's own language.
+- [ ] With the app in Arabic, switch apps mid-answer: the notification is in Arabic.
+- [ ] On a fresh install, the setup screen offers the language choice before the download.
+
