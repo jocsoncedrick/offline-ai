@@ -12,7 +12,7 @@ import org.xml.sax.helpers.DefaultHandler
  * Reads the words of a PowerPoint file (.pptx) on the phone, so the AI can work with a
  * presentation. A .pptx file is a zip archive with one XML file per slide in ppt/slides/ and
  * the speaker notes in ppt/notesSlides/. Pictures and charts are left out. Old .ppt files are
- * not supported.
+ * read by [PptText].
  */
 object SlidesText {
   /** The most XML that is read in all, so a damaged or hostile file can't fill memory. */
