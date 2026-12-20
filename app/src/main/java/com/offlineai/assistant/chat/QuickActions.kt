@@ -29,6 +29,7 @@ enum class QuickAction(
   SUMMARISE("summarise", "Summarise", "Paste the text to summarise"),
   TRANSLATE("translate", "Translate", "Paste or type the text to translate"),
   REWRITE("rewrite", "Rewrite", "Paste or type the text to rewrite"),
+  EXPLAIN("explain", "Explain simply", "Paste the text, or name the topic, to explain"),
   MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
 
   companion object {
@@ -172,6 +173,17 @@ object Prompts {
             "Give only the rewritten text, with no explanation and no quotation marks around it.",
           ),
           "Text:",
+          body,
+        )
+      QuickAction.EXPLAIN ->
+        wrap(
+          listOf(
+            "Explain the text or topic below in simple, everyday words, for someone who is new to it.",
+            "Start with one or two plain sentences that give the main idea. Then add one short everyday example or comparison if it helps.",
+            "If you must use a hard word, say what it means. Keep the whole explanation short.",
+            "Answer in the same language as the text.",
+          ),
+          "Text or topic:",
           body,
         )
       QuickAction.MATH ->
