@@ -11,7 +11,8 @@ import java.math.RoundingMode
  *
  * Supports + - * / ^ and %, brackets, decimals, percentages ("15%"), factorials ("5!"),
  * the constants pi and e, and functions such as sqrt(), abs(), round(), min(), max().
- * Arabic-Indic and Persian digits work too ("٢٥ + ١٠").
+ * Arabic-Indic and Persian digits work too ("٢٥ + ١٠"), and so do unit conversions such as
+ * "5 km to mi" or "30 C to F" (see [Units]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -24,6 +25,11 @@ object Calculator {
   fun evaluate(expression: String): String {
     if (expression.isBlank()) throw CalcException("The expression is empty")
     if (expression.length > 500) throw CalcException("The expression is too long")
+    val conversion = Units.parse(westernDigits(expression))
+    if (conversion != null) {
+      val (amount, convert, unit) = conversion
+      return evaluate(amount).let { format(convert(BigDecimal(it))) } + " " + unit
+    }
     val value =
       try {
         Parser(normalise(expression)).parse()
