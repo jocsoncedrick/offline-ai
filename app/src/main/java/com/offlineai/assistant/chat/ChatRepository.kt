@@ -25,6 +25,16 @@ class ChatRepository(context: Context) {
 
   private fun pinnedIds(): Set<String> = pins.getStringSet(KEY_PINNED, emptySet()).orEmpty()
 
+  private val retention = context.getSharedPreferences("chat_retention", Context.MODE_PRIVATE)
+  private val _keepChats = MutableStateFlow(KeepChats.fromName(retention.getString(KEY_KEEP, null)))
+  /** How long chats are kept before they are deleted by themselves. */
+  val keepChats: StateFlow<KeepChats> = _keepChats
+
+  fun setKeepChats(keep: KeepChats) {
+    retention.edit().putString(KEY_KEEP, keep.name).apply()
+    _keepChats.value = keep
+  }
+
   private val _summaries = MutableStateFlow<List<ChatSummary>>(emptyList())
   /** All saved chats, newest first. */
   val summaries: StateFlow<List<ChatSummary>> = _summaries
@@ -128,8 +138,20 @@ class ChatRepository(context: Context) {
       _summaries.value = emptyList()
     }
 
+  /**
+   * Deletes the chats that [keepChats] says have been kept long enough, except pinned ones and
+   * [keepId]. Returns the deleted chats, so their photos and files can be removed too.
+   */
+  suspend fun deleteExpired(keepId: String?, now: Long = System.currentTimeMillis()): List<Chat> {
+    val ids = ChatRetention.expired(_summaries.value, _keepChats.value.days, now, keepId)
+    val removed = ids.mapNotNull { load(it) }
+    for (id in ids) delete(id)
+    return removed
+  }
+
   companion object {
     private const val TAG = "OfflineAiChats"
+    private const val KEY_KEEP = "keep"
     private const val KEY_PINNED = "pinned"
   }
 }

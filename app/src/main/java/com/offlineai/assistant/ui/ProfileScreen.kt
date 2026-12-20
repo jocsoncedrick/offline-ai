@@ -217,6 +217,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         },
         onHideScreensChange = { app.lock.setHideScreens(it) },
       )
+      val keepChats by app.chats.keepChats.collectAsStateWithLifecycle()
+      KeepChatsSetting(keep = keepChats, onKeep = { app.chats.setKeepChats(it) })
       Button(
         onClick = {
           app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes, style))
@@ -315,6 +317,25 @@ fun VoiceSettingsSection(
         FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(s.label) })
       }
     }
+  }
+}
+
+/** How long chats are kept before they delete themselves. Pinned chats always stay. */
+@Composable
+fun KeepChatsSetting(keep: com.offlineai.assistant.chat.KeepChats, onKeep: (com.offlineai.assistant.chat.KeepChats) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Keep chats", style = MaterialTheme.typography.bodyLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for (k in com.offlineai.assistant.chat.KeepChats.entries) {
+        FilterChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(k.label) })
+      }
+    }
+    Text(
+      "Chats you have not used for this long are deleted from the phone, with their photos and " +
+        "files. Pinned chats are always kept.",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 
