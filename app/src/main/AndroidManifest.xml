@@ -14,6 +14,8 @@
     <!-- Keeps an answer going when you switch to another app (AnswerService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets the timer and alarm buttons open the clock app with the time filled in. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- Needed to find an email app for the "Report this answer" button. -->
     <queries>

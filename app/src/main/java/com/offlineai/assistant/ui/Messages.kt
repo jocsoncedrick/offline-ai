@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -269,6 +271,7 @@ fun AssistantMessage(
     }
     if (message.sources.isNotEmpty()) SourcesRow(message.sources)
     if (message.events.isNotEmpty()) EventButtons(message.events)
+    if (message.clocks.isNotEmpty()) ClockButtons(message.clocks)
     val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
@@ -843,3 +846,46 @@ fun EventButtons(events: List<com.offlineai.assistant.chat.CalendarEvent>) {
   }
 }
 
+
+/** A button for each timer or alarm the AI suggested, opening the clock app with it filled in. */
+@Composable
+fun ClockButtons(clocks: List<com.offlineai.assistant.chat.ClockAction>) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    for (clock in clocks) {
+      val time = clock.timeText()
+      val title =
+        if (clock.isTimer) stringResource(R.string.start_timer_for, time)
+        else stringResource(R.string.set_alarm_for, time)
+      val label = if (clock.label.isBlank()) title else "$title, ${clock.label}"
+      OutlinedButton(
+        onClick = {
+          try {
+            context.startActivity(clock.intent())
+          } catch (e: Exception) {
+            android.widget.Toast.makeText(context, context.getString(R.string.no_clock_app), android.widget.Toast.LENGTH_LONG).show()
+          }
+        },
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.semantics { contentDescription = label },
+      ) {
+        Icon(
+          if (clock.isTimer) Icons.Outlined.Timer else Icons.Outlined.Alarm,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Column {
+          Text(title, style = MaterialTheme.typography.labelLarge)
+          if (clock.label.isNotBlank()) {
+            Text(
+              clock.label,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
+  }
+}

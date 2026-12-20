@@ -6,7 +6,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import org.json.JSONObject
 
@@ -38,7 +37,7 @@ data class CalendarEvent(
 
   /** The day and time as the person reads it, such as "Tue, 22 Dec 2026, 10:00", in Western digits. */
   fun whenText(locale: Locale): String =
-    if (allDay) LocalDate.parse(start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    if (allDay) LocalDate.parse(start).format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale))
     else
       LocalDateTime.parse(start)
         .format(DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", locale))

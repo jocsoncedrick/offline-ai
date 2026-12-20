@@ -41,6 +41,12 @@ object AppConfig {
       "shows a button: never say the event was added or saved. Say they can tap the button under the " +
       "answer to add it."
 
+  /** Added when the person's message asks for a timer or an alarm. */
+  const val CLOCK_PROMPT =
+    " When the person asks for a timer or an alarm, call the set_timer_or_alarm tool once for each. " +
+      "It only shows a button: never say the timer was started or the alarm was set. Say they can tap " +
+      "the button under the answer to start it in their clock app."
+
   /**
    * Sent with every web search, so the services know which app is asking (Wikipedia asks
    * apps to say who they are). It names the app and its public project page, never the person
