@@ -120,7 +120,7 @@ GPU vs CPU, voice, app lock, and everything below.
   as Excel or CSV from the ⋯ menu (`SpreadsheetExport`, formula-like text kept as text).
 
 ## Not built yet
-- Translated app labels, Word reading, audio input.
+- Translated app labels, audio input, old .doc Word files (.docx is read by `WordText`).
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): hands-free voice chat, assistant
   personas, and Gemma 4's faster MTP model files (needs LiteRT-LM 0.21's
   `SpeculativeDecodingConfig` and a new model download).
