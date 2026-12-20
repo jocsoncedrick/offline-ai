@@ -69,6 +69,6 @@ class EngineProblemTest {
   @Test
   @Config(qualifiers = "ar")
   fun timeLeftInArabic() {
-    assertEquals("يتبقى نحو ساعتان و5 دقائق", etaText(res, 125))
+    assertEquals("الوقت المتبقي ساعتان و5 دقائق تقريبًا", etaText(res, 125))
   }
 }

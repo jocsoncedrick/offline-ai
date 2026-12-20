@@ -224,10 +224,10 @@
     <string name="err_login">طلب موقع التنزيل تسجيل الدخول، فتعذّر تنزيل النموذج. يرجى إبلاغ %1$s بذلك.</string>
     <string name="err_not_found">تعذّر العثور على ملف النموذج في موقع التنزيل. يرجى إبلاغ %1$s بذلك.</string>
     <string name="err_other">حدث خطأ في التنزيل. يرجى المحاولة مجددًا.</string>
-    <string name="eta_less_minute">يتبقى أقل من دقيقة</string>
-    <string name="eta_day">يتبقى أكثر من يوم</string>
-    <string name="eta_about">يتبقى نحو %1$s</string>
-    <string name="eta_about_two">يتبقى نحو %1$s و%2$s</string>
+    <string name="eta_less_minute">الوقت المتبقي أقل من دقيقة</string>
+    <string name="eta_day">الوقت المتبقي أكثر من يوم</string>
+    <string name="eta_about">الوقت المتبقي %1$s تقريبًا</string>
+    <string name="eta_about_two">الوقت المتبقي %1$s و%2$s تقريبًا</string>
     <string name="welcome_title">مرحبًا بك في Offline AI</string>
     <string name="welcome_text">Offline AI مساعد خاص يعمل على هاتفك. بعد إعداد لمرة واحدة يعمل دون إنترنت، ولا تغادر محادثاتك هذا الهاتف أبدًا.</string>
     <string name="one_time_download">تنزيل لمرة واحدة</string>
