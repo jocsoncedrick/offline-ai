@@ -1,0 +1,141 @@
+package com.offlineai.assistant.answer
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.offlineai.assistant.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Lets an answer carry on when the person switches to another app part-way through.
+ *
+ * While an answer is being written, [AnswerService] runs as a foreground service with a quiet
+ * notification, so Android keeps the app and its AI model running. When the answer is finished
+ * and the app is not on screen, a notification says that it is ready.
+ */
+class BackgroundAnswers(
+  private val context: Context,
+  /** True while the app is on screen. */
+  private val onScreen: () -> Boolean,
+  /** True when answers should not be shown outside the app (app lock or hidden screens). */
+  private val keepPrivate: () -> Boolean,
+) {
+  private val _running = MutableStateFlow(0)
+
+  /** How many answers are being written right now. */
+  val running: StateFlow<Int> = _running
+
+  init {
+    createChannels(context)
+    current = this
+  }
+
+  /** Call when an answer starts. */
+  fun started() {
+    _running.update { it + 1 }
+    AnswerService.start(context)
+  }
+
+  /**
+   * Call when an answer ends, however it ends.
+   *
+   * @param answer the finished answer, or null when there is none to show (stopped or failed).
+   */
+  fun finished(answer: String?) {
+    _running.update { (it - 1).coerceAtLeast(0) }
+    if (answer != null && !onScreen()) notifyReady(answer)
+  }
+
+  /** Takes the "answer is ready" notification away, for example when the app is opened again. */
+  fun clearReady() {
+    NotificationManagerCompat.from(context).cancel(READY_ID)
+  }
+
+  private fun notifyReady(answer: String) {
+    if (!canNotify(context)) return
+    val text =
+      if (keepPrivate()) "Open Offline AI to read it."
+      else preview(answer)
+    val notification =
+      NotificationCompat.Builder(context, READY_CHANNEL)
+        .setSmallIcon(R.drawable.ic_notification_answer)
+        .setContentTitle("Your answer is ready")
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setContentIntent(openApp(context))
+        .setAutoCancel(true)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .build()
+    runCatching { NotificationManagerCompat.from(context).notify(READY_ID, notification) }
+  }
+
+  companion object {
+    const val WRITING_CHANNEL = "answers_writing"
+    const val READY_CHANNEL = "answers_ready"
+    const val WRITING_ID = 4101
+    const val READY_ID = 4102
+    private const val PREVIEW_CHARS = 160
+
+    /** The app's one instance, for [AnswerService]. */
+    @Volatile
+    var current: BackgroundAnswers? = null
+      private set
+
+    /** The start of an answer, on one line, for the notification. */
+    fun preview(answer: String): String {
+      val plain =
+        answer
+          .replace(Regex("[*_`#>]+"), "")
+          .replace(Regex("\\s+"), " ")
+          .trim()
+      return if (plain.length <= PREVIEW_CHARS) plain
+      else plain.take(PREVIEW_CHARS).substringBeforeLast(' ').trimEnd(',', '.', ';', ':') + "…"
+    }
+
+    fun canNotify(context: Context): Boolean =
+      NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 33 ||
+          ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED)
+
+    /** Opens the app where it was left, like tapping its icon. */
+    fun openApp(context: Context): PendingIntent {
+      val intent =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
+          ?: Intent().setPackage(context.packageName)
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+      return PendingIntent.getActivity(
+        context,
+        0,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+      )
+    }
+
+    private fun createChannels(context: Context) {
+      val manager = context.getSystemService(NotificationManager::class.java) ?: return
+      manager.createNotificationChannel(
+        NotificationChannel(WRITING_CHANNEL, "Answer being written", NotificationManager.IMPORTANCE_LOW)
+          .apply {
+            description = "Shown while the AI finishes an answer after you switch apps."
+            setShowBadge(false)
+          }
+      )
+      manager.createNotificationChannel(
+        NotificationChannel(READY_CHANNEL, "Answer ready", NotificationManager.IMPORTANCE_DEFAULT)
+          .apply { description = "Tells you when an answer finished while you were in another app." }
+      )
+    }
+  }
+}

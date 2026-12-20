@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -82,8 +83,12 @@ class OfflineAiApp : Application() {
 
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
-  private var inForeground = false
+  @Volatile private var inForeground = false
   @Volatile private var holdUntil = 0L
+
+  /** Keeps answers going when the app is switched away from part-way through. */
+  lateinit var answers: com.offlineai.assistant.answer.BackgroundAnswers
+    private set
 
   /**
    * Keeps the model loaded for a while after the app goes to the background. Used when
@@ -115,6 +120,12 @@ class OfflineAiApp : Application() {
     theme = ThemeStore(this)
     lock = AppLock(this)
     DownloadWorker.createNotificationChannel(this)
+    answers =
+      com.offlineai.assistant.answer.BackgroundAnswers(
+        this,
+        onScreen = { inForeground },
+        keepPrivate = { lock.enabled.value || lock.hideScreens.value },
+      )
 
     ProcessLifecycleOwner.get()
       .lifecycle
@@ -124,6 +135,7 @@ class OfflineAiApp : Application() {
             inForeground = true
             holdUntil = 0L
             unloadJob?.cancel()
+            answers.clearReady()
             loadModel()
           }
 
@@ -135,6 +147,8 @@ class OfflineAiApp : Application() {
             unloadJob =
               appScope.launch {
                 delay(AppConfig.UNLOAD_DELAY_MS)
+                // An answer that is still being written is finished first.
+                answers.running.first { it == 0 }
                 val extra = holdUntil - System.currentTimeMillis()
                 if (extra > 0) delay(extra)
                 engine.unload()
