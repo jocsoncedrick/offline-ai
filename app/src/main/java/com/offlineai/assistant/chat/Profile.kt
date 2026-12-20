@@ -15,6 +15,8 @@ data class Profile(
   val replyLanguage: String = "",
   /** How long answers should be: [SHORT], [DETAILED], or "" for the usual length. */
   val answerLength: String = "",
+  /** Anything else the assistant should always keep in mind, in the person's own words. */
+  val notes: String = "",
 ) {
   /** Always safe to store and send to the model: trimmed, single-purpose, and not too long. */
   fun cleaned(): Profile =
@@ -25,6 +27,7 @@ data class Profile(
       signature = signature.trim().take(MAX_SIGNATURE),
       replyLanguage = replyLanguage.takeIf { it in QuickOptions.LANGUAGES }.orEmpty(),
       answerLength = answerLength.takeIf { it == SHORT || it == DETAILED }.orEmpty(),
+      notes = notes.trim().take(MAX_NOTES),
     )
 
   /** Extra sentence(s) for the model's fixed instructions, or "" when nothing is filled in. */
@@ -46,6 +49,9 @@ data class Profile(
       DETAILED ->
         text += " The user prefers fuller answers: explain more, with steps or examples where they help, instead of keeping answers short."
     }
+    if (p.notes.isNotEmpty()) {
+      text += " The user asked you to keep this in mind when it is relevant: \"${oneLine(p.notes)}\""
+    }
     return text
   }
 
@@ -54,6 +60,7 @@ data class Profile(
   companion object {
     const val MAX_SHORT = 80
     const val MAX_SIGNATURE = 300
+    const val MAX_NOTES = 500
     const val SHORT = "short"
     const val DETAILED = "detailed"
   }
