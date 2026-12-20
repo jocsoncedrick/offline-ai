@@ -424,7 +424,7 @@
         <item quantity="other">%1$s نموذج</item>
     </plurals>
     <string name="audio_unreadable">تعذّر تشغيل %1$s. قد يكون تالفًا، أو بصيغة صوت لا يفتحها هذا الهاتف.</string>
-    <string name="audio_cut">مدة %1$s أطول من %2$s ثانية، لذلك سيستمع الذكاء الاصطناعي إلى أول %2$s ثانية منه فقط.</string>
+    <string name="audio_cut">مدة %1$s أطول من %2$s دقائق، لذلك سيستمع الذكاء الاصطناعي إلى أول %2$s دقائق منه فقط.</string>
     <string name="describe_audio">اكتب ما يُقال في هذا التسجيل، ثم لخّصه في بضعة أسطر.</string>
     <string name="one_recording">يمكنك إرفاق تسجيل صوتي واحد في كل مرة. احذف الأول لاستخدام آخر.</string>
     <string name="getting_ready_to_listen">جارٍ الاستعداد للاستماع…</string>
@@ -443,11 +443,20 @@
     <string name="voice_stopped">توقف الإدخال الصوتي عن العمل. حاول مرة أخرى.</string>
     <string name="record">تسجيل</string>
     <string name="recording_now">جارٍ التسجيل</string>
-    <string name="recording_hint">تحدّث، أو قرّب الهاتف من الصوت. يسمع الذكاء الاصطناعي حتى %1$s ثانية.</string>
+    <string name="recording_hint">تحدّث، أو قرّب الهاتف من الصوت. يسمع الذكاء الاصطناعي حتى %1$s دقائق.</string>
     <string name="recording_done">تم</string>
     <string name="recording_full">هذا أطول تسجيل يمكن للذكاء الاصطناعي سماعه.</string>
     <string name="recording_not_saved">تعذّر حفظ التسجيل.</string>
     <string name="recording_too_short">كان التسجيل قصيرًا جدًا. استمر لفترة أطول قليلًا.</string>
     <string name="mic_unavailable">تعذّر استخدام الميكروفون. ربما يستخدمه تطبيق آخر.</string>
     <string name="voice_note_name">ملاحظة صوتية %1$s</string>
+    <plurals name="audio_in_parts">
+        <item quantity="zero">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على %3$s أجزاء، وهذا يستغرق وقتًا أطول قليلًا.</item>
+        <item quantity="one">مدة %1$s هي %2$s.</item>
+        <item quantity="two">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على جزأين، وهذا يستغرق وقتًا أطول قليلًا.</item>
+        <item quantity="few">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على %3$s أجزاء، وهذا يستغرق وقتًا أطول قليلًا.</item>
+        <item quantity="many">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على %3$s جزءًا، وهذا يستغرق وقتًا أطول قليلًا.</item>
+        <item quantity="other">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على %3$s جزءًا، وهذا يستغرق وقتًا أطول قليلًا.</item>
+    </plurals>
+    <string name="listening_part">جارٍ الاستماع إلى %1$s، الجزء %2$s من %3$s…</string>
 </resources>

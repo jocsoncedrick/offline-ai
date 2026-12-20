@@ -409,7 +409,7 @@
         <item quantity="other">%1$s models</item>
     </plurals>
     <string name="audio_unreadable">%1$s could not be played. It may be damaged, or in a kind of sound file this phone can\'t open.</string>
-    <string name="audio_cut">%1$s is longer than %2$s seconds, so the AI will listen to its first %2$s seconds only.</string>
+    <string name="audio_cut">%1$s is longer than %2$s minutes, so the AI will listen to its first %2$s minutes only.</string>
     <string name="describe_audio">Write out what is said in this recording, then sum it up in a few lines.</string>
     <string name="one_recording">You can attach one sound recording at a time. Remove the first one to use another.</string>
     <string name="getting_ready_to_listen">Getting ready to listen…</string>
@@ -428,11 +428,16 @@
     <string name="voice_stopped">Voice input stopped working. Please try again.</string>
     <string name="record">Record</string>
     <string name="recording_now">Recording</string>
-    <string name="recording_hint">Speak, or hold the phone near the sound. The AI hears up to %1$s seconds.</string>
+    <string name="recording_hint">Speak, or hold the phone near the sound. The AI hears up to %1$s minutes.</string>
     <string name="recording_done">Done</string>
     <string name="recording_full">That is the longest recording the AI can hear.</string>
     <string name="recording_not_saved">The recording could not be saved.</string>
     <string name="recording_too_short">The recording was too short. Hold on a little longer.</string>
     <string name="mic_unavailable">The microphone could not be used. Another app may be using it.</string>
     <string name="voice_note_name">Voice note %1$s</string>
+    <plurals name="audio_in_parts">
+        <item quantity="one">%1$s is %2$s long, so the AI will listen to it in %3$s part.</item>
+        <item quantity="other">%1$s is %2$s long, so the AI will listen to it in %3$s parts, which takes a little longer.</item>
+    </plurals>
+    <string name="listening_part">Listening to %1$s, part %2$s of %3$s…</string>
 </resources>
