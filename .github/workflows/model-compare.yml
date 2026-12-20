@@ -1,4 +1,4 @@
-# Compares small AI models on a cloud computer (not part of the app build).
+# Compares small AI models on a cloud computer. Not part of the app build.
 name: Model comparison
 on:
   push:
@@ -7,8 +7,24 @@ on:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - name: Find official model files
-        run: python3 tools/model-compare/find.py
+      - name: Make room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /mnt /
+          lscpu | grep -E "Model name|^CPU\(s\)"; free -g
+      - name: Build llama.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp ~/llama.cpp
+          cmake -S ~/llama.cpp -B ~/llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=ON > /dev/null
+          cmake --build ~/llama.cpp/build -j $(nproc) --target llama-server llama-quantize > /dev/null
+          pip install -q -r ~/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt "huggingface_hub[cli]>=0.34"
+      - name: Run the models
+        run: tools/model-compare/run.sh
+      - name: Print results
+        if: always()
+        run: |
+          cd tools/model-compare && tar czf /tmp/out.tgz out
+          echo RESULTS-BEGIN; base64 -w 0 /tmp/out.tgz; echo; echo RESULTS-END

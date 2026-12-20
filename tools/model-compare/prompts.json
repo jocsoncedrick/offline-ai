@@ -1,0 +1,14 @@
+[
+ {"id": "dinner", "kind": "Everyday", "text": "I have chicken, rice, onions and yoghurt. Suggest one dinner and give short steps."},
+ {"id": "sky", "kind": "Everyday", "text": "Explain in simple words why the sky is blue."},
+ {"id": "birthday", "kind": "Everyday", "text": "Write a short, friendly WhatsApp message wishing my colleague Aisha a happy birthday."},
+ {"id": "emirates_id", "kind": "UAE", "text": "What do I usually need to renew my Emirates ID as a resident in Dubai?"},
+ {"id": "gratuity", "kind": "UAE maths", "text": "I worked 6 years in the UAE on an unlimited contract with a basic salary of 10,000 AED a month. Roughly how much end-of-service gratuity do I get? Show the working briefly.", "expect": "About 44,384 AED (21 days a year for 5 years plus 30 days for year 6, daily wage 10,000 x 12 / 365)"},
+ {"id": "arabic_q", "kind": "Arabic", "text": "ما هي أفضل الأوقات لزيارة دبي ولماذا؟"},
+ {"id": "arabic_reply", "kind": "Arabic reply", "text": "Reply in Arabic only: write a short, polite message to my landlord asking him to fix the air conditioner this week."},
+ {"id": "summary", "kind": "Summary", "text": "Summarise this in 3 short bullet points:\n\nThe Roads and Transport Authority announced that the new bus route between Al Qusais and Dubai Silicon Oasis will start on 5 January. Buses will run every 15 minutes at peak times and every 30 minutes otherwise, from 5 am until midnight. The route has 18 stops, including two metro stations, and a single trip costs the same as other city routes. The authority said the route was added after residents asked for a direct link to the business parks, and it expects about 6,000 riders a day in the first year. Passengers can pay with a Nol card or by tapping a bank card on the reader."},
+ {"id": "car_loan", "kind": "Maths", "text": "A car costs 85,000 AED. I pay 20% down and the rest over 4 years at 3.5% flat interest per year. What is my monthly payment?", "expect": "1,615 AED (68,000 loan + 9,520 interest = 77,520 over 48 months)"},
+ {"id": "time_zones", "kind": "Reasoning", "text": "A video call is at 3 pm Dubai time in December. What time is it in London and in Manila?", "expect": "11 am in London, 7 pm in Manila"},
+ {"id": "percent", "kind": "Maths", "text": "What is 17% of 2,350?", "expect": "399.5"},
+ {"id": "web", "kind": "Web results", "text": "What time does the Dubai Mall open on Fridays?\n\nWeb results (answer only from these and name the source):\n[1] thedubaimall.com: Opening hours. Sunday to Thursday 10 am to 11 pm. Friday and Saturday 10 am to midnight.\n[2] visitdubai.com: The Dubai Mall is home to over 1,200 shops and the Dubai Aquarium.\n[3] gulfnews.com (2023): The mall extended its hours during Ramadan.", "expect": "10 am (to midnight), from thedubaimall.com"}
+]
