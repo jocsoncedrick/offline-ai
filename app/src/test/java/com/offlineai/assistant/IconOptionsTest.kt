@@ -265,14 +265,27 @@ class IconOptionsTest {
     }
   }
 
-  @Test fun eachOptionLightAndDark() {
-    for (o in options) {
-      themed(o, dark = false) {
-        Welcome(name = "Mark", onAction = {}, onPhoto = {}, photosEnabled = true, recent = ChatSummary("t", "Trip to Oman", 1))
-      }
-      save("${o.key}-light")
-      themed(o, dark = true) { Chat(o) }
-      save("${o.key}-dark")
+  private fun light(o: Option) {
+    themed(o, dark = false) {
+      Welcome(name = "Mark", onAction = {}, onPhoto = {}, photosEnabled = true, recent = ChatSummary("t", "Trip to Oman", 1))
     }
+    save("${o.key}-light")
   }
+
+  private fun dark(o: Option) {
+    themed(o, dark = true) { Chat(o) }
+    save("${o.key}-dark")
+  }
+
+  @Test fun midnightLight() = light(midnight)
+
+  @Test fun midnightDark() = dark(midnight)
+
+  @Test fun desertLight() = light(desert)
+
+  @Test fun desertDark() = dark(desert)
+
+  @Test fun graphiteLight() = light(graphite)
+
+  @Test fun graphiteDark() = dark(graphite)
 }
