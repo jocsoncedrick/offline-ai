@@ -185,11 +185,14 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
       val handsFree by app.voiceSettings.handsFree.collectAsStateWithLifecycle()
+      val speed by app.voiceSettings.speed.collectAsStateWithLifecycle()
       VoiceSettingsSection(
         readAloud = readAloud,
         handsFree = handsFree,
+        speed = speed,
         onReadAloud = { app.voiceSettings.setReadAloud(it) },
         onHandsFree = { app.voiceSettings.setHandsFree(it) },
+        onSpeed = { app.voiceSettings.setSpeed(it) },
       )
       PrivacySettings(
         lockOn = lockOn,
@@ -270,8 +273,10 @@ fun AnswerAndLookSettings(
 fun VoiceSettingsSection(
   readAloud: Boolean,
   handsFree: Boolean,
+  speed: com.offlineai.assistant.voice.SpeechSpeed,
   onReadAloud: (Boolean) -> Unit,
   onHandsFree: (Boolean) -> Unit,
+  onSpeed: (com.offlineai.assistant.voice.SpeechSpeed) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("Voice", style = MaterialTheme.typography.titleSmall)
@@ -292,6 +297,12 @@ fun VoiceSettingsSection(
       checked = handsFree,
       onChange = onHandsFree,
     )
+    Text("Reading speed", style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
+        FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(s.label) })
+      }
+    }
   }
 }
 

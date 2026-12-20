@@ -50,7 +50,7 @@ class OfflineAiApp : Application() {
 
   /** Reads answers aloud. Created only when first used. */
   val speaker: com.offlineai.assistant.voice.Speaker by lazy {
-    com.offlineai.assistant.voice.Speaker(this)
+    com.offlineai.assistant.voice.Speaker(this) { voiceSettings.speed.value.rate }
   }
 
   lateinit var attachments: com.offlineai.assistant.chat.AttachmentStore

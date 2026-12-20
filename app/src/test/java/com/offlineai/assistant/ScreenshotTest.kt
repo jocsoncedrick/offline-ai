@@ -174,7 +174,14 @@ class ScreenshotTest {
           onThemeMode = {},
           onTextSize = {},
         )
-        VoiceSettingsSection(readAloud = true, handsFree = false, onReadAloud = {}, onHandsFree = {})
+        VoiceSettingsSection(
+          readAloud = true,
+          handsFree = false,
+          speed = com.offlineai.assistant.voice.SpeechSpeed.NORMAL,
+          onReadAloud = {},
+          onHandsFree = {},
+          onSpeed = {},
+        )
       }
     }
     save("11-settings-answers-text-size-voice")
