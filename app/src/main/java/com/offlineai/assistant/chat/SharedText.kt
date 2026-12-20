@@ -26,3 +26,25 @@ object SharedText {
     return joined.take(MAX_CHARS)
   }
 }
+
+/** File name endings for the kinds of file the app reads, by their MIME type. */
+object FileKinds {
+  private val EXTENSIONS =
+    mapOf(
+      "application/pdf" to ".pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" to ".docx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" to ".xlsx",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" to ".pptx",
+      "application/epub+zip" to ".epub",
+      "text/html" to ".html",
+    )
+
+  /**
+   * [name] with the ending its [mimeType] calls for, when it has none. Some apps share a file
+   * as "Download" or "document" with no ending, and the ending decides how it is read.
+   */
+  fun withExtension(name: String, mimeType: String?): String {
+    val ext = mimeType?.lowercase()?.substringBefore(';')?.trim()?.let { EXTENSIONS[it] } ?: return name
+    return if (name.lowercase().endsWith(ext)) name else name + ext
+  }
+}

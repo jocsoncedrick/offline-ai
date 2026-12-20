@@ -44,6 +44,8 @@ issue #3.
 - [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
       message box.
 - [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
+- [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Offline AI": it's attached
+      and read.
 - [ ] Share a PDF from Files: it's attached.
 - [ ] Share something while the app lock is on: after unlocking, it's still there.
 - [ ] Press and hold the app icon: "New chat" opens an empty chat, "Ask by voice" opens an

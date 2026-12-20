@@ -40,13 +40,16 @@ class AttachmentStore(private val context: Context) {
 
   private fun fileFor(a: Attachment) = File(dir, a.id + if (a.isImage) ".jpg" else ".txt")
 
-  private fun displayName(uri: Uri): String =
-    runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-          ?.use { if (it.moveToFirst()) it.getString(0) else null }
-      }
-      .getOrNull()
-      ?.takeIf { it.isNotBlank() } ?: "file"
+  private fun displayName(uri: Uri): String {
+    val name =
+      runCatching {
+          context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() } ?: "file"
+    return FileKinds.withExtension(name, runCatching { context.contentResolver.getType(uri) }.getOrNull())
+  }
 
   suspend fun addImage(uri: Uri, name: String? = null): AttachResult =
     withContext(Dispatchers.IO) {
