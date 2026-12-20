@@ -13,8 +13,9 @@ import java.math.RoundingMode
  * the constants pi and e, and functions such as sqrt(), abs(), round(), min(), max().
  * Arabic-Indic and Persian digits work too ("٢٥ + ١٠"), and so do unit conversions such as
  * "5 km to mi" or "30 C to F" (see [Units]), date sums such as "2026-12-20 + 90 days"
- * (see [Dates]), world times such as "time in London" (see [Clocks]) and Hijri dates such as
- * "2026-12-20 to hijri" (see [Hijri]), and VAT sums such as "200 with VAT" (see [Vat]).
+ * (see [Dates]), world times such as "time in London" (see [Clocks]), Hijri dates such as
+ * "2026-12-20 to hijri" (see [Hijri]), VAT sums such as "200 with VAT" (see [Vat]) and bill
+ * splits such as "split 450 between 4" (see [Bill]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -30,6 +31,7 @@ object Calculator {
     Clocks.evaluate(westernDigits(expression))?.let { return it }
     Hijri.evaluate(westernDigits(expression))?.let { return it }
     Vat.evaluate(westernDigits(expression))?.let { return it }
+    Bill.evaluate(westernDigits(expression))?.let { return it }
     Dates.evaluate(westernDigits(expression))?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {

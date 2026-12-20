@@ -97,6 +97,7 @@ issue #3.
       Umm al-Qura calendar (they may be a day off where the month follows the moon sighting).
 - [ ] Ask "What is 1,250 AED with VAT?" and "How much VAT is in 525 dirhams?": 1312.50 AED, and
       25 AED of VAT in 525 AED (500 AED before VAT).
+- [ ] Ask "We are 3 and the bill is 450 AED with a 10% tip, how much each?": 165 AED each.
 - [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
       numbered list of tasks.
 - [ ] Under the newest answer, ⋯ > "Translate to Arabic" (or the language last used in
