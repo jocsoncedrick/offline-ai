@@ -459,4 +459,30 @@
         <item quantity="other">مدة %1$s هي %2$s، لذلك سيستمع إليه الذكاء الاصطناعي على %3$s جزءًا، وهذا يستغرق وقتًا أطول قليلًا.</item>
     </plurals>
     <string name="listening_part">جارٍ الاستماع إلى %1$s، الجزء %2$s من %3$s…</string>
+    <string name="attach_photo_not_opened">تعذّر فتح هذه الصورة.</string>
+    <string name="attach_file_not_opened">تعذّر فتح هذا الملف.</string>
+    <string name="attach_no_text">لا يحتوي %1$s على نص يستطيع الذكاء الاصطناعي قراءته.</string>
+    <string name="attach_damaged">تعذّرت قراءة %1$s. ربما يكون تالفًا.</string>
+    <string name="attach_protected_or_damaged">تعذّرت قراءة %1$s. ربما يكون محميًا أو تالفًا.</string>
+    <string name="attach_locked">%1$s مقفل بكلمة مرور، لذا لا يستطيع الذكاء الاصطناعي قراءته.</string>
+    <string name="attach_no_cells">لا يحتوي %1$s على خلايا يستطيع الذكاء الاصطناعي قراءتها.</string>
+    <string name="attach_not_word">تعذّرت قراءة %1$s. ربما لا يكون ملف Word.</string>
+    <string name="attach_not_excel">تعذّرت قراءة %1$s. ربما لا يكون ملف Excel.</string>
+    <string name="attach_not_powerpoint">تعذّرت قراءة %1$s. ربما لا يكون ملف PowerPoint.</string>
+    <string name="attach_not_ebook">تعذّرت قراءة %1$s. ربما لا يكون كتابًا إلكترونيًا.</string>
+    <string name="attach_not_outlook">تعذّرت قراءة %1$s. ربما لا تكون رسالة Outlook.</string>
+    <string name="attach_not_opendocument">تعذّرت قراءة %1$s. ربما لا يكون ملف OpenDocument.</string>
+    <string name="attach_pdf_scan">لا يحتوي %1$s على نص يستطيع الذكاء الاصطناعي قراءته (ربما تكون صفحاته صورًا ممسوحة ضوئيًا). التقط صورة للصفحة بدلًا من ذلك.</string>
+    <string name="attach_ebook_locked">%1$s مقفل من المتجر الذي باعه، لذا لا يستطيع الذكاء الاصطناعي قراءته.</string>
+    <string name="attach_outlook_encrypted">%1$s مشفّر، لذا لا يستطيع الذكاء الاصطناعي قراءته. افتحه في Outlook وانسخ النص.</string>
+    <string name="attach_password_or_damaged">تعذّرت قراءة %1$s. ربما يكون محميًا بكلمة مرور أو تالفًا.</string>
+    <string name="attach_zip_no_text">لا يحتوي %1$s على ملفات نصية يستطيع الذكاء الاصطناعي قراءتها. يمكنه قراءة ملفات txt وcsv والملفات المشابهة داخل ملف zip.</string>
+    <string name="attach_zip_not_opened">تعذّر فتح %1$s. ربما يكون محميًا بكلمة مرور أو تالفًا.</string>
+    <string name="attach_unsupported">لا يمكن قراءة %1$s بعد. يمكن قراءة الملفات النصية وملفات PDF وWord (docx وdoc) وExcel (xlsx وxls) وPowerPoint (pptx وppt) وOpenDocument (odt وods وodp) وRich Text (rtf) والرسائل المحفوظة (eml وmsg من Outlook) والكتب الإلكترونية (epub) وملفات zip التي تضم نصوصًا، والتسجيلات الصوتية. أما الملفات الأخرى، فانسخ نصها والصقه في الرسالة.</string>
+    <string name="attach_not_text">%1$s ليس ملفًا نصيًا، لذا لا يستطيع الذكاء الاصطناعي قراءته. الملفات النصية هي الأنسب.</string>
+    <string name="attach_empty">%1$s فارغ.</string>
+    <string name="attach_part_read">%1$s طويل، لذا قُرئ جزؤه الأول فقط (نحو %2$s كلمة).</string>
+    <string name="attach_some_failed">تعذّرت قراءة %1$s من الملفات.</string>
+    <string name="attach_one_left_out">تُرك ملف واحد: يمكنك إرفاق %1$s ملفات كحد أقصى في كل مرة.</string>
+    <string name="attach_many_left_out">تُركت %1$s ملفات: يمكنك إرفاق %2$s ملفات كحد أقصى في كل مرة.</string>
 </resources>

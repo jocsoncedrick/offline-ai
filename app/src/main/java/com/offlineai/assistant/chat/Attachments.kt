@@ -102,9 +102,12 @@ class AttachmentStore(private val context: Context) {
         bitmap.recycle()
         AttachResult.Added(att)
       } catch (e: Exception) {
-        AttachResult.Problem("That photo could not be opened.")
+        AttachResult.Problem(say(R.string.attach_photo_not_opened))
       }
     }
+
+  /** A message about a file, in the app's language. */
+  private fun say(id: Int, vararg args: Any): String = Languages.wrap(context).getString(id, *args)
 
   suspend fun addFile(uri: Uri): AttachResult =
     withContext(Dispatchers.IO) {
@@ -127,21 +130,17 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
-          "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), " +
-            "PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
-            "saved emails (.eml and Outlook .msg), " +
-            "e-book (.epub), .zip files of text and sound recordings work. " +
-            "For other files, copy the text and paste it into the message."
+          say(R.string.attach_unsupported, name)
         )
       }
       try {
         val raw =
           context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES) }
-            ?: return@withContext AttachResult.Problem("That file could not be opened.")
+            ?: return@withContext AttachResult.Problem(say(R.string.attach_file_not_opened))
         val decoded =
           TextDecoding.decode(raw)
             ?: return@withContext AttachResult.Problem(
-              "$name isn't a text file, so the AI can't read it. Text files work best."
+              say(R.string.attach_not_text, name)
             )
         // A saved web page: its words only, not its code.
         val text =
@@ -154,7 +153,7 @@ class AttachmentStore(private val context: Context) {
               CalendarText.extract(decoded, MAX_TEXT_CHARS).ifBlank { decoded.take(MAX_TEXT_CHARS) }
             else -> decoded.take(MAX_TEXT_CHARS)
           }
-        if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
+        if (text.isBlank()) return@withContext AttachResult.Problem(say(R.string.attach_empty, name))
         val plain =
           !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded) &&
             !CalendarText.isCalendar(decoded) && !CalendarText.isContact(decoded)
@@ -164,7 +163,7 @@ class AttachmentStore(private val context: Context) {
             else AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
         saved(name, text, cut)
       } catch (e: Exception) {
-        AttachResult.Problem("That file could not be opened.")
+        AttachResult.Problem(say(R.string.attach_file_not_opened))
       }
     }
 
@@ -172,7 +171,7 @@ class AttachmentStore(private val context: Context) {
   private fun saved(name: String, text: String, cut: Boolean): AttachResult {
     val att = Attachment(UUID.randomUUID().toString(), name, false)
     fileFor(att).writeText(text)
-    return AttachResult.Added(att, if (cut) AttachNotice.partRead(name, text.length) else null)
+    return AttachResult.Added(att, if (cut) AttachNotice.partRead(Languages.wrap(context).resources, name, text.length) else null)
   }
 
   private fun addPdf(uri: Uri, name: String): AttachResult {
@@ -187,16 +186,16 @@ class AttachmentStore(private val context: Context) {
             stripper.endPage = MAX_PDF_PAGES
             stripper.getText(doc)
           }
-        } ?: return AttachResult.Problem("That file could not be opened.")
+        } ?: return AttachResult.Problem(say(R.string.attach_file_not_opened))
       val clean = text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
       if (clean.isEmpty()) {
         return AttachResult.Problem(
-          "$name has no text the AI can read (it may be a scan). Take a photo of the page instead."
+          say(R.string.attach_pdf_scan, name)
         )
       }
       saved(name, clean.take(MAX_TEXT_CHARS), cut = pages > MAX_PDF_PAGES || clean.length > MAX_TEXT_CHARS)
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_protected_or_damaged, name))
     }
   }
 
@@ -204,11 +203,11 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { WordText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be a Word file.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_word, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_protected_or_damaged, name))
     }
   }
 
@@ -218,12 +217,12 @@ class AttachmentStore(private val context: Context) {
       val text =
         context.contentResolver.openInputStream(uri)?.use { DocText.extract(it, MAX_TEXT_CHARS) }
           ?: return null
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: DocText.Locked) {
-      AttachResult.Problem("$name is locked with a password, so the AI can't read it.")
+      AttachResult.Problem(say(R.string.attach_locked, name))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
@@ -231,11 +230,11 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { ExcelText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be an Excel file.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no cells the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_excel, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_cells, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_protected_or_damaged, name))
     }
   }
 
@@ -245,12 +244,12 @@ class AttachmentStore(private val context: Context) {
       val text =
         context.contentResolver.openInputStream(uri)?.use { XlsText.extract(it, MAX_TEXT_CHARS) }
           ?: return null
-      if (text.isBlank()) return AttachResult.Problem("$name has no cells the AI can read.")
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_cells, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: XlsText.Locked) {
-      AttachResult.Problem("$name is locked with a password, so the AI can't read it.")
+      AttachResult.Problem(say(R.string.attach_locked, name))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
@@ -258,11 +257,11 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { SlidesText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be a PowerPoint file.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_powerpoint, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_protected_or_damaged, name))
     }
   }
 
@@ -270,13 +269,13 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { PptText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be a PowerPoint file.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_powerpoint, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: PptText.Locked) {
-      AttachResult.Problem("$name is locked with a password, so the AI can't read it.")
+      AttachResult.Problem(say(R.string.attach_locked, name))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
@@ -285,12 +284,12 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { MailText.extractMsg(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be an Outlook message.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_outlook, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: MailText.Locked) {
-      AttachResult.Problem("$name is encrypted, so the AI can't read it. Open it in Outlook and copy the text.")
+      AttachResult.Problem(say(R.string.attach_outlook_encrypted, name))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
@@ -301,7 +300,7 @@ class AttachmentStore(private val context: Context) {
       val text = MailText.extractEml(raw, MAX_TEXT_CHARS) ?: return null
       saved(name, text, cut = raw.size >= MAX_EMAIL_BYTES || AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
@@ -309,11 +308,11 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { OdfText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be an OpenDocument file.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_opendocument, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be password-protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_password_or_damaged, name))
     }
   }
 
@@ -322,11 +321,11 @@ class AttachmentStore(private val context: Context) {
       val text =
         context.contentResolver.openInputStream(uri)?.use { ZipText.extract(it, MAX_TEXT_CHARS) }
           ?: return AttachResult.Problem(
-            "$name has no text files the AI can read. It can read the .txt, .csv and similar files in a .zip."
+            say(R.string.attach_zip_no_text, name)
           )
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be opened. It may be password-protected or damaged.")
+      AttachResult.Problem(say(R.string.attach_zip_not_opened, name))
     }
   }
 
@@ -334,13 +333,13 @@ class AttachmentStore(private val context: Context) {
     return try {
       val text =
         context.contentResolver.openInputStream(uri)?.use { EbookText.extract(it, MAX_TEXT_CHARS) }
-          ?: return AttachResult.Problem("$name could not be read. It may not be an e-book.")
-      if (text.isBlank()) return AttachResult.Problem("$name has no text the AI can read.")
+          ?: return AttachResult.Problem(say(R.string.attach_not_ebook, name))
+      if (text.isBlank()) return AttachResult.Problem(say(R.string.attach_no_text, name))
       saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: EbookText.Locked) {
-      AttachResult.Problem("$name is locked by the shop that sold it, so the AI can't read it.")
+      AttachResult.Problem(say(R.string.attach_ebook_locked, name))
     } catch (e: Exception) {
-      AttachResult.Problem("$name could not be read. It may be damaged.")
+      AttachResult.Problem(say(R.string.attach_damaged, name))
     }
   }
 
