@@ -13,7 +13,8 @@ import java.math.RoundingMode
  * the constants pi and e, and functions such as sqrt(), abs(), round(), min(), max().
  * Arabic-Indic and Persian digits work too ("٢٥ + ١٠"), and so do unit conversions such as
  * "5 km to mi" or "30 C to F" (see [Units]), date sums such as "2026-12-20 + 90 days"
- * (see [Dates]) and world times such as "time in London" (see [Clocks]).
+ * (see [Dates]), world times such as "time in London" (see [Clocks]) and Hijri dates such as
+ * "2026-12-20 to hijri" (see [Hijri]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -27,6 +28,7 @@ object Calculator {
     if (expression.isBlank()) throw CalcException("The expression is empty")
     if (expression.length > 500) throw CalcException("The expression is too long")
     Clocks.evaluate(westernDigits(expression))?.let { return it }
+    Hijri.evaluate(westernDigits(expression))?.let { return it }
     Dates.evaluate(westernDigits(expression))?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {

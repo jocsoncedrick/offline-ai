@@ -87,6 +87,8 @@ issue #3.
       2027-03-25" gives 95 days.
 - [ ] Ask "What time is it in Manila?" and "3 pm Dubai in London?": the answers match a world
       clock, worked out on the phone without the internet.
+- [ ] Ask "What is the Hijri date today?" and "When is 1 Ramadan 1448?": the answers match the
+      Umm al-Qura calendar (they may be a day off where the month follows the moon sighting).
 - [ ] Quick actions "Explain simply" and "Make to-do list" give a plain explanation and a
       numbered list of tasks.
 - [ ] Text size in chats: Small to Largest changes the chat text only, not the settings
