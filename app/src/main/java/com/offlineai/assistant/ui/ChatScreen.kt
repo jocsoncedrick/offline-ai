@@ -134,6 +134,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   var dictated by remember { mutableStateOf(false) }
   var readNextAnswer by remember { mutableStateOf(false) }
   val startDictation = {
+    // Stop any answer being read aloud, so the microphone doesn't hear the phone's own voice.
+    app.speaker.stop()
     voice.start(
       onText = {
         input = SpeechText.append(input, it)
