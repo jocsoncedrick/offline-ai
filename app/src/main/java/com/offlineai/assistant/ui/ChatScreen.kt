@@ -262,6 +262,24 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     pickFile.launch(arrayOf("*/*"))
   }
 
+  // A voice note recorded here, for the AI to listen to.
+  var showRecord by remember { mutableStateOf(false) }
+  val recordPermission =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      if (granted) showRecord = true
+      else scope.launch { snackbar.showSnackbar(context.getString(R.string.mic_permission)) }
+    }
+  val openRecorder = {
+    if (
+      ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+    ) {
+      showRecord = true
+    } else {
+      recordPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+  }
+
   val answering = streaming != null
 
   // Sending closes the keyboard, so the answer is not hidden behind it.
@@ -707,6 +725,20 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   }
 
+  if (showRecord) {
+    RecordDialog(
+      onDone = { pcm ->
+        showRecord = false
+        vm.addRecording(pcm)
+      },
+      onCancel = { showRecord = false },
+      onMicProblem = {
+        showRecord = false
+        scope.launch { snackbar.showSnackbar(context.getString(R.string.mic_unavailable)) }
+      },
+    )
+  }
+
   if (showTools) {
     ToolsSheet(
       thinkHarder = thinkHarder,
@@ -723,6 +755,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       onFiles = {
         showTools = false
         openFiles()
+      },
+      onRecord = {
+        showTools = false
+        openRecorder()
       },
       onTemplates = {
         showTools = false

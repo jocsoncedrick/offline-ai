@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.ai.edge.litertlm.tool
 import com.offlineai.assistant.AppConfig
+import com.offlineai.assistant.Languages
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.llm.CalculatorTool
 import com.offlineai.assistant.llm.LlmEngine
@@ -161,6 +162,30 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   val isAnswering: Boolean
     get() = _streaming.value != null
+
+  /** A voice note recorded in the app. */
+  fun addRecording(pcm: ShortArray) {
+    if (pcm.size < AudioClip.SAMPLE_RATE / 2) {
+      _notice.value = words(R.string.recording_too_short)
+      return
+    }
+    if (_pending.value.any { it.isAudio }) {
+      _notice.value = words(R.string.one_recording)
+      return
+    }
+    val time =
+      java.text.DateFormat.getTimeInstance(
+        java.text.DateFormat.SHORT,
+        Languages.wrap(app).resources.configuration.locales[0],
+      )
+        .format(java.util.Date())
+    viewModelScope.launch {
+      when (val r = store.addRecording(pcm, words(R.string.voice_note_name, time))) {
+        is AttachResult.Added -> _pending.value = _pending.value + r.attachment
+        is AttachResult.Problem -> _notice.value = r.message
+      }
+    }
+  }
 
   fun addPhoto(uri: android.net.Uri, done: () -> Unit = {}) {
     if (_pending.value.any { it.isImage }) {

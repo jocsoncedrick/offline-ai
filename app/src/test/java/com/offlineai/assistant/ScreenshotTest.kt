@@ -539,6 +539,15 @@ class ScreenshotTest {
     save("31-voice-note-recording-dark")
   }
 
+  @Test fun recordVoiceNote() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp)) {
+        com.offlineai.assistant.ui.RecordingPanel(seconds = 7.4f, level = 0.5f, onDone = {}, onCancel = {})
+      }
+    }
+    save("32-record-a-voice-note")
+  }
+
   @Test fun sunriseAndQiblaDark() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

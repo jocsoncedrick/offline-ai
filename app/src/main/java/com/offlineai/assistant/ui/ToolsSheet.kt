@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.MicNone
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.Summarize
@@ -74,6 +75,7 @@ fun ToolsSheet(
   onCamera: () -> Unit,
   onPhotos: () -> Unit,
   onFiles: () -> Unit,
+  onRecord: () -> Unit,
   onTemplates: () -> Unit,
   onAction: (QuickAction) -> Unit,
   onDismiss: () -> Unit,
@@ -95,6 +97,7 @@ fun ToolsSheet(
         SourceTile(Icons.Outlined.CameraAlt, stringResource(R.string.camera), photosEnabled, onCamera, Modifier.weight(1f))
         SourceTile(Icons.Outlined.Image, stringResource(R.string.photos), photosEnabled, onPhotos, Modifier.weight(1f))
         SourceTile(Icons.Outlined.Description, stringResource(R.string.files), photosEnabled, onFiles, Modifier.weight(1f))
+        SourceTile(Icons.Outlined.MicNone, stringResource(R.string.record), photosEnabled, onRecord, Modifier.weight(1f))
       }
       Spacer(Modifier.height(12.dp))
 
