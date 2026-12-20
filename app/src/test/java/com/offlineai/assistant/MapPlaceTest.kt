@@ -30,9 +30,9 @@ class MapPlaceTest {
     val i = MapPlace.parse("Dubai Mall, Dubai")!!.intent()
     assertEquals(Intent.ACTION_VIEW, i.action)
     assertEquals("geo", i.data!!.scheme)
-    assertEquals("Dubai Mall, Dubai", i.data!!.getQueryParameter("q"))
+    assertEquals("0,0?q=Dubai Mall, Dubai", i.data!!.schemeSpecificPart)
     val ar = MapPlace.parse("دبي مول، دبي")!!.intent()
-    assertEquals("دبي مول، دبي", ar.data!!.getQueryParameter("q"))
+    assertEquals("0,0?q=دبي مول، دبي", ar.data!!.schemeSpecificPart)
   }
 
   @Test fun theToolKeepsThePlace() {
