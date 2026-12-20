@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -186,6 +187,8 @@ fun AssistantMessage(
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
   onSpeak: () -> Unit,
+  /** Asks the AI to carry on with an answer that was stopped part-way. */
+  onContinue: () -> Unit = {},
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     for (line in message.calculations) {
@@ -229,12 +232,20 @@ fun AssistantMessage(
       SelectionContainer { AnswerContent(message.text) }
     }
     if (message.stopped && !message.isError) {
-      Text(
-        "Stopped",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 6.dp),
-      )
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+        Text(
+          "Stopped",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // Only the newest answer can be carried on, and only when nothing is being written.
+        if (canRegenerate) {
+          Spacer(Modifier.width(8.dp))
+          TextButton(onClick = onContinue, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text("Continue", style = MaterialTheme.typography.labelLarge)
+          }
+        }
+      }
     }
     if (message.sources.isNotEmpty()) SourcesRow(message.sources)
     val note = webNote(message.web)

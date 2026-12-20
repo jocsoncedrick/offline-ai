@@ -519,6 +519,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
                     onSpeak = { app.speaker.toggle(message.id, plainAnswer(message.text)) },
+                    onContinue = { vm.send(CONTINUE_PROMPT) },
                   )
                 }
               }
@@ -830,3 +831,6 @@ fun RenameChatDialog(chat: ChatSummary, onSave: (String) -> Unit, onDismiss: () 
     dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
   )
 }
+
+/** Sent as the person's message when they tap Continue under a stopped answer. */
+private const val CONTINUE_PROMPT = "Please continue from where you stopped."
