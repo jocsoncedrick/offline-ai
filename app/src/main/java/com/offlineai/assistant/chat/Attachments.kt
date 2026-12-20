@@ -351,7 +351,7 @@ class AttachmentStore(private val context: Context) {
   suspend fun addAudio(uri: Uri, name: String): AttachResult =
     withContext(Dispatchers.IO) {
       val decoded =
-        AudioDecoder.decode(context, uri, AudioClip.MAX_SECONDS)
+        AudioDecoder.decode(context, uri, AudioClip.MAX_TOTAL_SECONDS)
           ?: return@withContext AttachResult.Problem(
             Languages.wrap(context).getString(R.string.audio_unreadable, name)
           )
@@ -369,11 +369,22 @@ class AttachmentStore(private val context: Context) {
           Languages.wrap(context).getString(R.string.audio_unreadable, name)
         )
       }
+      val words = Languages.wrap(context).resources
+      val parts = AudioClip.partCount(pcm.size)
       val note =
-        if (decoded.longer) {
-          Languages.wrap(context)
-            .getString(R.string.audio_cut, name, AudioClip.MAX_SECONDS.toString())
-        } else null
+        when {
+          decoded.longer ->
+            words.getString(R.string.audio_cut, name, (AudioClip.MAX_TOTAL_SECONDS / 60).toString())
+          parts > 1 ->
+            words.getQuantityString(
+              R.plurals.audio_in_parts,
+              parts,
+              name,
+              AudioClip.clock(AudioClip.seconds(pcm)),
+              parts.toString(),
+            )
+          else -> null
+        }
       AttachResult.Added(att, note)
     }
 
@@ -388,6 +399,10 @@ class AttachmentStore(private val context: Context) {
         AttachResult.Problem(Languages.wrap(context).getString(R.string.recording_not_saved))
       }
     }
+
+  /** How many parts a saved recording is heard in. */
+  fun audioParts(a: Attachment): Int =
+    AudioClip.partCount((runCatching { fileFor(a).length() }.getOrDefault(0L).toInt() - 44).coerceAtLeast(0) / 2)
 
   fun audioBytes(a: Attachment): ByteArray? =
     runCatching { fileFor(a).readBytes() }.getOrNull()

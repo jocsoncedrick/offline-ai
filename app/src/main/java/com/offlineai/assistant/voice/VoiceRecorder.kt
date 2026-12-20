@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Records a short voice note for the AI to listen to, straight in the format it expects
- * (one channel, 16,000 samples a second). Stops by itself after [AudioClip.MAX_SECONDS].
+ * (one channel, 16,000 samples a second). Stops by itself after [AudioClip.MAX_TOTAL_SECONDS].
  * The sound stays on the phone.
  */
 class VoiceRecorder {
@@ -67,7 +67,7 @@ class VoiceRecorder {
     }
     record = r
     running = true
-    val max = AudioClip.MAX_SECONDS * AudioClip.SAMPLE_RATE
+    val max = AudioClip.MAX_TOTAL_SECONDS * AudioClip.SAMPLE_RATE
     thread =
       Thread {
           val buffer = ShortArray(AudioClip.SAMPLE_RATE / 10)

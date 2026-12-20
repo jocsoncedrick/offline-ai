@@ -281,8 +281,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private fun imagesOf(atts: List<Attachment>): List<ByteArray> =
     atts.filter { it.isImage }.mapNotNull { store.imageBytes(it) }
 
-  private fun audioOf(atts: List<Attachment>): List<ByteArray> =
-    atts.filter { it.isAudio }.mapNotNull { store.audioBytes(it) }
+  private fun audioOf(atts: List<Attachment>): List<Pair<String, ByteArray>> =
+    atts.filter { it.isAudio }.mapNotNull { a -> store.audioBytes(a)?.let { a.name to it } }
 
   /** Deletes chats kept longer than the person chose, with their photos and files. */
   private suspend fun deleteExpiredChats(announce: Boolean) {
@@ -538,7 +538,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val limit = maxPromptTokens()
     val size =
       Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS +
-        attached.count { it.isAudio } * AudioClip.TOKENS
+        attached.filter { it.isAudio }.sumOf { store.audioParts(it) } * AudioClip.TOKENS
     var longFiles = emptyList<Pair<String, String>>()
     if (size > limit) {
       val files = attached.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
@@ -658,7 +658,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     prompt: String,
     usesCalculator: Boolean,
     images: List<ByteArray> = emptyList(),
-    audio: List<ByteArray> = emptyList(),
+    audio: List<Pair<String, ByteArray>> = emptyList(),
     question: String = "",
     webWanted: Boolean = false,
     longFiles: List<Pair<String, String>> = emptyList(),
@@ -726,6 +726,42 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             if (mine == generation) _status.value = null
             if (!canHear) throw CannotHear()
           }
+          // A recording longer than the model hears at once is written out part by part.
+          val hear = mutableListOf<ByteArray>()
+          val transcripts = mutableListOf<Pair<String, List<Pair<Int, String>>>>()
+          for ((name, bytes) in audio) {
+            val pcm = AudioClip.fromWav(bytes)
+            if (AudioClip.partCount(pcm.size) <= 1) {
+              hear += bytes
+              continue
+            }
+            val parts = AudioClip.parts(pcm)
+            val texts = mutableListOf<Pair<Int, String>>()
+            var at = 0
+            parts.forEachIndexed { i, part ->
+              if (stopped.get()) throw Stopped()
+              if (mine == generation) {
+                _status.value =
+                  words(R.string.listening_part, name, (i + 1).toString(), parts.size.toString())
+              }
+              val out = StringBuilder()
+              engine.generate(
+                AudioPrompt.SYSTEM,
+                emptyList(),
+                AudioPrompt.part(i + 1, parts.size),
+                emptyList(),
+                audio = listOf(AudioClip.wav(part)),
+                maxTokens = AudioPrompt.PART_TOKENS,
+              ) { piece -> synchronized(out) { out.append(piece) } }
+              texts += at / AudioClip.SAMPLE_RATE to synchronized(out) { out.toString() }
+              at += part.size
+            }
+            transcripts += name to texts
+          }
+          if (transcripts.isNotEmpty()) {
+            finalPrompt = AudioPrompt.withTranscripts(finalPrompt, transcripts)
+            if (mine == generation) _status.value = null
+          }
           if (stopped.get()) throw Stopped()
           val history = buildHistory(earlier, Prompts.estimateTokens(finalPrompt))
           val tools =
@@ -749,7 +785,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             finalPrompt,
             tools,
             images,
-            audio = audio,
+            audio = hear,
             think = think,
             onThought = { piece ->
               val soFar = synchronized(thinking) { thinking.append(piece).toString() }

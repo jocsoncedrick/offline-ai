@@ -77,11 +77,10 @@ fun RecordDialog(onDone: (ShortArray) -> Unit, onCancel: () -> Unit, onMicProble
 /** What the record window shows, kept apart from the microphone so it can be pictured in tests. */
 @Composable
 fun RecordingPanel(seconds: Float, level: Float, onDone: () -> Unit, onCancel: () -> Unit) {
-  val max = AudioClip.MAX_SECONDS
+  val max = AudioClip.MAX_TOTAL_SECONDS
   val whole = seconds.toInt().coerceAtMost(max)
   // Western digits, the same as on the phone's own clock in the UAE.
-  val clock =
-    String.format(java.util.Locale.ROOT, "%d:%02d / %d:%02d", whole / 60, whole % 60, max / 60, max % 60)
+  val clock = AudioClip.clock(whole) + " / " + AudioClip.clock(max)
   Surface(
     shape = RoundedCornerShape(28.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -120,7 +119,7 @@ fun RecordingPanel(seconds: Float, level: Float, onDone: () -> Unit, onCancel: (
       )
       Spacer(Modifier.height(12.dp))
       Text(
-        stringResource(R.string.recording_hint, max.toString()),
+        stringResource(R.string.recording_hint, (max / 60).toString()),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
