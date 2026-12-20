@@ -181,13 +181,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun addFile(uri: android.net.Uri) {
-    if (_pending.value.count { !it.isImage } >= MAX_FILES) {
+    if (_pending.value.count { it.isText } >= MAX_FILES) {
       _notice.value = words(R.string.max_files, MAX_FILES.toString())
       return
     }
     viewModelScope.launch {
       when (val r = store.addFile(uri)) {
         is AttachResult.Added -> {
+          if (!keep(r.attachment)) return@launch
           _pending.value = _pending.value + r.attachment
           r.note?.let { _notice.value = it }
         }
@@ -199,7 +200,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   /** Several files picked at once: as many as fit, read one after another. */
   fun addFiles(uris: List<android.net.Uri>) {
     if (uris.isEmpty()) return
-    val room = MAX_FILES - _pending.value.count { !it.isImage }
+    val room = MAX_FILES - _pending.value.count { it.isText }
     if (room <= 0) {
       _notice.value = words(R.string.max_files, MAX_FILES.toString())
       return
@@ -210,6 +211,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       for (uri in uris.take(room)) {
         when (val r = store.addFile(uri)) {
           is AttachResult.Added -> {
+            if (!keep(r.attachment)) {
+              notes.add(words(R.string.one_recording))
+              continue
+            }
             _pending.value = _pending.value + r.attachment
             r.note?.let { notes.add(it) }
           }
@@ -225,6 +230,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  /**
+   * The model listens to one recording at a time: a second one is thrown away. Returns false
+   * (and says so) when [a] was not kept.
+   */
+  private fun keep(a: Attachment): Boolean {
+    if (!a.isAudio || _pending.value.none { it.isAudio }) return true
+    store.delete(listOf(a))
+    _notice.value = words(R.string.one_recording)
+    return false
+  }
+
   fun removePending(a: Attachment) {
     _pending.value = _pending.value - a
     store.delete(listOf(a))
@@ -234,11 +250,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private fun withFiles(prompt: String, atts: List<Attachment>): String =
     AttachmentStore.withFiles(
       prompt,
-      atts.filter { !it.isImage }.mapNotNull { a -> store.text(a)?.let { a.name to it } },
+      atts.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } },
     )
 
   private fun imagesOf(atts: List<Attachment>): List<ByteArray> =
     atts.filter { it.isImage }.mapNotNull { store.imageBytes(it) }
+
+  private fun audioOf(atts: List<Attachment>): List<ByteArray> =
+    atts.filter { it.isAudio }.mapNotNull { store.audioBytes(it) }
 
   /** Deletes chats kept longer than the person chose, with their photos and files. */
   private suspend fun deleteExpiredChats(announce: Boolean) {
@@ -478,6 +497,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       text.trim().ifEmpty {
         when {
           attached.any { it.isImage } -> words(R.string.describe_photo)
+          attached.any { it.isAudio } -> words(R.string.describe_audio)
           attached.isNotEmpty() -> words(R.string.summarise_file)
           else -> ""
         }
@@ -491,11 +511,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val plain = Prompts.build(action, body, options, extra, profileStore.profile.value)
     var prompt = withFiles(plain, attached)
     val limit = maxPromptTokens()
-    val size = Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS
+    val size =
+      Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS +
+        attached.count { it.isAudio } * AudioClip.TOKENS
     var longFiles = emptyList<Pair<String, String>>()
     if (size > limit) {
-      val files = attached.filter { !it.isImage }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
-      if (files.isNotEmpty() && attached.none { it.isImage } && Prompts.estimateTokens(plain) < limit / 2) {
+      val files = attached.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
+      if (
+        files.isNotEmpty() && attached.none { it.isImage || it.isAudio } &&
+          Prompts.estimateTokens(plain) < limit / 2
+      ) {
         // Too long to hold at once: the file is read in parts instead.
         longFiles = files
         prompt = plain
@@ -531,6 +556,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(attached),
+      audio = audioOf(attached),
       question = if (longFiles.isEmpty()) body else LongText.opening(body),
       webWanted = action == null && attached.isEmpty() && longFiles.isEmpty() && wantsWeb(body, earlier),
       longFiles = longFiles,
@@ -580,6 +606,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(userMessage.attachments),
+      audio = audioOf(userMessage.attachments),
       question = if (longFiles.isEmpty()) userMessage.text else LongText.opening(userMessage.text),
       webWanted =
         action == null &&
@@ -606,6 +633,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     prompt: String,
     usesCalculator: Boolean,
     images: List<ByteArray> = emptyList(),
+    audio: List<ByteArray> = emptyList(),
     question: String = "",
     webWanted: Boolean = false,
     longFiles: List<Pair<String, String>> = emptyList(),
@@ -664,6 +692,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
           if (mine == generation) _status.value = null
           if (stopped.get()) throw Stopped()
+          if (audio.isNotEmpty()) {
+            // The part of the model that listens is loaded only when a recording is sent.
+            if (!engine.hearsAudio) {
+              if (mine == generation) _status.value = words(R.string.getting_ready_to_listen)
+            }
+            val canHear = app.loadListening()
+            if (mine == generation) _status.value = null
+            if (!canHear) throw CannotHear()
+          }
+          if (stopped.get()) throw Stopped()
           val history = buildHistory(earlier, Prompts.estimateTokens(finalPrompt))
           val tools =
             if (usesCalculator) {
@@ -686,6 +724,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             finalPrompt,
             tools,
             images,
+            audio = audio,
             think = think,
             onThought = { piece ->
               val soFar = synchronized(thinking) { thinking.append(piece).toString() }
@@ -697,6 +736,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
         } catch (e: Stopped) {
           // Stopped before the answer started: the reply below says so.
+        } catch (e: CannotHear) {
+          problem = words(R.string.audio_not_supported)
         } catch (e: CancellationException) {
           throw e
         } catch (t: Throwable) {
@@ -806,6 +847,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   /** Stops an answer that has not started yet, such as during a web search. */
   private class Stopped : Exception()
+
+  /** The model in use has no part that listens to sound. */
+  private class CannotHear : Exception()
 
   private class WebStep(val prompt: String, val sources: List<WebSource>, val use: String)
 

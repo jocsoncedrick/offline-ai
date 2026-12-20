@@ -168,6 +168,29 @@ class OfflineAiApp : Application() {
     }
   }
 
+  /**
+   * Makes sure the model in use can listen to a sound recording, loading its listening part
+   * if needed. Returns false when the model can't listen, and then loads it as before so
+   * ordinary answers keep working. A model found unable to listen is remembered, so the
+   * phone does not try again every time.
+   */
+  suspend fun loadListening(): Boolean {
+    val spec = modelStore.active.value ?: return false
+    if (engine.hearsAudio) return true
+    val prefs = getSharedPreferences("engine", MODE_PRIVATE)
+    val key = "cannot_hear_" + spec.id
+    if (prefs.getBoolean(key, false)) return false
+    engine.load(spec, modelStore.file(spec), ignoreLowMemory = true, withAudio = true)
+    if (engine.hearsAudio) return true
+    val failed = engine.state.value as? LlmEngine.State.Failed
+    if (failed != null) {
+      // Short of memory is not the same as unable to listen: that is tried again next time.
+      if (!failed.lowMemory) prefs.edit().putBoolean(key, true).apply()
+      engine.load(spec, modelStore.file(spec), ignoreLowMemory = true)
+    }
+    return false
+  }
+
   /** Loads the model that is currently in use, if it is not loaded already. */
   fun loadModel(ignoreLowMemory: Boolean = false) {
     val spec = modelStore.active.value ?: return

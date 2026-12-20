@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -285,8 +286,9 @@ private fun PendingAttachment(att: Attachment, onRemove: () -> Unit) {
           modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
           Icon(
-            Icons.Outlined.Description,
-            contentDescription = null,
+            if (att.isAudio) Icons.Outlined.AudioFile else Icons.Outlined.Description,
+            contentDescription =
+              if (att.isAudio) stringResource(R.string.recording_to_send) else null,
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )

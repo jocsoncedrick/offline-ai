@@ -499,6 +499,46 @@ class ScreenshotTest {
     save("21-old-word-excel-powerpoint-files")
   }
 
+  @Test fun voiceNoteDark() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "What does Sara want me to bring on Friday?",
+            now,
+            attachments =
+              listOf(Attachment("v", "Voice note from Sara.m4a", isImage = false, isAudio = true)),
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "**Sara asks you to bring the cake and 2 bottles of water.**\n\n" +
+              "She says: \"Hi, it's Sara. For Friday, can you pick up the cake from the bakery " +
+              "near you, and bring two bottles of water? Lunch is at 1, see you then.\"",
+            now,
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("31-voice-note-recording-dark")
+  }
+
   @Test fun sunriseAndQiblaDark() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

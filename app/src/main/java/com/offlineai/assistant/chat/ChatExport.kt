@@ -41,7 +41,8 @@ object ChatExport {
       }
       out.append('\n').append(if (m.fromUser) "You:" else "Offline AI:").append('\n')
       for (a in m.attachments) {
-        out.append(if (a.isImage) "[Photo: " else "[File: ").append(a.name).append("]\n")
+        val kind = if (a.isImage) "[Photo: " else if (a.isAudio) "[Recording: " else "[File: "
+        out.append(kind).append(a.name).append("]\n")
       }
       if (body.isNotEmpty()) out.append(body).append('\n')
       if (!m.fromUser) {

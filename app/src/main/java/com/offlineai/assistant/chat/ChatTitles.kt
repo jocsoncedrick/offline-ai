@@ -20,6 +20,7 @@ object ChatTitles {
         text.isNotEmpty() -> text
         attachment == null -> ""
         attachment.isImage -> "Photo"
+        attachment.isAudio -> "Recording: " + attachment.name
         else -> attachment.name
       }
     val label = QuickAction.byId(first.action)?.label
