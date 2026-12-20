@@ -15,15 +15,16 @@ object ChatSearch {
   /**
    * The chat as a search result if its title or one of its messages contains [query]. The exact
    * words in order are looked for first; failing that, a title or message that has every word of
-   * the query, in any order, also counts ("dubai rent" finds "rent in Dubai").
+   * the query, in any order, also counts ("dubai rent" finds "rent in Dubai"). Accents and
+   * Arabic vowel marks are ignored, so "cafe" finds "café".
    */
   fun match(chat: Chat, query: String): ChatMatch? {
-    val q = flatten(query)
+    val q = fold(flatten(query)).text
     if (q.isEmpty()) return null
     val words = q.split(' ').filter { it.isNotEmpty() }.distinct()
     val messages = chat.messages.filter { !it.isError }
-    val exactInTitle = flatten(chat.title).contains(q, ignoreCase = true)
-    val exact = messages.firstOrNull { flatten(it.text).contains(q, ignoreCase = true) }
+    val exactInTitle = fold(flatten(chat.title)).text.contains(q)
+    val exact = messages.firstOrNull { fold(flatten(it.text)).text.contains(q) }
     val loose =
       if (exact == null && words.size > 1) messages.firstOrNull { hasAll(it.text, words) } else null
     val hit = exact ?: loose
@@ -37,15 +38,17 @@ object ChatSearch {
   }
 
   private fun hasAll(text: String, words: List<String>): Boolean {
-    val flat = flatten(text)
-    return words.all { flat.contains(it, ignoreCase = true) }
+    val folded = fold(flatten(text)).text
+    return words.all { folded.contains(it) }
   }
 
   /** About [width] characters around the first place [query] appears, on one line. */
   fun snippet(text: String, query: String, width: Int = 90): String {
     val flat = flatten(text)
     if (flat.length <= width) return flat
-    val at = flat.indexOf(query, ignoreCase = true)
+    val folded = fold(flat)
+    val found = folded.text.indexOf(fold(query).text)
+    val at = if (found < 0) -1 else folded.from[found]
     if (at < 0) return flat.take(width).trimEnd() + "…"
     val start = (at - width / 3).coerceAtLeast(0)
     val end = (start + width).coerceAtMost(flat.length)
@@ -59,6 +62,25 @@ object ChatSearch {
     text.replace("**", "").replace("`", "").replace(WHITESPACE, " ").trim()
 
   private val WHITESPACE = Regex("\\s+")
+
+  /** Text made easy to compare, with where each of its characters came from in the original. */
+  private class Folded(val text: String, val from: IntArray)
+
+  /** Lower case, without accents or Arabic vowel marks. */
+  private fun fold(text: String): Folded {
+    val out = StringBuilder()
+    val from = ArrayList<Int>(text.length)
+    for ((i, c) in text.withIndex()) {
+      for (d in java.text.Normalizer.normalize(c.toString(), java.text.Normalizer.Form.NFD)) {
+        if (Character.getType(d) == Character.NON_SPACING_MARK.toInt()) continue
+        for (l in d.lowercase()) {
+          out.append(l)
+          from.add(i)
+        }
+      }
+    }
+    return Folded(out.toString(), from.toIntArray())
+  }
 
   const val PINNED = "Pinned"
 
