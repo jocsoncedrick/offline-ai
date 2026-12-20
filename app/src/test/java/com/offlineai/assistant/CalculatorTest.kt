@@ -156,4 +156,23 @@ class CalculatorEdgeCaseTest {
     assertEquals("2.5", Calculator.evaluate("١٫٥ + ١"))
     assertEquals("1250", Calculator.evaluate("١٬٢٥٠"))
   }
+
+  @Test fun unitConversions() {
+    assertEquals("3.10685596118667 mi", Calculator.evaluate("5 km to mi"))
+    assertEquals("86 F", Calculator.evaluate("30 C to F"))
+    assertEquals("100 °C", Calculator.evaluate("212 °F in °C"))
+    assertEquals("30.48 cm", Calculator.evaluate("12 in in cm"))
+    assertEquals("5.51155655462194 lb", Calculator.evaluate("2.5kg to lb"))
+    assertEquals("100 km/h", Calculator.evaluate("(50 + 50) km/h to km/h"))
+    assertEquals("2000 ml", Calculator.evaluate("2 litres in ml"))
+    assertEquals("27 km/h", Calculator.evaluate("7.5 m/s to km/h"))
+    try {
+      Calculator.evaluate("5 km to kg")
+      fail("Expected an error")
+    } catch (e: Calculator.CalcException) {
+      assertEquals("Can't convert km to kg", e.message)
+    }
+    // Not a conversion: still ordinary arithmetic or an error.
+    assertEquals("4", Calculator.evaluate("2 + 2"))
+  }
 }
