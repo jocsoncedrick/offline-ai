@@ -41,4 +41,12 @@ class ChatDaysTest {
       )
     assertEquals(mapOf("u1" to "Friday", "u2" to "Today"), ChatDays.headings(list, now, zone))
   }
+
+  @Test fun arabicHeadings() {
+    val ar = ChatDays.Words("اليوم", "أمس", java.util.Locale.forLanguageTag("ar"))
+    assertEquals("اليوم", ChatDays.label(at(2026, 12, 20, 1), now, zone, ar))
+    assertEquals("الثلاثاء", ChatDays.label(at(2026, 12, 15), now, zone, ar))
+    val date = ChatDays.label(at(2026, 12, 2), now, zone, ar)
+    assertTrue(date, date.startsWith("2 "))
+  }
 }

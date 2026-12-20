@@ -548,7 +548,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             )
           } else {
             val newestFirst = remember(messages) { messages.asReversed() }
-            val dayHeadings = remember(messages) { ChatDays.headings(messages) }
+            val todayWord = stringResource(R.string.heading_today)
+            val yesterdayWord = stringResource(R.string.heading_yesterday)
+            val dayLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            val dayHeadings =
+              remember(messages, todayWord, dayLocale) {
+                ChatDays.headings(messages, words = ChatDays.Words(todayWord, yesterdayWord, dayLocale))
+              }
             val lastAnswerId = messages.lastOrNull { !it.fromUser }?.id
             LazyColumn(
               state = listState,
