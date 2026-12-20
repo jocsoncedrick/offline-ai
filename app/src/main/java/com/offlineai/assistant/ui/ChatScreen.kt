@@ -62,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -505,15 +504,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               items(newestFirst, key = { it.id }) { message ->
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 val heading = dayHeadings[message.id]
-                if (heading != null) {
-                  Text(
-                    heading,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
+                if (heading != null) DayHeading(heading)
                 if (message.fromUser) {
                   UserMessage(
                     message = message,

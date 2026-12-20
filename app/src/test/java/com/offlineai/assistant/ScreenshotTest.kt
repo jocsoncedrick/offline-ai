@@ -26,6 +26,7 @@ import com.offlineai.assistant.chat.Profile
 import com.offlineai.assistant.ui.AnswerAndLookSettings
 import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
+import com.offlineai.assistant.ui.DayHeading
 import com.offlineai.assistant.ui.HistoryDrawer
 import com.offlineai.assistant.ui.OfflineAiTheme
 import com.offlineai.assistant.ui.PrivacySettings
@@ -122,6 +123,57 @@ class ScreenshotTest {
       }
     }
     save("12-conversation-largest-text")
+  }
+
+  @Test fun conversationOverTwoDaysWithStoppedAnswer() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        DayHeading("Yesterday")
+        UserMessage(
+          ChatMessage("q1", true, "Explain simply: what is a security deposit?", now - day),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a1",
+            false,
+            "A security deposit is money you pay the landlord at the start, which you get back when you leave if nothing is damaged.",
+            now - day,
+          ),
+          canRegenerate = false,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+        DayHeading("Today")
+        UserMessage(
+          ChatMessage("q2", true, "Write a short list of what to check before I move out.", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage("a2", false, "1. Clean the kitchen and bathroom.\n2. Take photos of every room.", now, stopped = true),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("13-conversation-day-headings-and-continue")
   }
 
   @Composable

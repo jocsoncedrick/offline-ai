@@ -74,7 +74,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Attachment
@@ -674,4 +676,16 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
       }
     }
   }
+}
+
+/** "Today", "Yesterday" or a date, centred above the first message of each day in a chat. */
+@Composable
+fun DayHeading(text: String) {
+  Text(
+    text,
+    modifier = Modifier.fillMaxWidth().semantics { heading() },
+    textAlign = TextAlign.Center,
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
 }
