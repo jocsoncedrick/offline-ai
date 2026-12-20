@@ -100,6 +100,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val notice by vm.notice.collectAsStateWithLifecycle()
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
+  val recentChat =
+    remember(summaries, openChatId) {
+      summaries.filter { it.id != openChatId }.maxByOrNull { it.updatedAt }
+    }
   val thinkHarder by vm.thinkHarder.collectAsStateWithLifecycle()
   val webSearch by vm.webSearch.collectAsStateWithLifecycle()
   val status by vm.status.collectAsStateWithLifecycle()
@@ -487,6 +491,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               onAction = openQuickAction,
               onPhoto = openPhotos,
               photosEnabled = ready,
+              recent = recentChat,
+              onOpenRecent = {
+                recentChat?.let {
+                  vm.openChat(it.id)
+                  editingId = null
+                }
+              },
             )
           } else {
             val newestFirst = remember(messages) { messages.asReversed() }
