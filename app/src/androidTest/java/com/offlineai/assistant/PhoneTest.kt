@@ -19,6 +19,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import androidx.test.services.storage.TestStorage
 import com.offlineai.assistant.model.Models
 import java.io.File
 import org.junit.After
@@ -32,7 +33,7 @@ import org.junit.runner.RunWith
  * Runs the real app on a virtual Android phone in the cloud (see .github/workflows/device-test.yml),
  * the closest check to a real phone without one. The AI model itself (several gigabytes) is not
  * downloaded: a stand-in file lets the chat screen open, so its menus and settings can be used.
- * Pictures are saved in the app's files folder under "phone-test" and printed into the build log.
+ * Pictures are collected by Gradle after the run and printed into the build log.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneTest {
@@ -72,9 +73,8 @@ class PhoneTest {
 
   private fun picture(name: String) {
     compose.waitForIdle()
-    val dir = File(app.getExternalFilesDir(null), "phone-test").apply { mkdirs() }
     val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    TestStorage().openOutputFile("$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
   private fun waitForText(text: String) =

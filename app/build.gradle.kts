@@ -25,6 +25,8 @@ android {
     }
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // Lets the phone test save its pictures where Gradle collects them after the run.
+    testInstrumentationRunnerArguments["useTestStorageService"] = "true"
   }
 
   signingConfigs {
@@ -127,4 +129,6 @@ dependencies {
   androidTestImplementation("androidx.test:runner:1.6.2")
   androidTestImplementation("androidx.test:rules:1.6.1")
   androidTestImplementation("androidx.test.ext:junit:1.2.1")
+  androidTestImplementation("androidx.test.services:storage:1.5.0")
+  androidTestUtil("androidx.test.services:test-services:1.5.0")
 }
