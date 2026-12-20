@@ -301,6 +301,18 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   }
 
+  // The "New chat" and "Ask by voice" shortcuts on the app icon both start a fresh chat.
+  val shortcut by app.shortcut.collectAsStateWithLifecycle()
+  LaunchedEffect(shortcut) {
+    val action = shortcut ?: return@LaunchedEffect
+    app.shortcut.value = null
+    if (!answering) {
+      vm.newChat()
+      input = ""
+    }
+    if (action == OfflineAiApp.SHORTCUT_VOICE && !listening) onMic()
+  }
+
   LaunchedEffect(notice) {
     val message = notice
     if (message != null) {

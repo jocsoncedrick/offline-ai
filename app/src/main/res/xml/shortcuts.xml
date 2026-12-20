@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the app icon is pressed and held. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_chat"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_chat"
+        android:shortcutShortLabel="@string/shortcut_new_chat"
+        android:shortcutLongLabel="@string/shortcut_new_chat">
+        <intent
+            android:action="com.offlineai.assistant.NEW_CHAT"
+            android:targetPackage="com.offlineai.assistant"
+            android:targetClass="com.offlineai.assistant.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="ask_by_voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/shortcut_voice"
+        android:shortcutLongLabel="@string/shortcut_voice_long">
+        <intent
+            android:action="com.offlineai.assistant.ASK_BY_VOICE"
+            android:targetPackage="com.offlineai.assistant"
+            android:targetClass="com.offlineai.assistant.MainActivity" />
+    </shortcut>
+</shortcuts>
