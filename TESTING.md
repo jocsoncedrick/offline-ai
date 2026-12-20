@@ -36,6 +36,7 @@ issue #3.
 ## Files and sharing from other apps
 
 - [ ] Attach a Word (.docx) file and ask for a summary. Tables in the file come through.
+- [ ] Attach an Excel (.xlsx) file and ask what is in it. Each sheet comes through as rows of cells.
 - [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
       message box.
 - [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
