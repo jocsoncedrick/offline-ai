@@ -96,6 +96,8 @@ class BackgroundAnswers(
     fun preview(answer: String): String {
       val plain =
         answer
+          .lines()
+          .joinToString(" ") { it.trim().replace(Regex("^([-*+]|\\d+[.)])\\s+"), "") }
           .replace(Regex("[*_`#>]+"), "")
           .replace(Regex("\\s+"), " ")
           .trim()
