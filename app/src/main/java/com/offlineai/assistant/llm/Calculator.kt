@@ -17,7 +17,8 @@ import java.math.RoundingMode
  * "2026-12-20 to hijri" (see [Hijri]), VAT sums such as "200 with VAT" (see [Vat]), bill
  * splits such as "split 450 between 4" (see [Bill]), percentage questions such as
  * "percent change from 80 to 100" (see [Percents]) and loan payments such as "monthly payment
- * on 100000 at 4% for 5 years" (see [Loan]).
+ * on 100000 at 4% for 5 years" (see [Loan]). Ages and "days until" a date count from today's
+ * date on the phone (see [Ages]).
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -32,6 +33,7 @@ object Calculator {
     if (expression.length > 500) throw CalcException("The expression is too long")
     Clocks.evaluate(westernDigits(expression))?.let { return it }
     Hijri.evaluate(westernDigits(expression))?.let { return it }
+    Ages.evaluate(westernDigits(expression))?.let { return it }
     Loan.evaluate(westernDigits(expression))?.let { return it }
     Vat.evaluate(westernDigits(expression))?.let { return it }
     Bill.evaluate(westernDigits(expression))?.let { return it }
