@@ -63,9 +63,12 @@ class MainActivity : FragmentActivity() {
         var showProfileScreen by rememberSaveable { mutableStateOf(false) }
         val lockOn by app.lock.enabled.collectAsStateWithLifecycle()
         val locked by app.lock.locked.collectAsStateWithLifecycle()
-        // While the lock is on, hide the app's contents from screenshots and the recent-apps list.
-        LaunchedEffect(lockOn) {
-          if (lockOn) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val hideScreens by app.lock.hideScreens.collectAsStateWithLifecycle()
+        val secure = lockOn || hideScreens
+        // While the lock or "Hide from screenshots" is on, keep the app's contents out of
+        // screenshots, screen recordings and the recent-apps list.
+        LaunchedEffect(secure) {
+          if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
           else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         when {
