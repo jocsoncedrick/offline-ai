@@ -476,4 +476,7 @@
     <string name="start_timer_for">Start %1$s timer</string>
     <string name="set_alarm_for">Set alarm for %1$s</string>
     <string name="no_clock_app">No clock app was found on this phone.</string>
+    <string name="open_in_maps">Open in Maps</string>
+    <string name="open_in_maps_named">Open %1$s in Maps</string>
+    <string name="no_maps_app">No maps app was found on this phone.</string>
 </resources>

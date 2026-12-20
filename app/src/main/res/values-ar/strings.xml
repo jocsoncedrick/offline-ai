@@ -495,4 +495,7 @@
     <string name="start_timer_for">ابدأ مؤقت %1$s</string>
     <string name="set_alarm_for">اضبط منبهًا على %1$s</string>
     <string name="no_clock_app">لم يُعثر على تطبيق ساعة في هذا الهاتف.</string>
+    <string name="open_in_maps">افتح في الخرائط</string>
+    <string name="open_in_maps_named">افتح %1$s في الخرائط</string>
+    <string name="no_maps_app">لم يُعثر على تطبيق خرائط في هذا الهاتف.</string>
 </resources>
