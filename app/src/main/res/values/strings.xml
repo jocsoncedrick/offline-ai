@@ -491,4 +491,12 @@
     <string name="email_to">To %1$s</string>
     <string name="email_you_send">You check it and send it yourself</string>
     <string name="no_mail_app_found">No email app was found on this phone.</string>
+    <string name="whats_new_title">New in this version</string>
+    <string name="new_background">Answers keep going when you switch to another app.</string>
+    <string name="new_buttons">Answers can add to your calendar, set a timer or alarm, open Maps, or open an email in your email app.</string>
+    <string name="new_links">Links, emails and phone numbers in answers can be tapped.</string>
+    <string name="new_look">Pick a light or dark look, and use the app in Arabic, in Settings.</string>
+    <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read.</string>
+    <string name="new_widget">Add a home screen widget or a quick settings button to ask faster.</string>
+    <string name="got_it">Got it</string>
 </resources>

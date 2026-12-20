@@ -555,6 +555,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+          var whatsNew by remember { mutableStateOf(com.offlineai.assistant.WhatsNew.shouldShow(context)) }
           if (messages.isEmpty() && !answering) {
             Welcome(
               name = profile.name,
@@ -567,6 +568,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   vm.openChat(it.id)
                   editingId = null
                 }
+              },
+              showWhatsNew = whatsNew,
+              onDismissWhatsNew = {
+                com.offlineai.assistant.WhatsNew.markSeen(context)
+                whatsNew = false
               },
             )
           } else {

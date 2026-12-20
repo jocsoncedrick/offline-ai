@@ -334,3 +334,7 @@ Each answer's ⋯ menu shows how long it took, how soon the first words came, an
 ## Open in email app
 
 When someone asks the AI to write an email, the answer gets an "Open in email app" button. It opens the phone's email app with the subject and text filled in, ready to check and send. The app never sends anything itself. Only addresses the person typed in their question are filled in; any address the AI wrote is left out. Code: chat/EmailDraft.kt.
+
+## What's new card
+
+After the app is updated, the new-chat screen shows a short "New in this version" card once, until Got it is tapped. A fresh install never shows it. To announce new things later, raise WhatsNew.VERSION and change WhatsNew.ITEMS and their strings (English and Arabic).

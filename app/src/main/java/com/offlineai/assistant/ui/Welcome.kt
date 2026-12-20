@@ -20,7 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +75,9 @@ fun Welcome(
   /** The chat used last, offered as a quick way back into it. */
   recent: ChatSummary? = null,
   onOpenRecent: () -> Unit = {},
+  /** Shows what changed in this version, once after an update. */
+  showWhatsNew: Boolean = false,
+  onDismissWhatsNew: () -> Unit = {},
 ) {
   val resources = LocalContext.current.resources
   val greeting = remember(name, resources) { Greeting.text(resources, LocalTime.now().hour, name) }
@@ -97,6 +103,10 @@ fun Welcome(
       StarterPill(QuickAction.MATH.icon(), stringResource(R.string.start_maths)) { onAction(QuickAction.MATH) }
       StarterPill(QuickAction.TRANSLATE.icon(), stringResource(R.string.start_translate)) { onAction(QuickAction.TRANSLATE) }
       StarterPill(QuickAction.GRAMMAR.icon(), stringResource(R.string.start_grammar)) { onAction(QuickAction.GRAMMAR) }
+    }
+    if (showWhatsNew) {
+      Spacer(Modifier.height(24.dp))
+      WhatsNewCard(onDismiss = onDismissWhatsNew)
     }
     if (recent != null) {
       Spacer(Modifier.height(20.dp))
@@ -140,6 +150,45 @@ private fun StarterPill(
       )
       Spacer(Modifier.size(8.dp))
       Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+  }
+}
+
+/** What changed in this version, as a short list with a button to put it away. */
+@Composable
+fun WhatsNewCard(onDismiss: () -> Unit) {
+  androidx.compose.material3.Card(
+    modifier = Modifier.widthIn(max = 460.dp),
+    colors =
+      androidx.compose.material3.CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+      ),
+  ) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+          androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+          tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.size(8.dp))
+        Text(
+          stringResource(R.string.whats_new_title),
+          style = MaterialTheme.typography.titleSmall,
+          modifier = Modifier.semantics { heading() },
+        )
+      }
+      Spacer(Modifier.height(8.dp))
+      for (item in com.offlineai.assistant.WhatsNew.ITEMS) {
+        Row(Modifier.padding(vertical = 3.dp)) {
+          Text("•  ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+          Text(stringResource(item), style = MaterialTheme.typography.bodyMedium)
+        }
+      }
+      TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+        Text(stringResource(R.string.got_it))
+      }
     }
   }
 }
