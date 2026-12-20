@@ -15,12 +15,10 @@ one file (called an APK) and open it.
 ## Step 1: Download the app file
 
 1. On the phone, open **Chrome**.
-2. Go to **github.com** and sign in with your GitHub account. (The project is
-   private, so you must be signed in to see it.)
-3. Open this page:
+2. Open this page (no GitHub account is needed):
    **https://github.com/jocsoncedrick/offline-ai/releases/tag/test-build**
-4. Under **Assets**, tap **OfflineAI.apk**.
-5. If Chrome says "File might be harmful", tap **Download anyway**. This warning
+3. Under **Assets**, tap **OfflineAI.apk**.
+4. If Chrome says "File might be harmful", tap **Download anyway**. This warning
    appears for every app that does not come from the Play Store.
 
 ## Step 2: Install it
