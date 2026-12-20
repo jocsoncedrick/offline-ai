@@ -48,6 +48,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   BackHandler(onBack = onBack)
   val context = LocalContext.current
   val lockOn by app.lock.enabled.collectAsStateWithLifecycle()
+  val hideScreens by app.lock.hideScreens.collectAsStateWithLifecycle()
   val saved = app.profileStore.profile.value
   var name by remember { mutableStateOf(saved.name) }
   var job by remember { mutableStateOf(saved.job) }
@@ -204,6 +205,15 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           },
         )
       }
+      SettingSwitch(
+        title = "Hide from screenshots",
+        detail =
+          if (lockOn) "On while the app lock is on."
+          else "Block screenshots and screen recording, and blank the app in the recent-apps list.",
+        checked = hideScreens || lockOn,
+        enabled = !lockOn,
+        onChange = { app.lock.setHideScreens(it) },
+      )
       Button(
         onClick = {
           app.profileStore.save(Profile(name, job, tone, signature, replyLanguage))
@@ -233,6 +243,7 @@ private fun SettingSwitch(
   detail: String,
   checked: Boolean,
   onChange: (Boolean) -> Unit,
+  enabled: Boolean = true,
 ) {
   Row(
     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -240,6 +251,7 @@ private fun SettingSwitch(
       Modifier.fillMaxWidth()
         .toggleable(
           value = checked,
+          enabled = enabled,
           role = androidx.compose.ui.semantics.Role.Switch,
           onValueChange = onChange,
         ),
@@ -252,6 +264,6 @@ private fun SettingSwitch(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Switch(checked = checked, onCheckedChange = null)
+    Switch(checked = checked, onCheckedChange = null, enabled = enabled)
   }
 }

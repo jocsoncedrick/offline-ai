@@ -15,6 +15,14 @@ class AppLock(context: Context) {
   private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", false))
   val enabled: StateFlow<Boolean> = _enabled
 
+  private val _hideScreens = MutableStateFlow(prefs.getBoolean("hide_screens", false))
+
+  /**
+   * True when the person asked to keep the app out of screenshots, screen recordings and
+   * the recent-apps preview, even with the lock off. The lock always hides them too.
+   */
+  val hideScreens: StateFlow<Boolean> = _hideScreens
+
   /** True when the lock screen must be shown. Starts locked if the lock is on. */
   private val _locked = MutableStateFlow(_enabled.value)
   val locked: StateFlow<Boolean> = _locked
@@ -23,6 +31,11 @@ class AppLock(context: Context) {
     prefs.edit().putBoolean("enabled", on).commit()
     _enabled.value = on
     _locked.value = false // the person has just proven who they are, or turned it off
+  }
+
+  fun setHideScreens(on: Boolean) {
+    prefs.edit().putBoolean("hide_screens", on).apply()
+    _hideScreens.value = on
   }
 
   /** Called when the app goes to the background. */
