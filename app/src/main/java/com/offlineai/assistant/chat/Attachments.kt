@@ -91,7 +91,7 @@ class AttachmentStore(private val context: Context) {
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
           "$name can't be read yet. Text files, PDFs, Word (.docx), Excel (.xlsx), " +
-            "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp) and e-book (.epub) files work. " +
+            "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf) and e-book (.epub) files work. " +
             "For other files, copy the text and paste it into the message."
         )
       }
@@ -106,8 +106,12 @@ class AttachmentStore(private val context: Context) {
             )
         // A saved web page: its words only, not its code.
         val text =
-          if (PageText.isSavedPage(name, decoded)) PageText.extract(decoded, MAX_TEXT_CHARS)
-          else decoded.take(MAX_TEXT_CHARS)
+          when {
+            PageText.isSavedPage(name, decoded) -> PageText.extract(decoded, MAX_TEXT_CHARS)
+            // A Rich Text file (WordPad, TextEdit): its words, not its formatting codes.
+            RtfText.isRtf(decoded) -> RtfText.extract(decoded, MAX_TEXT_CHARS)
+            else -> decoded.take(MAX_TEXT_CHARS)
+          }
         if (text.isBlank()) return@withContext AttachResult.Problem("$name is empty.")
         val att = Attachment(UUID.randomUUID().toString(), name, false)
         fileFor(att).writeText(text)

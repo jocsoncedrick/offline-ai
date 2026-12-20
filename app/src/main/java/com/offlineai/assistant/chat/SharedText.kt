@@ -40,6 +40,8 @@ object FileKinds {
       "application/vnd.oasis.opendocument.spreadsheet" to ".ods",
       "application/vnd.oasis.opendocument.presentation" to ".odp",
       "text/html" to ".html",
+      "application/rtf" to ".rtf",
+      "text/rtf" to ".rtf",
     )
 
   /**
