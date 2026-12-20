@@ -1,0 +1,53 @@
+# Phone test checklist
+
+The automatic tests check the app's logic and draw its main screens on the build computer
+(see the "screenshots" download on each build). They can't run the AI model, the microphone,
+the phone's voice or other apps. Those need a real phone. Tick these off on the phone
+after installing the latest test build from the Releases page.
+
+The first-launch checks (model download, fast mode, quick actions, Airplane mode) are in
+issue #3.
+
+## Chats and history
+
+- [ ] Press and hold a chat: the menu shows Pin to top, Rename, Share chat and Delete.
+- [ ] Rename a chat. The new name stays after closing and reopening the app, and after
+      sending another message in that chat.
+- [ ] Share chat opens the Share menu with the whole conversation as text (questions,
+      answers, sources), with no hidden "thinking" text.
+- [ ] Pin a chat from last month. It shows under "Pinned" at the top. Unpin puts it back.
+- [ ] Back up chats to a file, save it to Downloads. Delete all chats, then Restore chats
+      from a backup: the chats, their photos and their files come back.
+- [ ] Restore the same backup again: "Your chats were already up to date."
+- [ ] Restore a file that isn't a backup (any other zip): "That file isn't an Offline AI
+      backup."
+
+## Files and sharing from other apps
+
+- [ ] Attach a Word (.docx) file and ask for a summary. Tables in the file come through.
+- [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
+      message box.
+- [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
+- [ ] Share a PDF from Files: it's attached.
+- [ ] Share something while the app lock is on: after unlocking, it's still there.
+- [ ] Press and hold the app icon: "New chat" opens an empty chat, "Ask by voice" opens an
+      empty chat with the microphone listening.
+
+## Voice
+
+- [ ] With "Read answers to spoken questions" on, ask by microphone: the answer is read
+      aloud when it's finished. A typed question is not read aloud.
+- [ ] The stop button under the answer stops the reading. Tapping the microphone while it
+      reads also stops it.
+- [ ] With "Hands-free conversation" on: speak a question, it's sent by itself, the answer
+      is read, and the microphone opens again. Saying nothing ends it.
+
+## Settings
+
+- [ ] Length of answers: Short gives one to three sentences; Detailed gives longer answers.
+- [ ] Text size in chats: Small to Largest changes the chat text only, not the settings
+      screen. Tables still fit or scroll sideways.
+- [ ] "Anything else the AI should know": write "I live in Dubai, use dirhams" and ask
+      "how much is a coffee?". The answer uses dirhams.
+- [ ] Hide from screenshots: a screenshot comes out black, and the app shows blank in the
+      recent-apps list. With the app lock on, this switch is on and can't be turned off.
