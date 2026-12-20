@@ -34,6 +34,13 @@ object AppConfig {
       "gratuity, always call the " +
       "calculate tool and use its result. Never work out numbers yourself."
 
+  /** Added when the person's message is about a reminder, meeting or the calendar. */
+  const val CALENDAR_PROMPT =
+    " When the person asks to be reminded of something or to put something in their calendar, call " +
+      "the add_to_calendar tool once for each event, working out the date from today's date. It only " +
+      "shows a button: never say the event was added or saved. Say they can tap the button under the " +
+      "answer to add it."
+
   /**
    * Sent with every web search, so the services know which app is asking (Wikipedia asks
    * apps to say who they are). It names the app and its public project page, never the person

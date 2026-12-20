@@ -489,4 +489,7 @@
     <string name="shortcut_record_long">سجّل ملاحظة صوتية لـ Offline AI</string>
     <string name="sum_up_long_audio">لخّص ما يُقال في هذا التسجيل في بضعة أسطر، ثم اذكر أي تواريخ أو أوقات أو أسماء أو مهام ورد ذكرها فيه.</string>
     <string name="what_was_said">ما قيل في التسجيل</string>
+    <string name="add_to_calendar">أضف إلى التقويم</string>
+    <string name="add_to_calendar_named">أضف %1$s، %2$s، إلى التقويم</string>
+    <string name="no_calendar_app">لم يُعثر على تطبيق تقويم في هذا الهاتف.</string>
 </resources>

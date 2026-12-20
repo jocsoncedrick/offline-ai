@@ -9,6 +9,7 @@ import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.Languages
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.llm.CalculatorTool
+import com.offlineai.assistant.llm.CalendarTool
 import com.offlineai.assistant.llm.LlmEngine
 import com.offlineai.assistant.llm.Turn
 import com.offlineai.assistant.web.Network
@@ -686,6 +687,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val written = StringBuilder()
         val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
+        val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
+        val offersCalendar = CalendarEvent.wanted(question)
         var problem: String? = null
         // A long recording's written-out text, shown under the answer when nothing else was asked.
         var saidNote: String? = null
@@ -775,21 +778,28 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
           if (stopped.get()) throw Stopped()
           val history = buildHistory(earlier, Prompts.estimateTokens(finalPrompt))
-          val tools =
+          val tools = buildList {
             if (usesCalculator) {
-              listOf(
+              add(tool(CalculatorTool { expression, result -> calculations.add("$expression = $result") }))
+            }
+            if (offersCalendar) {
+              add(
                 tool(
-                  CalculatorTool { expression, result ->
-                    calculations.add("$expression = $result")
+                  CalendarTool { event ->
+                    synchronized(events) {
+                      if (events.size >= CalendarEvent.MAX_PER_ANSWER || event in events) false
+                      else events.add(event)
+                    }
                   }
                 )
               )
-            } else {
-              emptyList()
             }
+          }
           val base =
             AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition()
-          val system = if (usesCalculator) base + AppConfig.CALCULATOR_PROMPT else base
+          val system =
+            base + (if (usesCalculator) AppConfig.CALCULATOR_PROMPT else "") +
+              (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "")
           engine.generate(
             system,
             history,
@@ -836,6 +846,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 thought = thought,
                 sources = sources,
                 web = webUse,
+                events = synchronized(events) { events.toList() },
               )
             problem != null -> ChatMessage(newId(), false, problem, now, isError = true)
             stopped.get() ->
