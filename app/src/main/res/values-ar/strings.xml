@@ -510,4 +510,12 @@
     <string name="email_to">إلى %1$s</string>
     <string name="email_you_send">تراجعها وترسلها بنفسك</string>
     <string name="no_mail_app_found">لم يُعثر على تطبيق بريد في هذا الهاتف.</string>
+    <string name="whats_new_title">الجديد في هذا الإصدار</string>
+    <string name="new_background">تستمر الإجابة عند الانتقال إلى تطبيق آخر.</string>
+    <string name="new_buttons">يمكن للإجابات الإضافة إلى التقويم، وضبط مؤقت أو منبه، وفتح الخرائط، أو فتح رسالة في تطبيق البريد.</string>
+    <string name="new_links">يمكن الضغط على الروابط والعناوين وأرقام الهواتف في الإجابات.</string>
+    <string name="new_look">اختر المظهر الفاتح أو الداكن، واستخدم التطبيق بالعربية، من الإعدادات.</string>
+    <string name="new_files">يمكن قراءة الملاحظات الصوتية والتسجيلات وملفات وورد وإكسل وباوربوينت القديمة.</string>
+    <string name="new_widget">أضف أداة إلى الشاشة الرئيسية أو زرًا في الإعدادات السريعة لتسأل أسرع.</string>
+    <string name="got_it">حسنًا</string>
 </resources>

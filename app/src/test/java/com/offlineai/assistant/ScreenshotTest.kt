@@ -1073,4 +1073,17 @@ class ScreenshotTest {
     }
     save("39-open-email-in-email-app")
   }
+
+  @Test fun whatsNewCard() {
+    show(dark = false) {
+      com.offlineai.assistant.ui.Welcome(
+        name = "Mark",
+        onAction = {},
+        onPhoto = {},
+        photosEnabled = true,
+        showWhatsNew = true,
+      )
+    }
+    save("40-whats-new")
+  }
 }
