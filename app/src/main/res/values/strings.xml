@@ -503,4 +503,8 @@
     <string name="send_as_message">Send as a message</string>
     <string name="you_pick_who">You pick who gets it and send it yourself</string>
     <string name="new_calculator">The calculator also converts tyre pressure, gold in tolas, calories, horsepower and hours.</string>
+    <string name="share_as_picture">Share as picture</string>
+    <string name="picture_footer">Answered offline by Offline AI</string>
+    <string name="picture_failed">Couldn\'t make the picture. Try sharing as text.</string>
+    <string name="new_picture">Share an answer as a picture from its ⋯ menu</string>
 </resources>

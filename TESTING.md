@@ -261,3 +261,9 @@ issue #3.
 ## Send in WhatsApp
 
 - Ask "Write a WhatsApp message to my landlord that the AC is broken". Tap Send in WhatsApp: WhatsApp opens its contact list with the text ready. Pick a contact and check the text before sending.
+
+## Share as picture
+
+1. Ask anything, then tap ⋯ under the answer and choose **Share as picture**.
+2. Pick WhatsApp and check the picture shows the question, the whole answer and the footer.
+3. Try an Arabic answer: it should read right to left.

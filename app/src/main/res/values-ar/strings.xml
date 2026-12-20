@@ -522,4 +522,8 @@
     <string name="send_as_message">إرسال كرسالة</string>
     <string name="you_pick_who">تختار المستلم وترسلها بنفسك</string>
     <string name="new_calculator">تحوّل الآلة الحاسبة أيضًا ضغط الإطارات والذهب بالتولة والسعرات والقدرة الحصانية والساعات.</string>
+    <string name="share_as_picture">مشاركة كصورة</string>
+    <string name="picture_footer">أجاب عنه Offline AI بدون إنترنت</string>
+    <string name="picture_failed">تعذّر إنشاء الصورة. جرّب المشاركة كنص.</string>
+    <string name="new_picture">شارك أي إجابة كصورة من قائمة ⋯</string>
 </resources>
