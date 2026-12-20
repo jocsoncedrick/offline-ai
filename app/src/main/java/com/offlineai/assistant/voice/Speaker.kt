@@ -69,6 +69,7 @@ class Speaker(private val context: Context, private val rate: () -> Float = { 1f
 
   private fun speak(id: String, text: String) {
     tts?.setSpeechRate(rate())
+    tts?.language = voiceLanguage(text)
     val parts = SpeechText.chunk(text)
     if (parts.isEmpty()) {
       _speakingId.value = null
@@ -79,6 +80,19 @@ class Speaker(private val context: Context, private val rate: () -> Float = { 1f
       val utterance = if (index == parts.lastIndex) "$id|last" else "$id|$index"
       tts?.speak(part, mode, null, utterance)
     }
+  }
+
+  /**
+   * The language to read [text] in: the one its letters show (an Arabic answer gets an Arabic
+   * voice) when the phone has a voice for it, and otherwise the phone's own language.
+   */
+  private fun voiceLanguage(text: String): Locale {
+    val phone = Locale.getDefault()
+    val tag = SpeechLanguage.detect(text) ?: return phone
+    if (tag == phone.language) return phone
+    val wanted = Locale.forLanguageTag(tag)
+    val has = tts?.isLanguageAvailable(wanted) ?: TextToSpeech.LANG_NOT_SUPPORTED
+    return if (has >= TextToSpeech.LANG_AVAILABLE) wanted else phone
   }
 
   private val listener =
