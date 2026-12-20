@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
@@ -72,6 +73,7 @@ fun HistoryDrawer(
   /** Opens a search result at the message that matched. */
   onOpenMatch: (ChatMatch) -> Unit = { onOpen(it.summary.id) },
   onSavePdf: (ChatSummary) -> Unit = {},
+  onSaveWord: (ChatSummary) -> Unit = {},
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
   onOpenProfile: () -> Unit,
@@ -152,12 +154,13 @@ fun HistoryDrawer(
                 onRename = onRename,
                 onPin = onPin,
                 onSavePdf = onSavePdf,
+                onSaveWord = onSaveWord,
               )
             }
           }
         else ->
           LazyColumn(modifier = Modifier.weight(1f)) {
-            groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf)
+            groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf, onSaveWord)
             item(key = "backup") {
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 DrawerLink("Back up chats to a file", onBackup)
@@ -284,6 +287,7 @@ private fun LazyListScope.groupedChats(
   onRename: (ChatSummary) -> Unit,
   onPin: (ChatSummary, Boolean) -> Unit,
   onSavePdf: (ChatSummary) -> Unit,
+  onSaveWord: (ChatSummary) -> Unit,
 ) {
   ChatSearch.sections(summaries).forEach { (heading, chats) ->
     item(key = "heading-$heading") {
@@ -295,13 +299,13 @@ private fun LazyListScope.groupedChats(
       )
     }
     items(chats, key = { it.id }) { summary ->
-      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf)
+      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf, onSaveWord)
     }
   }
 }
 
 /**
- * One saved chat. Tap opens it; press and hold offers Pin, Rename, Share, Save as PDF and Delete. During a search the matching
+ * One saved chat. Tap opens it; press and hold offers Pin, Rename, Share, Save as PDF or Word and Delete. During a search the matching
  * words show under the title.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -316,6 +320,7 @@ private fun ChatRow(
   onRename: (ChatSummary) -> Unit,
   onPin: (ChatSummary, Boolean) -> Unit,
   onSavePdf: (ChatSummary) -> Unit,
+  onSaveWord: (ChatSummary) -> Unit,
 ) {
   var menu by remember { mutableStateOf(false) }
   Box {
@@ -381,6 +386,14 @@ private fun ChatRow(
         onClick = {
           menu = false
           onSavePdf(summary)
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Save as Word") },
+        leadingIcon = { Icon(Icons.Outlined.Description, null) },
+        onClick = {
+          menu = false
+          onSaveWord(summary)
         },
       )
       DropdownMenuItem(

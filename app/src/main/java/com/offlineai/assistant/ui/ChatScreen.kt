@@ -209,6 +209,18 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       pdfChatId = null
       if (uri != null && id != null) vm.savePdf(id, uri, showResult)
     }
+  // "Save as Word" works the same way.
+  var wordChatId by rememberSaveable { mutableStateOf<String?>(null) }
+  val saveWord =
+    rememberLauncherForActivityResult(
+      ActivityResultContracts.CreateDocument(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      )
+    ) { uri ->
+      val id = wordChatId
+      wordChatId = null
+      if (uri != null && id != null) vm.saveWord(id, uri, showResult)
+    }
   val openBackup =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri != null) vm.restore(uri, showResult)
@@ -409,6 +421,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           app.holdModel()
           pdfChatId = summary.id
           savePdf.launch(ChatTitles.fileName(summary.title, "pdf"))
+        },
+        onSaveWord = { summary ->
+          scope.launch { drawerState.close() }
+          app.holdModel()
+          wordChatId = summary.id
+          saveWord.launch(ChatTitles.fileName(summary.title, "docx"))
         },
         onDeleteAll = { confirmDeleteAll = true },
         onOpenModel = {
