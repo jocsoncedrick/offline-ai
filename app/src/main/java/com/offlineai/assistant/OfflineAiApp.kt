@@ -63,6 +63,10 @@ class OfflineAiApp : Application() {
   lateinit var webSettings: com.offlineai.assistant.web.WebSettings
     private set
 
+  /** The person's voice choices. */
+  lateinit var voiceSettings: com.offlineai.assistant.voice.VoiceSettings
+    private set
+
   /** Looks things up on the web when a question needs up-to-date information. */
   val web: com.offlineai.assistant.web.WebSearch by lazy { com.offlineai.assistant.web.WebSearch() }
 
@@ -89,6 +93,7 @@ class OfflineAiApp : Application() {
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
     webSettings = com.offlineai.assistant.web.WebSettings(this)
+    voiceSettings = com.offlineai.assistant.voice.VoiceSettings(this)
     attachments = com.offlineai.assistant.chat.AttachmentStore(this)
     com.offlineai.assistant.update.UpdateWorker.schedule(this, updates.enabled.value)
     theme = ThemeStore(this)
