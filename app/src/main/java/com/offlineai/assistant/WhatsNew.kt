@@ -12,6 +12,7 @@ object WhatsNew {
 
   val ITEMS =
     listOf(
+      R.string.new_emergency,
       R.string.new_background,
       R.string.new_links,
       R.string.new_buttons,

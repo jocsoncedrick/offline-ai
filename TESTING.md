@@ -289,3 +289,8 @@ issue #3.
 
 1. Turn on flight mode and ask "100 dollars in dirhams": the answer should be 367.25 AED, with the offline note.
 2. With internet, ask "500 AED in rupees". Then turn on flight mode and ask again: the answer should use the saved rate and say its date.
+
+## Emergency numbers
+1. With a UAE SIM, type "There's a fire in my kitchen" and send. A red card with 999, 998, 997 and 996 should appear under the question at once.
+2. Tap 998. The phone app should open with 998 filled in and not call until you press call. Go back.
+3. Ask "how big should my emergency fund be". No red card should appear.

@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineai.assistant.OfflineAiApp
+import com.offlineai.assistant.chat.Emergency
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.ChatTitles
@@ -623,6 +624,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                       }
                     },
                   )
+                  val sos = remember(message.text) { Emergency.forQuestion(context, message.text) }
+                  EmergencyCard(sos)
                 } else {
                   AssistantMessage(
                     message = message,

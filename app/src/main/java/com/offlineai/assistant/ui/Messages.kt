@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Language
@@ -1036,6 +1038,61 @@ fun MessageButton(draft: com.offlineai.assistant.chat.MessageDraft) {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+    }
+  }
+}
+
+/** The emergency numbers, shown under an urgent question straight away. Each opens the dialer. */
+@Composable
+fun EmergencyCard(lines: List<com.offlineai.assistant.chat.Emergency.Line>) {
+  if (lines.isEmpty()) return
+  val context = androidx.compose.ui.platform.LocalContext.current
+  androidx.compose.material3.Surface(
+    color = MaterialTheme.colorScheme.errorContainer,
+    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(modifier = Modifier.padding(14.dp)) {
+      Text(stringResource(R.string.sos_title), style = MaterialTheme.typography.titleSmall)
+      Spacer(Modifier.height(10.dp))
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        for (line in lines) {
+          val label = stringResource(line.label)
+          val spoken = stringResource(R.string.sos_call, line.number, label)
+          androidx.compose.material3.Button(
+            onClick = {
+              try {
+                context.startActivity(com.offlineai.assistant.chat.Emergency.dial(line.number))
+              } catch (e: Exception) {
+                android.widget.Toast.makeText(context, line.number, android.widget.Toast.LENGTH_LONG).show()
+              }
+            },
+            colors =
+              androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+              ),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.semantics { contentDescription = spoken },
+          ) {
+            Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Column {
+              Text(
+                line.number,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+              )
+              Text(label, style = MaterialTheme.typography.labelSmall)
+            }
+          }
+        }
+      }
+      Spacer(Modifier.height(8.dp))
+      Text(stringResource(R.string.sos_detail), style = MaterialTheme.typography.labelSmall)
     }
   }
 }
