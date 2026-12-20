@@ -407,3 +407,9 @@ says so.
 - When web search is off (no globe, automatic search off), a link isn't opened: the AI is told it
   hasn't seen the page and must not guess, and a note under the answer says web search is off
   (`WebUse.LINK_OFF`). Before, it could make up what the page said.
+
+## Pasted links can't reach home networks (CI green)
+
+- Reading a pasted link now follows redirects by hand (up to 5) and checks every step: the
+  address must look public and its name must look up to a public address. A link that redirects
+  to a router or other device on home or office Wi-Fi (for example 192.168.1.1) isn't opened.
