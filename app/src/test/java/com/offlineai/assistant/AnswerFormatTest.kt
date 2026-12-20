@@ -2,6 +2,7 @@ package com.offlineai.assistant
 
 import com.offlineai.assistant.ui.AnswerBlock
 import com.offlineai.assistant.ui.AnswerFormat
+import androidx.compose.ui.text.LinkAnnotation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -107,5 +108,44 @@ class AnswerFormatTest {
       ),
     )
     assertEquals("(A piece of code, not read aloud.)", AnswerFormat.spoken("```\nx = 1\n```"))
+  }
+
+  private fun links(text: String): List<Pair<String, String>> {
+    val a = AnswerFormat.inline(text)
+    return a.getLinkAnnotations(0, a.length).map { a.text.substring(it.start, it.end) to (it.item as LinkAnnotation.Url).url }
+  }
+
+  @Test fun makesWebAddressesTappable() {
+    assertEquals(
+      listOf("https://www.rta.ae/wps/portal" to "https://www.rta.ae/wps/portal"),
+      links("See https://www.rta.ae/wps/portal."),
+    )
+    assertEquals(listOf("www.dewa.gov.ae" to "https://www.dewa.gov.ae"), links("Pay at www.dewa.gov.ae, online."))
+    assertEquals(
+      listOf("https://en.wikipedia.org/wiki/Dubai_(city)" to "https://en.wikipedia.org/wiki/Dubai_(city)"),
+      links("(read https://en.wikipedia.org/wiki/Dubai_(city))"),
+    )
+  }
+
+  @Test fun turnsMarkdownLinksIntoTheirWords() {
+    val a = AnswerFormat.inline("Book on [the RTA site](https://www.rta.ae) today")
+    assertEquals("Book on the RTA site today", a.text)
+    assertEquals(listOf("the RTA site" to "https://www.rta.ae"), links("Book on [the RTA site](https://www.rta.ae) today"))
+    assertEquals("Book on the RTA site today", AnswerFormat.plain("Book on [the RTA site](https://www.rta.ae) today"))
+  }
+
+  @Test fun makesEmailsAndPhoneNumbersTappable() {
+    assertEquals(
+      listOf("help@example.ae" to "mailto:help@example.ae", "+971 4 123 4567" to "tel:+97141234567"),
+      links("Write to help@example.ae or call +971 4 123 4567."),
+    )
+    assertEquals(listOf("050 123 4567" to "tel:0501234567"), links("Mobile: 050 123 4567"))
+    assertEquals(listOf("04-123-4567" to "tel:041234567"), links("Office 04-123-4567"))
+    assertEquals(listOf("800 4444" to "tel:8004444"), links("Toll free 800 4444"))
+  }
+
+  @Test fun leavesDatesAndNumbersAlone() {
+    assertEquals(emptyList<Pair<String, String>>(), links("On 2026-12-22 it costs 1 200 000 AED, 3 * 4 = 12, at 10:30."))
+    assertEquals(emptyList<Pair<String, String>>(), links("Version 1.2.3 and the year 2027"))
   }
 }
