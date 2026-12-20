@@ -295,6 +295,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     focusManager.clearFocus()
   }
 
+  // An edit that is dropped gives back the earlier message's photos and files.
+  LaunchedEffect(editingId, sheetEditing) {
+    if (editingId == null && sheetEditing == null) vm.endEdit()
+  }
+
   val sendMessage: () -> Unit = {
     if (vm.send(input, replaceFromId = editingId)) {
       hideKeyboard()
@@ -624,6 +629,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     },
                     onEdit = {
                       val action = QuickAction.byId(message.action)
+                      vm.beginEdit(message)
                       if (action != null) {
                         sheetEditing = message
                         sheetAction = action

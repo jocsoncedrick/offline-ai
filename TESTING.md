@@ -303,3 +303,10 @@ issue #3.
 1. In Chrome, open a news article, tap Share, and pick Offline AI.
 2. The message box should say "Summarise this page:" with the title and address. Tap send; the answer should be about that article.
 3. Turn automatic web search off in Settings and send a link again. The answer should say it hasn't seen the page, with a note under it.
+
+## Editing a message with a photo
+1. Attach a photo, ask "What is this?", wait for the answer.
+2. Long-press your message, tap Edit and ask again. The photo shows above the text box again.
+3. Change the words and send. The new answer should talk about the same photo.
+4. Start another edit and tap Cancel. The photo goes away from above the text box, and the
+   earlier message still shows its photo.
