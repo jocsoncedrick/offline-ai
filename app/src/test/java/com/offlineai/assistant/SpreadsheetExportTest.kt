@@ -40,4 +40,13 @@ class SpreadsheetExportTest {
     assertEquals("AA", SpreadsheetExport.column(26))
     assertEquals("AB", SpreadsheetExport.column(27))
   }
+
+  @Test fun numbersWithThousandsCommasBecomeNumbers() {
+    assertEquals("1250", SpreadsheetExport.numberValue("1,250"))
+    assertEquals("-12000.5", SpreadsheetExport.numberValue("-12,000.5"))
+    assertEquals("3.5", SpreadsheetExport.numberValue("3.5"))
+    assertEquals(null, SpreadsheetExport.numberValue("1,25"))
+    assertEquals(null, SpreadsheetExport.numberValue("12,34,567"))
+    assertEquals(null, SpreadsheetExport.numberValue("Tea, hot"))
+  }
 }
