@@ -404,4 +404,23 @@
     <string name="n_downloading">جارٍ تنزيل نموذج الذكاء الاصطناعي</string>
     <string name="n_download_progress">%1$s%% من %2$s</string>
     <string name="ch_downloads">تنزيلات النموذج</string>
+    <string name="update_failed">تعذّر الوصول إلى قائمة التحديثات. ستتم المحاولة مجددًا لاحقًا.</string>
+    <string name="update_nothing">محدّث. لا يوجد جديد.</string>
+    <string name="update_found">تم العثور على %1$s و%2$s.</string>
+    <plurals name="new_templates_count">
+        <item quantity="zero">%1$s قوالب جديدة</item>
+        <item quantity="one">قالب جديد واحد</item>
+        <item quantity="two">قالبان جديدان</item>
+        <item quantity="few">%1$s قوالب جديدة</item>
+        <item quantity="many">%1$s قالبًا جديدًا</item>
+        <item quantity="other">%1$s قالب جديد</item>
+    </plurals>
+    <plurals name="models_count">
+        <item quantity="zero">%1$s نماذج</item>
+        <item quantity="one">نموذج واحد</item>
+        <item quantity="two">نموذجان</item>
+        <item quantity="few">%1$s نماذج</item>
+        <item quantity="many">%1$s نموذجًا</item>
+        <item quantity="other">%1$s نموذج</item>
+    </plurals>
 </resources>

@@ -397,4 +397,15 @@
     <string name="n_downloading">Downloading AI model</string>
     <string name="n_download_progress">%1$s%% of %2$s</string>
     <string name="ch_downloads">Model downloads</string>
+    <string name="update_failed">Could not reach the update list. It will try again later.</string>
+    <string name="update_nothing">Up to date. Nothing new.</string>
+    <string name="update_found">Found %1$s and %2$s.</string>
+    <plurals name="new_templates_count">
+        <item quantity="one">%1$s new template</item>
+        <item quantity="other">%1$s new templates</item>
+    </plurals>
+    <plurals name="models_count">
+        <item quantity="one">%1$s model</item>
+        <item quantity="other">%1$s models</item>
+    </plurals>
 </resources>

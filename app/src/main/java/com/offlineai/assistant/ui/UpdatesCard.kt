@@ -65,7 +65,7 @@ fun UpdatesCard(app: OfflineAiApp) {
       }
       if (last > 0) {
         Text(
-          stringResource(R.string.last_checked, DateUtils.getRelativeTimeSpanString(last).toString(), result),
+          stringResource(R.string.last_checked, DateUtils.getRelativeTimeSpanString(last).toString(), updateResultText(result)),
           style = MaterialTheme.typography.bodySmall,
         )
       }
@@ -120,4 +120,18 @@ fun UpdatesCard(app: OfflineAiApp) {
       }
     }
   }
+}
+
+/** How the last check went, in the app's language. Results saved by older versions show as they are. */
+@Composable
+private fun updateResultText(result: String): String {
+  if (result == com.offlineai.assistant.update.UpdateStore.FAILED) return stringResource(R.string.update_failed)
+  val (templates, models) = com.offlineai.assistant.update.UpdateStore.counts(result) ?: return result
+  if (templates == 0 && models == 0) return stringResource(R.string.update_nothing)
+  val res = LocalContext.current.resources
+  return stringResource(
+    R.string.update_found,
+    res.getQuantityString(R.plurals.new_templates_count, templates, templates.toString()),
+    res.getQuantityString(R.plurals.models_count, models, models.toString()),
+  )
 }

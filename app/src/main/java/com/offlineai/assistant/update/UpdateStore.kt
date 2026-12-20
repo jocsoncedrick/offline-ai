@@ -57,7 +57,7 @@ class UpdateStore(context: Context) {
   }
 
   fun recordFailure(now: Long) {
-    val text = "Could not reach the update list. It will try again later."
+    val text = FAILED
     prefs.edit().putLong("lastChecked", now).putString("lastResult", text).commit()
     _lastChecked.value = now
     _lastResult.value = text
@@ -71,11 +71,22 @@ class UpdateStore(context: Context) {
     _templates.value = rest
   }
 
-  private fun resultText(templates: Int, models: Int) =
-    when {
-      templates == 0 && models == 0 -> "Up to date. Nothing new."
-      else -> "Found $templates new template(s) and $models model(s)."
+  /** Saved as a short code, so the card can word it in the app's language. */
+  private fun resultText(templates: Int, models: Int) = "$FOUND$templates:$models"
+
+  companion object {
+    const val FAILED = "failed"
+    const val FOUND = "found:"
+
+    /** The template and model counts in a saved result, or null for any other result. */
+    fun counts(result: String): Pair<Int, Int>? {
+      if (!result.startsWith(FOUND)) return null
+      val parts = result.removePrefix(FOUND).split(':')
+      val t = parts.getOrNull(0)?.toIntOrNull() ?: return null
+      val m = parts.getOrNull(1)?.toIntOrNull() ?: return null
+      return t to m
     }
+  }
 
   private fun templatesJson(list: List<OfferedTemplate>) =
     JSONArray().also { a ->
