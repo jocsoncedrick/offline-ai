@@ -282,6 +282,13 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   LaunchedEffect(autoSend) {
     if (!autoSend) return@LaunchedEffect
     autoSend = false
+    // "Stop", "that's all" or "خلاص" ends the hands-free conversation instead of being sent.
+    if (SpeechText.isStopPhrase(input)) {
+      input = ""
+      dictated = false
+      scope.launch { snackbar.showSnackbar("Hands-free paused. Tap the microphone to talk again.") }
+      return@LaunchedEffect
+    }
     if (ready && !answering && input.isNotBlank()) sendMessage()
   }
 
