@@ -243,3 +243,8 @@ issue #3.
 - [ ] Switch the phone to dark mode: the widget turns dark and its text stays readable.
 - [ ] Pull down the quick settings panel, tap the pencil, add "Ask Offline AI": tapping it closes
       the panel and opens a new chat.
+
+## Answer speed
+
+- Ask a question, open the answer's ⋯ menu and check the speed lines. Close and reopen the app: they are still there.
+- Ask the same question with E2B and with E4B and note both numbers.

@@ -47,6 +47,8 @@ import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Speed
+import com.offlineai.assistant.chat.AnswerSpeed as AnswerSpeedText
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -428,6 +430,33 @@ private fun AnswerActions(
                   more = false
                   shareTable(context, table, excel = false)
                 },
+              )
+            }
+            message.speed?.let { speed ->
+              HorizontalDivider()
+              DropdownMenuItem(
+                text = {
+                  Column {
+                    Text(
+                      stringResource(R.string.answer_took, AnswerSpeedText.number(speed.seconds)),
+                      style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                      if (speed.wordsPerSecond > 0)
+                        stringResource(
+                          R.string.answer_speed_detail,
+                          AnswerSpeedText.number(speed.firstWordsSeconds),
+                          AnswerSpeedText.number(speed.wordsPerSecond),
+                        )
+                      else stringResource(R.string.answer_first_words, AnswerSpeedText.number(speed.firstWordsSeconds)),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                },
+                leadingIcon = { Icon(Icons.Outlined.Speed, null) },
+                enabled = false,
+                onClick = {},
               )
             }
             DropdownMenuItem(
