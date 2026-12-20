@@ -543,4 +543,12 @@
     <string name="sos_detail">الضغط على الرقم يفتح تطبيق الهاتف، ولن يتم الاتصال حتى تضغط على زر الاتصال.</string>
     <string name="sos_call">اتصل بـ %1$s، %2$s</string>
     <string name="new_emergency">تظهر أرقام الطوارئ في الإمارات فورًا عند الأسئلة العاجلة، قبل الإجابة.</string>
+    <string name="closed_memory">أُغلق Offline AI في المرة السابقة لأن ذاكرة هاتفك كانت ممتلئة.</string>
+    <string name="closed_memory_detail">قد يساعد إغلاق التطبيقات الأخرى، أو اختيار النموذج الأصغر من الإعدادات.</string>
+    <string name="closed_crash">أُغلق Offline AI بشكل غير متوقع في المرة السابقة.</string>
+    <string name="closed_froze">توقف Offline AI عن الاستجابة في المرة السابقة.</string>
+    <string name="closed_detail">مشاركة التفاصيل تساعد في إصلاح المشكلة. لا تحتوي على أي محادثات، فقط معلومات تقنية عن الهاتف والتطبيق.</string>
+    <string name="closed_share">مشاركة التفاصيل</string>
+    <string name="closed_share_title">مشاركة تقرير المشكلة</string>
+    <string name="closed_dismiss">إخفاء</string>
 </resources>

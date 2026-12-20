@@ -1172,4 +1172,17 @@ class ScreenshotTest {
     }
     save("47-arabic-emergency-numbers-dark")
   }
+
+  @Test fun closedLastTimeCard() {
+    show(dark = false) {
+      com.offlineai.assistant.ui.Welcome(
+        name = "Mark",
+        onAction = {},
+        onPhoto = {},
+        photosEnabled = true,
+        problem = com.offlineai.assistant.ProblemReport.Report(com.offlineai.assistant.ProblemReport.Cause.MEMORY, 0L, ""),
+      )
+    }
+    save("48-closed-last-time")
+  }
 }

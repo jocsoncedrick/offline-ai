@@ -524,4 +524,12 @@
     <string name="sos_detail">Tapping a number opens your phone app. Nothing is dialled until you press call.</string>
     <string name="sos_call">Call %1$s, %2$s</string>
     <string name="new_emergency">Urgent questions show the UAE emergency numbers straight away, before the answer.</string>
+    <string name="closed_memory">Offline AI was closed last time because your phone ran low on memory.</string>
+    <string name="closed_memory_detail">Closing other apps, or choosing the smaller model in Settings, can help.</string>
+    <string name="closed_crash">Offline AI closed unexpectedly last time.</string>
+    <string name="closed_froze">Offline AI stopped responding last time.</string>
+    <string name="closed_detail">Sharing the details helps fix it. They hold no chats, only technical information about the phone and the app.</string>
+    <string name="closed_share">Share details</string>
+    <string name="closed_share_title">Share the problem report</string>
+    <string name="closed_dismiss">Dismiss</string>
 </resources>

@@ -294,3 +294,7 @@ issue #3.
 1. With a UAE SIM, type "There's a fire in my kitchen" and send. A red card with 999, 998, 997 and 996 should appear under the question at once.
 2. Tap 998. The phone app should open with 998 filled in and not call until you press call. Go back.
 3. Ask "how big should my emergency fund be". No red card should appear.
+## Why the app closed last time
+1. If the app ever closes by itself (for example while loading the bigger model), open it again and start a new chat.
+2. A card should say why it closed. Tap Share details and send it to yourself; it should hold no chat text.
+3. Tap Dismiss. The card should not come back.

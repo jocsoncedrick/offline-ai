@@ -111,6 +111,7 @@ class OfflineAiApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    ProblemReport.install(this)
     updates = com.offlineai.assistant.update.UpdateStore(this)
     com.offlineai.assistant.model.Models.setExtra(updates.models.value)
     modelStore = ModelStore(this)

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,6 +80,10 @@ fun Welcome(
   /** Shows what changed in this version, once after an update. */
   showWhatsNew: Boolean = false,
   onDismissWhatsNew: () -> Unit = {},
+  /** Why the app closed last time, offered once so the details can be shared. */
+  problem: com.offlineai.assistant.ProblemReport.Report? = null,
+  onShareProblem: () -> Unit = {},
+  onDismissProblem: () -> Unit = {},
 ) {
   val resources = LocalContext.current.resources
   val greeting = remember(name, resources) { Greeting.text(resources, LocalTime.now().hour, name) }
@@ -103,6 +109,10 @@ fun Welcome(
       StarterPill(QuickAction.MATH.icon(), stringResource(R.string.start_maths)) { onAction(QuickAction.MATH) }
       StarterPill(QuickAction.TRANSLATE.icon(), stringResource(R.string.start_translate)) { onAction(QuickAction.TRANSLATE) }
       StarterPill(QuickAction.GRAMMAR.icon(), stringResource(R.string.start_grammar)) { onAction(QuickAction.GRAMMAR) }
+    }
+    if (problem != null) {
+      Spacer(Modifier.height(24.dp))
+      ProblemCard(problem.cause, onShare = onShareProblem, onDismiss = onDismissProblem)
     }
     if (showWhatsNew) {
       Spacer(Modifier.height(24.dp))
@@ -188,6 +198,59 @@ fun WhatsNewCard(onDismiss: () -> Unit) {
       }
       TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
         Text(stringResource(R.string.got_it))
+      }
+    }
+  }
+}
+
+/** Says why the app closed last time, with buttons to share the details or put the card away. */
+@Composable
+fun ProblemCard(
+  cause: com.offlineai.assistant.ProblemReport.Cause,
+  onShare: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val title =
+    when (cause) {
+      com.offlineai.assistant.ProblemReport.Cause.MEMORY -> R.string.closed_memory
+      com.offlineai.assistant.ProblemReport.Cause.CRASH -> R.string.closed_crash
+      com.offlineai.assistant.ProblemReport.Cause.FROZE -> R.string.closed_froze
+    }
+  androidx.compose.material3.Card(
+    modifier = Modifier.widthIn(max = 460.dp),
+    colors =
+      androidx.compose.material3.CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+      ),
+  ) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
+      Row(verticalAlignment = Alignment.Top) {
+        Icon(
+          androidx.compose.material.icons.Icons.Outlined.ReportProblem,
+          contentDescription = null,
+          modifier = Modifier.padding(top = 2.dp).size(18.dp),
+          tint = MaterialTheme.colorScheme.tertiary,
+        )
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+      }
+      Spacer(Modifier.height(6.dp))
+      if (cause == com.offlineai.assistant.ProblemReport.Cause.MEMORY) {
+        Text(
+          stringResource(R.string.closed_memory_detail),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+      }
+      Text(
+        stringResource(R.string.closed_detail),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.closed_dismiss)) }
+        TextButton(onClick = onShare) { Text(stringResource(R.string.closed_share)) }
       }
     }
   }

@@ -557,6 +557,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
           var whatsNew by remember { mutableStateOf(com.offlineai.assistant.WhatsNew.shouldShow(context)) }
+          var problem by remember { mutableStateOf(com.offlineai.assistant.ProblemReport.latest(context)) }
           if (messages.isEmpty() && !answering) {
             Welcome(
               name = profile.name,
@@ -569,6 +570,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   vm.openChat(it.id)
                   editingId = null
                 }
+              },
+              problem = problem,
+              onShareProblem = {
+                problem?.let { shareText(context, it.details, context.getString(R.string.closed_share_title)) }
+              },
+              onDismissProblem = {
+                problem?.let { com.offlineai.assistant.ProblemReport.dismiss(context, it) }
+                problem = null
               },
               showWhatsNew = whatsNew,
               onDismissWhatsNew = {
