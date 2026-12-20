@@ -1,0 +1,14 @@
+# Compares small AI models on a cloud computer (not part of the app build).
+name: Model comparison
+on:
+  push:
+    branches: [model-compare]
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find official model files
+        run: python3 tools/model-compare/find.py
