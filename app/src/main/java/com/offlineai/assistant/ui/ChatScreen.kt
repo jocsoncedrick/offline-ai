@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -257,8 +259,17 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
   val answering = streaming != null
 
+  // Sending closes the keyboard, so the answer is not hidden behind it.
+  val keyboard = LocalSoftwareKeyboardController.current
+  val focusManager = LocalFocusManager.current
+  val hideKeyboard = {
+    keyboard?.hide()
+    focusManager.clearFocus()
+  }
+
   val sendMessage: () -> Unit = {
     if (vm.send(input, replaceFromId = editingId)) {
+      hideKeyboard()
       val voice = app.voiceSettings
       readNextAnswer = dictated && (voice.readAloud.value || voice.handsFree.value)
       dictated = false
@@ -583,8 +594,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
-                    onContinue = { vm.send(CONTINUE_PROMPT) },
-                    onFollowUp = { vm.send(it) },
+                    onContinue = {
+                      hideKeyboard()
+                      vm.send(CONTINUE_PROMPT)
+                    },
+                    onFollowUp = {
+                      hideKeyboard()
+                      vm.send(it)
+                    },
                   )
                 }
                 }
@@ -716,6 +733,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       },
       onSubmit = { text, options, extra ->
         if (vm.send(text, openSheet, options, extra, replaceFromId = sheetEditing?.id)) {
+          hideKeyboard()
           sheetAction = null
           sheetEditing = null
           sheetInitialText = ""
