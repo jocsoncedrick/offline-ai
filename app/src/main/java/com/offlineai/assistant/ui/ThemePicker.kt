@@ -1,5 +1,9 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.Languages
+import androidx.compose.runtime.remember
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.outlined.Translate
 import com.offlineai.assistant.AppLanguage
 import androidx.annotation.StringRes
@@ -113,4 +117,21 @@ fun LanguagePicker(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, mod
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
+}
+
+/** The Language choice, saved at once; the screen is redrawn so the new labels show. */
+@Composable
+fun AppLanguageSetting(modifier: Modifier = Modifier) {
+  val context = LocalContext.current
+  LanguagePicker(
+    language = remember { Languages.get(context) },
+    onLanguage = { choice ->
+      if (choice != Languages.get(context)) {
+        Languages.set(context, choice)
+        // Redraw every screen with the new labels and reading direction.
+        (context as? Activity)?.recreate()
+      }
+    },
+    modifier = modifier,
+  )
 }

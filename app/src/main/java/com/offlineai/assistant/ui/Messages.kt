@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -678,7 +680,7 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(12.dp))
         Text(
-          "Getting the AI model ready. This can take up to a minute the first time.",
+          stringResource(R.string.getting_ready),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -689,11 +691,10 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
       if (confirmRedownload) {
         AlertDialog(
           onDismissRequest = { confirmRedownload = false },
-          title = { Text("Download the AI model again?") },
+          title = { Text(stringResource(R.string.redownload_title)) },
           text = {
             Text(
-              "The damaged file is deleted first, then the app offers the download again. " +
-                "It is a large download, so Wi-Fi is best."
+              stringResource(R.string.redownload_text)
             )
           },
           confirmButton = {
@@ -703,10 +704,10 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
                 onRedownload()
               }
             ) {
-              Text("Delete and download")
+              Text(stringResource(R.string.delete_and_download))
             }
           },
-          dismissButton = { TextButton(onClick = { confirmRedownload = false }) { Text("Cancel") } },
+          dismissButton = { TextButton(onClick = { confirmRedownload = false }) { Text(stringResource(R.string.cancel)) } },
         )
       }
       Surface(
@@ -729,12 +730,12 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             if (!state.lowMemory && !showDetail) {
-              TextButton(onClick = { showDetail = true }) { Text("Details") }
+              TextButton(onClick = { showDetail = true }) { Text(stringResource(R.string.details)) }
             }
             if (state.damaged) {
-              TextButton(onClick = { confirmRedownload = true }) { Text("Download again") }
+              TextButton(onClick = { confirmRedownload = true }) { Text(stringResource(R.string.download_again)) }
             } else {
-              TextButton(onClick = onRetry) { Text("Try again") }
+              TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
             }
           }
         }
@@ -744,18 +745,16 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
 }
 
 /** What went wrong when the model would not start, in plain words. */
-fun engineProblem(state: LlmEngine.State.Failed): String =
+@Composable
+fun engineProblem(state: LlmEngine.State.Failed): String = stringResource(engineProblemRes(state))
+
+/** Which plain-words explanation fits a model that would not start. */
+fun engineProblemRes(state: LlmEngine.State.Failed): Int =
   when {
-    state.lowMemory ->
-      "The phone does not have enough free memory to start the AI model. " +
-        "Close other apps and try again."
-    state.detail == "The model file is missing." ->
-      "The AI model file is missing from the phone. Download it again to fix this."
-    state.damaged ->
-      "The AI model file looks damaged or incomplete, perhaps because its download was cut off. " +
-        "Download it again to fix this."
-    else ->
-      "The AI model could not be started. Try again, and restart the phone if it keeps happening."
+    state.lowMemory -> R.string.problem_memory
+    state.detail == "The model file is missing." -> R.string.problem_missing
+    state.damaged -> R.string.problem_damaged
+    else -> R.string.problem_other
   }
 
 /** A gentle suggestion to start over when a chat gets long. */

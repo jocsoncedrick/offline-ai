@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,10 +44,10 @@ fun SetupScreen(app: OfflineAiApp) {
           .padding(horizontal = 24.dp, vertical = 24.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      Text("Welcome to Offline AI", style = MaterialTheme.typography.headlineMedium)
+      AppLanguageSetting()
+      Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium)
       Text(
-        "Offline AI is a private assistant that runs on your phone. After a one-time setup " +
-          "it works without the internet, and your chats never leave this phone.",
+        stringResource(R.string.welcome_text),
         style = MaterialTheme.typography.bodyLarge,
       )
 
@@ -54,13 +56,11 @@ fun SetupScreen(app: OfflineAiApp) {
           modifier = Modifier.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Text("One-time download", style = MaterialTheme.typography.titleMedium)
+          Text(stringResource(R.string.one_time_download), style = MaterialTheme.typography.titleMedium)
           Text(
-            "The app needs to download its AI model once. The file is " +
-              "${Device.formatSize(spec.sizeBytes)}, so Wi-Fi is best. You can pause and " +
-              "continue later, and the download keeps going if you leave the app."
+            stringResource(R.string.one_time_text, Device.formatSize(spec.sizeBytes))
           )
-          Text("Free space on this phone: ${Device.formatSize(free)}")
+          Text(stringResource(R.string.free_space, Device.formatSize(free)))
           DownloadPanel(app, spec)
         }
       }
@@ -72,8 +72,7 @@ fun SetupScreen(app: OfflineAiApp) {
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
         ) {
           Text(
-            "This phone has less than 8 GB of memory. Offline AI may run slowly or may not " +
-              "work on it.",
+            stringResource(R.string.low_ram),
             modifier = Modifier.padding(16.dp),
             color = MaterialTheme.colorScheme.onErrorContainer,
           )
@@ -85,10 +84,9 @@ fun SetupScreen(app: OfflineAiApp) {
           modifier = Modifier.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text("Please remember", style = MaterialTheme.typography.titleMedium)
+          Text(stringResource(R.string.please_remember), style = MaterialTheme.typography.titleMedium)
           Text(
-            "AI answers can be wrong or out of date. Check anything important, such as " +
-              "medical, legal or money matters, with a trusted source."
+            stringResource(R.string.remember_text)
           )
         }
       }

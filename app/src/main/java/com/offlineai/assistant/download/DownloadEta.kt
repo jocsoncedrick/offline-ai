@@ -16,6 +16,15 @@ object DownloadEta {
   }
 
   /** "About 12 minutes left" and so on, or null while the speed isn't known yet. */
+  /** Whole minutes left, rounded up, 0 for under a minute, or null before the speed is known. */
+  fun minutesLeft(remaining: Long, bytesPerSecond: Double?): Long? {
+    if (bytesPerSecond == null || bytesPerSecond < 1.0) return null
+    if (remaining <= 0) return null
+    val seconds = remaining / bytesPerSecond
+    if (seconds < 60) return 0
+    return ceil(seconds / 60).toLong()
+  }
+
   fun text(remaining: Long, bytesPerSecond: Double?): String? {
     if (bytesPerSecond == null || bytesPerSecond < 1.0) return null
     if (remaining <= 0) return null

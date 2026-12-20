@@ -86,16 +86,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
     ) {
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
       ThemePicker(mode = themeMode, onMode = { app.theme.set(it) })
-      LanguagePicker(
-        language = remember { Languages.get(context) },
-        onLanguage = { choice ->
-          if (choice != Languages.get(context)) {
-            Languages.set(context, choice)
-            // Redraw every screen with the new labels and reading direction.
-            (context as? Activity)?.recreate()
-          }
-        },
-      )
+      AppLanguageSetting()
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
       Text(stringResource(R.string.your_profile), style = MaterialTheme.typography.titleSmall)
       Text(

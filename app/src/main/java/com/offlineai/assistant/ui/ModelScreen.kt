@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,10 +58,10 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("AI model") },
+        title = { Text(stringResource(R.string.ai_model)) },
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
           }
         },
       )
@@ -76,14 +78,14 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
     ) {
       Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text("In use", style = MaterialTheme.typography.titleMedium)
-          Text(active?.displayName ?: "No model")
+          Text(stringResource(R.string.in_use), style = MaterialTheme.typography.titleMedium)
+          Text(active?.displayName ?: stringResource(R.string.no_model))
           when (val s = engineState) {
             is LlmEngine.State.Ready ->
               if (s.onGpu) {
-                Text("Running in fast mode (using the phone's graphics chip).")
+                Text(stringResource(R.string.fast_mode))
               } else {
-                Text("Running in slower mode. Fast mode could not be started on this phone.")
+                Text(stringResource(R.string.slow_mode))
                 OutlinedButton(
                   onClick = {
                     app.engine.resetGpuChoice()
@@ -93,12 +95,12 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
                     }
                   }
                 ) {
-                  Text("Try fast mode again")
+                  Text(stringResource(R.string.try_fast_again))
                 }
               }
-            is LlmEngine.State.Loading -> Text("Loading…")
+            is LlmEngine.State.Loading -> Text(stringResource(R.string.loading))
             is LlmEngine.State.Failed -> Text(engineProblem(s))
-            is LlmEngine.State.NotLoaded -> Text("Not loaded.")
+            is LlmEngine.State.NotLoaded -> Text(stringResource(R.string.not_loaded))
           }
         }
       }
@@ -106,17 +108,14 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
       Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
           val big = Models.E4B
-          Text("Bigger model (optional)", style = MaterialTheme.typography.titleMedium)
+          Text(stringResource(R.string.bigger_model), style = MaterialTheme.typography.titleMedium)
           if (!Device.hasRamFor(context, big)) {
             Text(
-              "A bigger, more capable model is available for phones with 12 GB of memory or " +
-                "more. This phone does not have enough memory for it."
+              stringResource(R.string.bigger_no_memory)
             )
           } else {
             Text(
-              "${big.displayName} gives better answers but is slower and needs an extra " +
-                "${Device.formatSize(big.sizeBytes)} of storage. Your current model stays in " +
-                "place until the new one has been downloaded and checked."
+              stringResource(R.string.bigger_detail, big.displayName, Device.formatSize(big.sizeBytes))
             )
             val installed = remember(version) { app.modelStore.isInstalled(big) }
             if (!installed) {
@@ -126,7 +125,7 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                Text("Use the bigger model", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.use_bigger), modifier = Modifier.weight(1f))
                 Switch(
                   checked = active?.id == big.id,
                   onCheckedChange = { on ->
@@ -135,7 +134,7 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
                 )
               }
               OutlinedButton(onClick = { confirmDelete = true }) {
-                Text("Delete the bigger model")
+                Text(stringResource(R.string.delete_bigger))
               }
             }
           }
@@ -146,18 +145,15 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
 
       Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text("About", style = MaterialTheme.typography.titleMedium)
+          Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
           Text(
-            "AI answers can be wrong or out of date. Check anything important with a " +
-              "trusted source."
+            stringResource(R.string.about_wrong)
           )
           Text(
-            "Your chats are stored only on this phone and are not included in backups. " +
-              "The internet is used only to download the AI model and, if you switch it on, " +
-              "to check for updates."
+            stringResource(R.string.about_private)
           )
           Text(
-            "Version ${BuildConfig.VERSION_NAME}",
+            stringResource(R.string.version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
           )
         }
@@ -168,8 +164,8 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
   if (confirmDelete) {
     AlertDialog(
       onDismissRequest = { confirmDelete = false },
-      title = { Text("Delete the bigger model?") },
-      text = { Text("This frees up storage. You can download it again later.") },
+      title = { Text(stringResource(R.string.delete_bigger_title)) },
+      text = { Text(stringResource(R.string.delete_bigger_text)) },
       confirmButton = {
         TextButton(
           onClick = {
@@ -177,10 +173,10 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
             app.modelStore.delete(Models.E4B)
           }
         ) {
-          Text("Delete")
+          Text(stringResource(R.string.delete))
         }
       },
-      dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
     )
   }
 }
