@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -42,6 +44,12 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Summarize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.foundation.lazy.LazyListScope
 import com.offlineai.assistant.chat.ChatMatch
 import com.offlineai.assistant.chat.ChatSearch
@@ -282,7 +290,19 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     Scaffold(
       topBar = {
         TopAppBar(
-          title = { Text("Offline AI") },
+          title = {
+            Column {
+              Text("Offline AI")
+              val model = activeModel
+              if (model != null) {
+                Text(
+                  model.displayName + " · on this phone",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+          },
           navigationIcon = {
             IconButton(onClick = { scope.launch { drawerState.open() } }) {
               Icon(Icons.Filled.Menu, contentDescription = "Chat history and settings")
@@ -332,7 +352,21 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
           if (messages.isEmpty() && !answering) {
-            EmptyChat()
+            EmptyChat(
+              onAction = { action ->
+                sheetEditing = null
+                sheetAction = action
+              },
+              onPhoto = {
+                app.holdModel()
+                pickPhoto.launch(
+                  androidx.activity.result.PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                  )
+                )
+              },
+              photosEnabled = ready,
+            )
           } else {
             val newestFirst = remember(messages) { messages.asReversed() }
             val lastAnswerId = messages.lastOrNull { !it.fromUser }?.id
@@ -764,24 +798,111 @@ private fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun EmptyChat() {
+private fun EmptyChat(
+  onAction: (QuickAction) -> Unit,
+  onPhoto: () -> Unit,
+  photosEnabled: Boolean,
+) {
   Column(
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    Surface(
+      shape = RoundedCornerShape(20.dp),
+      color = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+      Icon(
+        Icons.Outlined.AutoAwesome,
+        contentDescription = null,
+        modifier = Modifier.padding(14.dp).size(28.dp),
+      )
+    }
+    Spacer(Modifier.size(16.dp))
     Text(
       "How can I help?",
       style = MaterialTheme.typography.headlineSmall,
       textAlign = TextAlign.Center,
     )
-    Spacer(Modifier.size(12.dp))
+    Spacer(Modifier.size(8.dp))
     Text(
-      "Type a message below, or tap a quick action such as Write email or Summarise. " +
-        "Everything stays on this phone.",
+      "Ask anything, or start with one of these. Everything stays on this phone.",
       textAlign = TextAlign.Center,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
+      style = MaterialTheme.typography.bodyMedium,
     )
+    Spacer(Modifier.size(20.dp))
+    Column(
+      modifier = Modifier.widthIn(max = 420.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        StarterCard(
+          Icons.Outlined.Email,
+          "Write an email",
+          "From a few notes",
+          Modifier.weight(1f),
+        ) { onAction(QuickAction.EMAIL) }
+        StarterCard(
+          Icons.Outlined.Summarize,
+          "Summarise",
+          "Long text made short",
+          Modifier.weight(1f),
+        ) { onAction(QuickAction.SUMMARISE) }
+      }
+      Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        StarterCard(
+          Icons.Outlined.Image,
+          "Ask about a photo",
+          "Describe it or read its text",
+          Modifier.weight(1f),
+          enabled = photosEnabled,
+          onClick = onPhoto,
+        )
+        StarterCard(
+          Icons.Outlined.Calculate,
+          "Solve a maths problem",
+          "Checked by a calculator",
+          Modifier.weight(1f),
+        ) { onAction(QuickAction.MATH) }
+      }
+    }
+  }
+}
+
+/** One starting point on the empty chat screen. */
+@Composable
+private fun StarterCard(
+  icon: androidx.compose.ui.graphics.vector.ImageVector,
+  title: String,
+  hint: String,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+) {
+  OutlinedCard(
+    onClick = onClick,
+    enabled = enabled,
+    shape = RoundedCornerShape(16.dp),
+    modifier = modifier.fillMaxHeight(),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+      Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+      Spacer(Modifier.size(8.dp))
+      Text(title, style = MaterialTheme.typography.titleSmall)
+      Text(
+        hint,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
   }
 }
 
