@@ -39,6 +39,8 @@ issue #3.
 - [ ] Attach an Excel (.xlsx) file and ask what is in it. Each sheet comes through as rows of cells.
 - [ ] Attach a PowerPoint (.pptx) file and ask for a summary. Each slide and its speaker notes come through.
 - [ ] Save a long web page as .html and attach it: the AI gets its words, not its code.
+- [ ] Attach an e-book (.epub) without DRM and ask about a chapter: the chapters come through in
+      order. A shop-locked e-book says it is locked.
 - [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
       message box.
 - [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.

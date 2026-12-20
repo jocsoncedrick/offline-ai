@@ -45,8 +45,11 @@ object PageText {
       (head.startsWith("<") && "<body" in start.take(4000).lowercase())
   }
 
-  fun extract(html: String, maxChars: Int): String {
-    val title = TITLE.find(html)?.groupValues?.get(1)?.let { WebParse.plainText(it) }.orEmpty()
+  /** The page's words. [withTitle] puts the page's title first; an e-book chapter leaves it out. */
+  fun extract(html: String, maxChars: Int, withTitle: Boolean = true): String {
+    val title =
+      if (!withTitle) ""
+      else TITLE.find(html)?.groupValues?.get(1)?.let { WebParse.plainText(it) }.orEmpty()
     val body =
       html
         .replace(HIDDEN, " ")
