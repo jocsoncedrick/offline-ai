@@ -413,6 +413,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // Too long to hold at once: the file is read in parts instead.
         longFiles = files
         prompt = plain
+      } else if (attached.isEmpty() && LongText.canReadInParts(action)) {
+        // A long pasted text is read in parts too, like a long file.
+        longFiles = listOf(LongText.PASTED_NAME to body)
+        val standIn = if (action == null) LongText.pastedStandIn(body) else LongText.IN_THE_NOTES
+        prompt = Prompts.build(action, standIn, options, extra, profileStore.profile.value)
       } else {
         val words = (limit * 0.6).toInt() / 50 * 50
         _notice.value =
@@ -441,8 +446,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(attached),
-      question = body,
-      webWanted = action == null && attached.isEmpty() && wantsWeb(body, earlier),
+      question = if (longFiles.isEmpty()) body else LongText.opening(body),
+      webWanted = action == null && attached.isEmpty() && longFiles.isEmpty() && wantsWeb(body, earlier),
       longFiles = longFiles,
     )
     return true
@@ -462,7 +467,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val earlier = list.subList(0, lastUserIndex)
     _messages.value = earlier + userMessage
     val action = QuickAction.byId(userMessage.action)
-    val prompt =
+    var prompt =
       withFiles(
         Prompts.build(
           action,
@@ -473,14 +478,30 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         ),
         userMessage.attachments,
       )
+    // A long pasted text is read in parts again, as it was the first time.
+    var longFiles = emptyList<Pair<String, String>>()
+    if (
+      userMessage.attachments.isEmpty() &&
+        LongText.canReadInParts(action) &&
+        Prompts.estimateTokens(prompt) > maxPromptTokens()
+    ) {
+      longFiles = listOf(LongText.PASTED_NAME to userMessage.text)
+      val standIn =
+        if (action == null) LongText.pastedStandIn(userMessage.text) else LongText.IN_THE_NOTES
+      prompt = Prompts.build(action, standIn, userMessage.options, userMessage.extra, profileStore.profile.value)
+    }
     answer(
       earlier,
       prompt,
       usesCalculator = action == null || action.usesCalculator,
       images = imagesOf(userMessage.attachments),
-      question = userMessage.text,
+      question = if (longFiles.isEmpty()) userMessage.text else LongText.opening(userMessage.text),
       webWanted =
-        action == null && userMessage.attachments.isEmpty() && wantsWeb(userMessage.text, earlier),
+        action == null &&
+          userMessage.attachments.isEmpty() &&
+          longFiles.isEmpty() &&
+          wantsWeb(userMessage.text, earlier),
+      longFiles = longFiles,
     )
   }
 

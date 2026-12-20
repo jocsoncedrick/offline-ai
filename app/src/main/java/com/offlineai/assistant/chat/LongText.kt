@@ -25,8 +25,35 @@ object LongText {
     return out.filter { it.isNotEmpty() }
   }
 
+  /** The name a long pasted message goes by while it is read in parts. */
+  const val PASTED_NAME = "the text you pasted"
+
+  /**
+   * Whether a message too long to hold at once can be read in parts. That only works where the
+   * answer can be written from notes: an ordinary message, Summarise or Explain simply. Fixing,
+   * translating or rewriting needs every word, so those still ask for a shorter text.
+   */
+  fun canReadInParts(action: QuickAction?): Boolean =
+    action == null || action == QuickAction.SUMMARISE || action == QuickAction.EXPLAIN
+
+  /** The start of a long pasted message on one line, to tell the notes what the person wants. */
+  fun opening(text: String, max: Int = 300): String {
+    val flat = text.replace(Regex("\\s+"), " ").trim()
+    return if (flat.length <= max) flat else flat.take(max).trimEnd() + "…"
+  }
+
+  /** Stands in for a long pasted text in a quick action such as Summarise, once its notes are above. */
+  const val IN_THE_NOTES = "(The long text I pasted. It was read in parts, and the notes on every part are above.)"
+
+  /** What stands in for a long pasted message once its notes are in front of the model. */
+  fun pastedStandIn(text: String): String =
+    "I pasted a long text, too long to read at once, so it was read in parts and the notes are above. " +
+      "It begins: \"" + opening(text) + "\" Do what the text asks; if it asks nothing, give a short summary of it."
+
   fun notesPrompt(fileName: String, part: Int, parts: Int, request: String, chunk: String): String =
-    "This is part $part of $parts of the file \"$fileName\". The person will ask: \"$request\"\n" +
+    "This is part $part of $parts of " +
+      (if (fileName == PASTED_NAME) "a long text the person pasted" else "the file \"$fileName\"") +
+      ". The person will ask: \"$request\"\n" +
       "Write short notes (key facts, names, numbers, decisions) from this part that help answer " +
       "it. Notes only, no introduction.\n---\n$chunk\n---"
 
@@ -34,8 +61,9 @@ object LongText {
   fun withNotes(prompt: String, notes: List<Pair<String, List<String>>>, skipped: Boolean): String =
     buildString {
       for ((name, parts) in notes) {
-        append("The person attached a long file named \"").append(name)
-        append("\". It was read in ").append(parts.size).append(" parts; these are notes on each part:\n---\n")
+        if (name == PASTED_NAME) append("The person pasted a long text")
+        else append("The person attached a long file named \"").append(name).append('"')
+        append(". It was read in ").append(parts.size).append(" parts; these are notes on each part:\n---\n")
         parts.forEachIndexed { i, n -> append("Part ").append(i + 1).append(": ").append(n.trim()).append('\n') }
         append("---\n")
       }
