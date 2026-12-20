@@ -95,11 +95,14 @@ data class Chat(
   val createdAt: Long,
   val updatedAt: Long,
   val messages: List<ChatMessage>,
+  /** True once the person has named the chat, so the title is no longer made from the first question. */
+  val renamed: Boolean = false,
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
       put("id", id)
       put("title", title)
+      if (renamed) put("renamed", true)
       put("createdAt", createdAt)
       put("updatedAt", updatedAt)
       put("messages", JSONArray().also { arr -> messages.forEach { arr.put(it.toJson()) } })
@@ -116,6 +119,7 @@ data class Chat(
         createdAt = o.optLong("createdAt"),
         updatedAt = o.optLong("updatedAt"),
         messages = list,
+        renamed = o.optBoolean("renamed", false),
       )
     }
   }

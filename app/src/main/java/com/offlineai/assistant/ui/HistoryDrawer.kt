@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -64,6 +65,7 @@ fun HistoryDrawer(
   onOpen: (String) -> Unit,
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
+  onRename: (ChatSummary) -> Unit,
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
   onOpenProfile: () -> Unit,
@@ -136,12 +138,13 @@ fun HistoryDrawer(
                 onOpen = onOpen,
                 onDelete = onDelete,
                 onShare = onShare,
+                onRename = onRename,
               )
             }
           }
         else ->
           LazyColumn(modifier = Modifier.weight(1f)) {
-            groupedChats(summaries, openChatId, onOpen, onDelete, onShare)
+            groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename)
             item(key = "delete-all") {
               Text(
                 "Delete all chats",
@@ -270,6 +273,7 @@ private fun LazyListScope.groupedChats(
   onOpen: (String) -> Unit,
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
+  onRename: (ChatSummary) -> Unit,
 ) {
   val now = System.currentTimeMillis()
   summaries.groupBy { ChatSearch.group(it.updatedAt, now) }.forEach { (heading, chats) ->
@@ -282,13 +286,13 @@ private fun LazyListScope.groupedChats(
       )
     }
     items(chats, key = { it.id }) { summary ->
-      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare)
+      ChatRow(summary, null, summary.id == openChatId, onOpen, onDelete, onShare, onRename)
     }
   }
 }
 
 /**
- * One saved chat. Tap opens it; press and hold offers Share and Delete. During a search the matching
+ * One saved chat. Tap opens it; press and hold offers Rename, Share and Delete. During a search the matching
  * words show under the title.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -300,6 +304,7 @@ private fun ChatRow(
   onOpen: (String) -> Unit,
   onDelete: (ChatSummary) -> Unit,
   onShare: (ChatSummary) -> Unit,
+  onRename: (ChatSummary) -> Unit,
 ) {
   var menu by remember { mutableStateOf(false) }
   Box {
@@ -335,6 +340,14 @@ private fun ChatRow(
       }
     }
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+      DropdownMenuItem(
+        text = { Text("Rename") },
+        leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+        onClick = {
+          menu = false
+          onRename(summary)
+        },
+      )
       DropdownMenuItem(
         text = { Text("Share chat") },
         leadingIcon = { Icon(Icons.Outlined.Share, null) },
