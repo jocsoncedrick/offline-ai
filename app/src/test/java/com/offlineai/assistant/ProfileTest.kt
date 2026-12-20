@@ -65,6 +65,21 @@ class RewriteActionTest {
     assertEquals(QuickAction.REWRITE, QuickAction.byId("rewrite"))
   }
 
+  @Test fun rewriteStylesChangeTheInstruction() {
+    val shorter =
+      Prompts.build(QuickAction.REWRITE, "text", mapOf(QuickOptions.REWRITE_STYLE to QuickOptions.REWRITE_SHORTER))
+    assertTrue(shorter.contains("much shorter"))
+    val formal =
+      Prompts.build(QuickAction.REWRITE, "text", mapOf(QuickOptions.REWRITE_STYLE to QuickOptions.REWRITE_FORMAL))
+    assertTrue(formal.contains("more formal"))
+    assertTrue(Prompts.build(QuickAction.REWRITE, "text").contains("clearer, smoother"))
+    assertEquals("Rewrite", Prompts.describe(QuickAction.REWRITE, emptyMap()))
+    assertEquals(
+      "Rewrite · Friendlier",
+      Prompts.describe(QuickAction.REWRITE, mapOf(QuickOptions.REWRITE_STYLE to QuickOptions.REWRITE_FRIENDLY)),
+    )
+  }
+
   @Test fun answerLengthReachesTheSystemPrompt() {
     assertTrue(Profile(answerLength = Profile.SHORT).systemAddition().contains("very short answers"))
     assertTrue(Profile(answerLength = Profile.DETAILED).systemAddition().contains("fuller answers"))

@@ -50,6 +50,22 @@ object QuickOptions {
   const val LANGUAGE = "language"
   const val DEFAULT_LANGUAGE = "English"
 
+  /** How Rewrite should change the text. */
+  const val REWRITE_STYLE = "rewrite_style"
+  const val REWRITE_CLEARER = "clearer"
+  const val REWRITE_SHORTER = "shorter"
+  const val REWRITE_FORMAL = "formal"
+  const val REWRITE_FRIENDLY = "friendly"
+
+  /** Rewrite styles in the order shown, with their labels. */
+  val REWRITE_STYLES =
+    listOf(
+      REWRITE_CLEARER to "Clearer",
+      REWRITE_SHORTER to "Shorter",
+      REWRITE_FORMAL to "More formal",
+      REWRITE_FRIENDLY to "Friendlier",
+    )
+
   val LANGUAGES =
     listOf(
       "English",
@@ -166,16 +182,36 @@ object Prompts {
           body,
         )
       }
-      QuickAction.REWRITE ->
+      QuickAction.REWRITE -> {
+        val how =
+          when (options[QuickOptions.REWRITE_STYLE]) {
+            QuickOptions.REWRITE_SHORTER ->
+              listOf(
+                "Rewrite the text below so it is much shorter, about half the length or less.",
+                "Keep every important fact and the same language. Drop repetition and filler. Do not add new facts.",
+              )
+            QuickOptions.REWRITE_FORMAL ->
+              listOf(
+                "Rewrite the text below in a more formal, professional tone.",
+                "Keep the meaning, the language and roughly the same length. Do not add new facts.",
+              )
+            QuickOptions.REWRITE_FRIENDLY ->
+              listOf(
+                "Rewrite the text below in a warmer, friendlier tone.",
+                "Keep the meaning, the language and roughly the same length. Do not add new facts.",
+              )
+            else ->
+              listOf(
+                "Rewrite the text below so it is clearer, smoother and easier to read.",
+                "Keep the meaning, the language and roughly the same length. Do not add new facts.",
+              )
+          }
         wrap(
-          listOf(
-            "Rewrite the text below so it is clearer, smoother and easier to read.",
-            "Keep the meaning, the language and roughly the same length. Do not add new facts.",
-            "Give only the rewritten text, with no explanation and no quotation marks around it.",
-          ),
+          how + "Give only the rewritten text, with no explanation and no quotation marks around it.",
           "Text:",
           body,
         )
+      }
       QuickAction.EXPLAIN ->
         wrap(
           listOf(
@@ -242,6 +278,11 @@ object Prompts {
       }
       QuickAction.TRANSLATE ->
         "${action.label} · ${options[QuickOptions.LANGUAGE] ?: QuickOptions.DEFAULT_LANGUAGE}"
+      QuickAction.REWRITE -> {
+        val style = QuickOptions.REWRITE_STYLES.firstOrNull { it.first == options[QuickOptions.REWRITE_STYLE] }
+        if (style == null || style.first == QuickOptions.REWRITE_CLEARER) action.label
+        else "${action.label} · ${style.second}"
+      }
       else -> action.label
     }
 

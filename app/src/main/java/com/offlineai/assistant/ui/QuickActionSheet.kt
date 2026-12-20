@@ -55,6 +55,9 @@ fun QuickActionSheet(
   var language by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.LANGUAGE) ?: QuickOptions.DEFAULT_LANGUAGE)
   }
+  var rewriteStyle by remember {
+    mutableStateOf(editing?.options?.get(QuickOptions.REWRITE_STYLE) ?: QuickOptions.REWRITE_CLEARER)
+  }
 
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
     Column(
@@ -127,6 +130,19 @@ fun QuickActionSheet(
         }
       }
 
+      if (action == QuickAction.REWRITE) {
+        Text("Make it", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          for ((key, label) in QuickOptions.REWRITE_STYLES) {
+            FilterChip(
+              selected = rewriteStyle == key,
+              onClick = { rewriteStyle = key },
+              label = { Text(label) },
+            )
+          }
+        }
+      }
+
       if (action == QuickAction.TRANSLATE) {
         Text("Translate into", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,6 +163,7 @@ fun QuickActionSheet(
               QuickAction.EMAIL ->
                 mapOf(QuickOptions.TONE to tone, QuickOptions.LENGTH to length)
               QuickAction.TRANSLATE -> mapOf(QuickOptions.LANGUAGE to language)
+              QuickAction.REWRITE -> mapOf(QuickOptions.REWRITE_STYLE to rewriteStyle)
               else -> emptyMap()
             }
           onSubmit(text, options, extra.takeIf { it.isNotBlank() })
