@@ -55,6 +55,9 @@ fun QuickActionSheet(
   var language by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.LANGUAGE) ?: QuickOptions.DEFAULT_LANGUAGE)
   }
+  var summary by remember {
+    mutableStateOf(editing?.options?.get(QuickOptions.SUMMARY) ?: QuickOptions.SUMMARY_POINTS)
+  }
   var rewriteStyle by remember {
     mutableStateOf(editing?.options?.get(QuickOptions.REWRITE_STYLE) ?: QuickOptions.REWRITE_CLEARER)
   }
@@ -130,6 +133,19 @@ fun QuickActionSheet(
         }
       }
 
+      if (action == QuickAction.SUMMARISE) {
+        Text("Summary", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          for ((key, label) in QuickOptions.SUMMARIES) {
+            FilterChip(
+              selected = summary == key,
+              onClick = { summary = key },
+              label = { Text(label) },
+            )
+          }
+        }
+      }
+
       if (action == QuickAction.REWRITE) {
         Text("Make it", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,6 +180,7 @@ fun QuickActionSheet(
                 mapOf(QuickOptions.TONE to tone, QuickOptions.LENGTH to length)
               QuickAction.TRANSLATE -> mapOf(QuickOptions.LANGUAGE to language)
               QuickAction.REWRITE -> mapOf(QuickOptions.REWRITE_STYLE to rewriteStyle)
+              QuickAction.SUMMARISE -> mapOf(QuickOptions.SUMMARY to summary)
               else -> emptyMap()
             }
           onSubmit(text, options, extra.takeIf { it.isNotBlank() })

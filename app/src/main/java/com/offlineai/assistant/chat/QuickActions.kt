@@ -66,6 +66,20 @@ object QuickOptions {
       REWRITE_FRIENDLY to "Friendlier",
     )
 
+  /** How long a Summarise answer should be. */
+  const val SUMMARY = "summary"
+  const val SUMMARY_POINTS = "points"
+  const val SUMMARY_BRIEF = "brief"
+  const val SUMMARY_DETAILED = "detailed"
+
+  /** Summary kinds in the order shown, with their labels. */
+  val SUMMARIES =
+    listOf(
+      SUMMARY_POINTS to "Key points",
+      SUMMARY_BRIEF to "Two sentences",
+      SUMMARY_DETAILED to "Detailed",
+    )
+
   val LANGUAGES =
     listOf(
       "English",
@@ -160,16 +174,26 @@ object Prompts {
           "Text:",
           body,
         )
-      QuickAction.SUMMARISE ->
+      QuickAction.SUMMARISE -> {
+        val shape =
+          when (options[QuickOptions.SUMMARY]) {
+            QuickOptions.SUMMARY_BRIEF ->
+              "Give the summary in no more than two sentences, with no list."
+            QuickOptions.SUMMARY_DETAILED ->
+              "First give a short paragraph that says what it is about. Then list up to ten important points as bullet points, keeping names, dates, amounts and decisions."
+            else ->
+              "First give one sentence that says what it is about. Then list the three to five most important points as short bullet points."
+          }
         wrap(
           listOf(
             "Summarise the text below, in the same language as the text.",
-            "First give one sentence that says what it is about. Then list the three to five most important points as short bullet points.",
+            shape,
             "Use only what is in the text. Do not add opinions or outside facts.",
           ),
           "Text:",
           body,
         )
+      }
       QuickAction.TRANSLATE -> {
         val language = options[QuickOptions.LANGUAGE] ?: QuickOptions.DEFAULT_LANGUAGE
         wrap(
@@ -278,6 +302,11 @@ object Prompts {
       }
       QuickAction.TRANSLATE ->
         "${action.label} · ${options[QuickOptions.LANGUAGE] ?: QuickOptions.DEFAULT_LANGUAGE}"
+      QuickAction.SUMMARISE -> {
+        val kind = QuickOptions.SUMMARIES.firstOrNull { it.first == options[QuickOptions.SUMMARY] }
+        if (kind == null || kind.first == QuickOptions.SUMMARY_POINTS) action.label
+        else "${action.label} · ${kind.second}"
+      }
       QuickAction.REWRITE -> {
         val style = QuickOptions.REWRITE_STYLES.firstOrNull { it.first == options[QuickOptions.REWRITE_STYLE] }
         if (style == null || style.first == QuickOptions.REWRITE_CLEARER) action.label
