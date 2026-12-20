@@ -26,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Holds the chat that is open on screen and talks to the AI engine. */
@@ -141,7 +142,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private var stopFlag: AtomicBoolean? = null
 
   init {
-    viewModelScope.launch { repository.loadSummaries() }
+    viewModelScope.launch {
+      repository.loadSummaries()
+      deleteExpiredChats(announce = false)
+      // A shorter time chosen in Settings applies straight away.
+      repository.keepChats.drop(1).collect { deleteExpiredChats(announce = true) }
+    }
     // Saved, renamed or deleted chats change the results of a search that is still open.
     viewModelScope.launch {
       repository.summaries.collect { if (searchQuery.isNotEmpty()) search(searchQuery) }
@@ -193,6 +199,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   private fun imagesOf(atts: List<Attachment>): List<ByteArray> =
     atts.filter { it.isImage }.mapNotNull { store.imageBytes(it) }
+
+  /** Deletes chats kept longer than the person chose, with their photos and files. */
+  private suspend fun deleteExpiredChats(announce: Boolean) {
+    val removed = repository.deleteExpired(keepId = chatId)
+    removed.forEach { removeFilesOf(it) }
+    if (announce && removed.isNotEmpty()) {
+      _notice.value =
+        if (removed.size == 1) "Deleted 1 chat you had not used for longer than you chose."
+        else "Deleted ${removed.size} chats you had not used for longer than you chose."
+    }
+  }
 
   private fun removeFilesOf(chat: Chat?) {
     if (chat != null) store.delete(chat.messages.flatMap { it.attachments })
