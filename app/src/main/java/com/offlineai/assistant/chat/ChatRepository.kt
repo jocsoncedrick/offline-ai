@@ -117,6 +117,13 @@ class ChatRepository(context: Context) {
     return result
   }
 
+  /** One line saying how many chats are saved and how much room they and their files take. */
+  suspend fun storageUsed(): String =
+    withContext(Dispatchers.IO) {
+      val chats = dir.listFiles().orEmpty().count { it.isFile && it.name.endsWith(".json") }
+      ChatStorage.describe(chats, ChatStorage.bytesIn(dir, attachmentsDir))
+    }
+
   /** Pins a chat to the top of the history list, or unpins it. */
   fun setPinned(id: String, on: Boolean) {
     val now = pinnedIds().toMutableSet().apply { if (on) add(id) else remove(id) }

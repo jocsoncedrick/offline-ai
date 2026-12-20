@@ -222,6 +222,16 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
       )
       val keepChats by app.chats.keepChats.collectAsStateWithLifecycle()
       KeepChatsSetting(keep = keepChats, onKeep = { app.chats.setKeepChats(it) })
+      val summaries by app.chats.summaries.collectAsStateWithLifecycle()
+      val storage by
+        androidx.compose.runtime.produceState("", summaries) { value = app.chats.storageUsed() }
+      if (storage.isNotEmpty()) {
+        Text(
+          storage,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       Button(
         onClick = {
           app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes, style))
