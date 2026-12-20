@@ -35,7 +35,7 @@ enum class QuickAction(
   MATH(
     "math",
     "Solve math",
-    "Type a math problem, a unit conversion or a question about dates",
+    "Type a math problem, a unit conversion, a date or a time in another city",
     usesCalculator = true,
   );
 
