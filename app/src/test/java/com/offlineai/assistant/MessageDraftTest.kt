@@ -45,4 +45,11 @@ class MessageDraftTest {
     assertEquals(Intent.ACTION_CHOOSER, d.intent(null).action)
     assertEquals(d, MessageDraft.fromJson(d.toJson()))
   }
+
+  @Test
+  fun noButtonForQuestionsAboutAMessage() {
+    assertFalse(MessageDraft.wanted("Should I reply to this WhatsApp message from my boss?"))
+    assertFalse(MessageDraft.wanted("What does this text message mean?"))
+    assertTrue(MessageDraft.wanted("Help me reply to this WhatsApp message from my boss"))
+  }
 }

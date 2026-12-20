@@ -38,18 +38,13 @@ data class MessageDraft(val text: String) {
         "(?i)\\b(whats ?app|text message|sms|a text to|message (to|for)|msg (to|for)|reply to (his|her|their|this|the|my) (text|message|msg))\\b" +
           "|واتساب|واتس|رسالة نصية|رسالة إلى|رسالة الى|رسالة ل"
       )
-    private val WRITE =
-      Regex(
-        "(?i)\\b(write|draft|compose|reply|respond|prepare|make|create|send|text|help me (write|reply|answer)|rewrite|what (should|do) i (say|reply|text))\\b" +
-          "|اكتب|أكتب|صياغة|صغ|جهز|حضر|رد على|أرسل|ارسل|بماذا أرد|شو أرد|شو ارد"
-      )
     private val INTRO = Regex("(?i)^(here('| i)s|here is|sure|of course|certainly|below is|you could (say|send)|إليك|اليك|بالتأكيد|طبعا).*[:：]\\s*$")
     private val RULE = Regex("^\\s*(-{3,}|\\*{3,}|_{3,}|```.*)\\s*$")
     private val QUOTED = Regex("^\\s*>\\s?")
 
     /** Whether the person asked for a text or WhatsApp message to be written, and not an email. */
     fun wanted(question: String): Boolean =
-      ASKED.containsMatchIn(question) && WRITE.containsMatchIn(question) && !EmailDraft.wanted(question)
+      ASKED.containsMatchIn(question) && EmailDraft.WRITE.containsMatchIn(question) && !EmailDraft.wanted(question)
 
     /** The message in [answer], when [question] asked for one, or null. */
     fun from(question: String, answer: String): MessageDraft? {
