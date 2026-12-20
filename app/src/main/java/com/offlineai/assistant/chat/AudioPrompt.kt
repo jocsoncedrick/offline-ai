@@ -31,4 +31,21 @@ object AudioPrompt {
     sb.append(prompt)
     return sb.toString()
   }
+
+  /**
+   * The written-out parts as the person sees them under the answer: [heading], then each part
+   * with the time it starts at. With more than one recording, each starts with its name.
+   */
+  fun writtenOut(heading: String, written: List<Pair<String, List<Pair<Int, String>>>>): String {
+    val sb = StringBuilder("**").append(heading).append("**")
+    for ((name, parts) in written) {
+      if (written.size > 1) sb.append("\n\n").append(name)
+      for ((start, text) in parts) {
+        val said = text.trim()
+        if (said.isEmpty() || said == "(no speech)") continue
+        sb.append("\n\n**").append(AudioClip.clock(start)).append("** ").append(said)
+      }
+    }
+    return sb.toString()
+  }
 }

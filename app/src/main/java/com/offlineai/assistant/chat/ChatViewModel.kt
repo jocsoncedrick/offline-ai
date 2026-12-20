@@ -687,6 +687,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
         var problem: String? = null
+        // A long recording's written-out text, shown under the answer when nothing else was asked.
+        var saidNote: String? = null
         var sources = emptyList<WebSource>()
         var webUse = WebUse.NONE
         try {
@@ -761,6 +763,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             transcripts += name to texts
           }
           if (transcripts.isNotEmpty()) {
+            // With no question of their own, the person gets a summary, and the written-out text
+            // goes under it as it was heard, so the model does not have to copy it all out again.
+            val asked = words(R.string.describe_audio)
+            if (finalPrompt.contains(asked)) {
+              finalPrompt = finalPrompt.replace(asked, words(R.string.sum_up_long_audio))
+              saidNote = AudioPrompt.writtenOut(words(R.string.what_was_said), transcripts)
+            }
             finalPrompt = AudioPrompt.withTranscripts(finalPrompt, transcripts)
             if (mine == generation) _status.value = null
           }
@@ -807,7 +816,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           problem = describeProblem(t)
         }
 
-        val text = synchronized(written) { written.toString() }.trim()
+        val text =
+          synchronized(written) { written.toString() }.trim().let { answer ->
+            val note = saidNote
+            if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
+          }
         val thought = synchronized(thinking) { thinking.toString() }.trim()
         val now = System.currentTimeMillis()
         val reply =

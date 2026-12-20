@@ -487,4 +487,6 @@
     <string name="attach_many_left_out">تُركت %1$s ملفات: يمكنك إرفاق %2$s ملفات كحد أقصى في كل مرة.</string>
     <string name="shortcut_record">سجّل ملاحظة صوتية</string>
     <string name="shortcut_record_long">سجّل ملاحظة صوتية لـ Offline AI</string>
+    <string name="sum_up_long_audio">لخّص ما يُقال في هذا التسجيل في بضعة أسطر، ثم اذكر أي تواريخ أو أوقات أو أسماء أو مهام ورد ذكرها فيه.</string>
+    <string name="what_was_said">ما قيل في التسجيل</string>
 </resources>
