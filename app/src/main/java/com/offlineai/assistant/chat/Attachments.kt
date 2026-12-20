@@ -92,6 +92,8 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".xls")) addOldExcel(uri, name)?.let { return@withContext it }
       if (lower.endsWith(".pptx")) return@withContext addSlides(uri, name)
       if (lower.endsWith(".ppt")) return@withContext addOldPowerPoint(uri, name)
+      if (lower.endsWith(".msg")) return@withContext addOutlookMessage(uri, name)
+      if (lower.endsWith(".eml")) addEmail(uri, name)?.let { return@withContext it }
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
       if (ODF_ENDINGS.any { lower.endsWith(it) }) return@withContext addOpenDocument(uri, name)
       if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
@@ -99,6 +101,7 @@ class AttachmentStore(private val context: Context) {
         return@withContext AttachResult.Problem(
           "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), " +
             "PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
+            "saved emails (.eml and Outlook .msg), " +
             "e-book (.epub) and .zip files of text work. " +
             "For other files, copy the text and paste it into the message."
         )
@@ -249,6 +252,31 @@ class AttachmentStore(private val context: Context) {
     }
   }
 
+  /** An Outlook message's details and text. */
+  private fun addOutlookMessage(uri: Uri, name: String): AttachResult {
+    return try {
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { MailText.extractMsg(it, MAX_TEXT_CHARS) }
+          ?: return AttachResult.Problem("$name could not be read. It may not be an Outlook message.")
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: MailText.Locked) {
+      AttachResult.Problem("$name is encrypted, so the AI can't read it. Open it in Outlook and copy the text.")
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be damaged.")
+    }
+  }
+
+  /** A saved email's details and text, or null when the file is not one (so it is read as text). */
+  private fun addEmail(uri: Uri, name: String): AttachResult? {
+    return try {
+      val raw = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_EMAIL_BYTES) } ?: return null
+      val text = MailText.extractEml(raw, MAX_TEXT_CHARS) ?: return null
+      saved(name, text, cut = raw.size >= MAX_EMAIL_BYTES || AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be damaged.")
+    }
+  }
+
   private fun addOpenDocument(uri: Uri, name: String): AttachResult {
     return try {
       val text =
@@ -313,6 +341,10 @@ class AttachmentStore(private val context: Context) {
     const val MAX_IMAGE_SIDE = 1024
     const val MAX_FILE_BYTES = 400_000
     const val MAX_TEXT_CHARS = 120_000
+
+    /** Saved emails carry their attached files, so more of the file is read to reach the text. */
+    const val MAX_EMAIL_BYTES = 8_000_000
+
     const val MAX_PDF_PAGES = 30
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =

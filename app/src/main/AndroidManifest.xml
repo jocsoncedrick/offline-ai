@@ -80,6 +80,8 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
                 <data android:mimeType="application/rtf" />
                 <data android:mimeType="application/zip" />
+                <data android:mimeType="message/rfc822" />
+                <data android:mimeType="application/vnd.ms-outlook" />
             </intent-filter>
         </activity>
 

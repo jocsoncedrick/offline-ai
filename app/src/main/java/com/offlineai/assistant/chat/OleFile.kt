@@ -20,7 +20,15 @@ internal class OleFile private constructor(private val data: ByteArray) {
   private val entries: List<Entry>
   private val miniStream: ByteArray
 
-  private data class Entry(val name: String, val type: Int, val start: Int, val size: Long)
+  private data class Entry(
+    val name: String,
+    val type: Int,
+    val start: Int,
+    val size: Long,
+    val left: Int,
+    val right: Int,
+    val child: Int,
+  )
 
   init {
     if (sectorSize !in setOf(512, 4096) || miniSectorSize != 64) throw Bad()
@@ -34,8 +42,49 @@ internal class OleFile private constructor(private val data: ByteArray) {
   }
 
   /** The stream called [name] (case does not matter), or null if the file has none. */
-  fun stream(name: String): ByteArray? {
-    val e = entries.firstOrNull { it.type == STREAM && it.name.equals(name, ignoreCase = true) } ?: return null
+  fun stream(name: String): ByteArray? =
+    entries.firstOrNull { it.type == STREAM && it.name.equals(name, ignoreCase = true) }?.let(::read)
+
+  /**
+   * The stream at [path], such as listOf("folder", "stream"), counted from the top of the file,
+   * or null if there is none. Unlike [stream], a stream of the same name inside another folder is
+   * not taken.
+   */
+  fun stream(path: List<String>): ByteArray? =
+    find(path)?.let { entries[it] }?.takeIf { it.type == STREAM }?.let(::read)
+
+  /** The names of the streams and folders directly inside [path] (the top of the file if empty). */
+  fun list(path: List<String> = emptyList()): List<String> {
+    val at = find(path) ?: return emptyList()
+    if (entries[at].type == STREAM) return emptyList()
+    return children(at).map { entries[it].name }
+  }
+
+  private fun find(path: List<String>): Int? {
+    var at = entries.indexOfFirst { it.type == ROOT }.takeIf { it >= 0 } ?: return null
+    for (part in path) {
+      at = children(at).firstOrNull { entries[it].name.equals(part, ignoreCase = true) } ?: return null
+    }
+    return at
+  }
+
+  /** The entries directly inside folder [index]: a tree joined by left and right links. */
+  private fun children(index: Int): List<Int> {
+    val out = mutableListOf<Int>()
+    val seen = HashSet<Int>()
+    val todo = ArrayDeque<Int>()
+    todo.add(entries[index].child)
+    while (todo.isNotEmpty()) {
+      val i = todo.removeLast()
+      if (i !in entries.indices || !seen.add(i)) continue
+      out.add(i)
+      todo.add(entries[i].left)
+      todo.add(entries[i].right)
+    }
+    return out
+  }
+
+  private fun read(e: Entry): ByteArray {
     if (e.size > MAX_BYTES) throw Bad()
     val bytes =
       if (e.size < miniCutoff) {
@@ -95,7 +144,7 @@ internal class OleFile private constructor(private val data: ByteArray) {
       val type = bytes[at + 0x42].toInt()
       val first = b.getInt(at + 0x74)
       val size = b.getInt(at + 0x78).toLong() and 0xFFFFFFFFL
-      list.add(Entry(name, type, first, size))
+      list.add(Entry(name, type, first, size, b.getInt(at + 0x44), b.getInt(at + 0x48), b.getInt(at + 0x4C)))
       at += 128
     }
     return list
