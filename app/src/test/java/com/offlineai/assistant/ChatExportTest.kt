@@ -66,4 +66,30 @@ class ChatExportTest {
       ChatExport.plainText(chat, dubai),
     )
   }
+
+  @Test fun aChatOverSeveralDaysGetsFullDates() {
+    val day1 = ZonedDateTime.of(2026, 12, 19, 9, 0, 0, 0, dubai).toInstant().toEpochMilli()
+    val chat =
+      Chat(
+        id = "c",
+        title = "Move",
+        createdAt = day1,
+        updatedAt = time,
+        messages =
+          listOf(
+            ChatMessage("1", true, "Deposit?", day1),
+            ChatMessage("2", false, "Usually one month.", day1 + 1000),
+            ChatMessage("3", true, "Checklist?", time),
+          ),
+      )
+    assertEquals(
+      "Move\nOffline AI chat, 20 December 2026, 17:05\n\n" +
+        "--- Saturday 19 December 2026 ---\n\n" +
+        "You:\nDeposit?\n\n" +
+        "Offline AI:\nUsually one month.\n\n" +
+        "--- Sunday 20 December 2026 ---\n\n" +
+        "You:\nChecklist?\n",
+      ChatExport.plainText(chat, dubai),
+    )
+  }
 }
