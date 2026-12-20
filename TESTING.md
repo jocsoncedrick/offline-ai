@@ -28,6 +28,8 @@ issue #3.
 - [ ] Type in the message box, open Templates and tap "Save message box text": it's added
       to the list without sending.
 - [ ] Save a chat as PDF from its menu: the PDF opens and shows the whole chat.
+- [ ] Save a chat as Word from its menu: the .docx opens in Word or Google Docs, with "You:" and
+      "Offline AI:" in bold and Arabic lines running right to left.
 - [ ] Keep chats set to 7 days: chats not opened for longer go away, pinned ones stay. The
       line under it shows how many chats there are and how much room they take.
 - [ ] Search chats for a word from an old answer: tapping the result opens the chat at that

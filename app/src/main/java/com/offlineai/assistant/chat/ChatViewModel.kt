@@ -321,6 +321,24 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun saveWord(id: String, uri: android.net.Uri, onDone: (String) -> Unit) {
+    viewModelScope.launch {
+      val message =
+        try {
+          val chat = repository.load(id) ?: throw java.io.IOException()
+          val text = ChatExport.plainText(chat)
+          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+            out.use { ChatWord.write(text, it) }
+          }
+          "Saved the chat as a Word document."
+        } catch (e: Exception) {
+          "The Word document could not be saved. Please try another place."
+        }
+      onDone(message)
+    }
+  }
+
   fun renameChat(id: String, name: String) {
     val title = ChatTitles.clean(name) ?: return
     if (id == chatId) {
