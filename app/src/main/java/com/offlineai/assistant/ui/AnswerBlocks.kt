@@ -209,6 +209,39 @@ object AnswerFormat {
   }
 
   /** The answer as plain text without any marks, for copying, sharing and reading aloud. */
+  /**
+   * The answer as it should be read aloud: code is named but not read out symbol by symbol,
+   * each table row is read with its column names ("Phone: S24, RAM: 12 GB."), and bullets and
+   * dividing lines are left out.
+   */
+  fun spoken(text: String): String =
+    parse(text)
+      .mapNotNull { block ->
+        when (block) {
+          is AnswerBlock.Text ->
+            block.lines.joinToString("\n") { inline(bulletLine(it)).text.trimStart().removePrefix("• ") }
+          is AnswerBlock.Heading -> inline(block.text).text
+          is AnswerBlock.Code ->
+            if (block.language.isEmpty()) "(A piece of code, not read aloud.)"
+            else "(A piece of ${block.language} code, not read aloud.)"
+          is AnswerBlock.Table ->
+            block.rows.joinToString("\n") { row ->
+              row.mapIndexedNotNull { i, cell ->
+                val value = inline(cell).text.trim()
+                val name = inline(block.header.getOrElse(i) { "" }).text.trim()
+                when {
+                  value.isEmpty() -> null
+                  name.isEmpty() -> value
+                  else -> "$name: $value"
+                }
+              }.joinToString(", ") + "."
+            }
+          AnswerBlock.Rule -> null
+        }
+      }
+      .filter { it.isNotBlank() }
+      .joinToString("\n\n")
+
   fun plain(text: String): String =
     parse(text).joinToString("\n\n") { block ->
       when (block) {

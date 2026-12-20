@@ -273,7 +273,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     val last = vm.messages.value.lastOrNull() ?: return@LaunchedEffect
     if (!last.fromUser && !last.isError && !last.stopped) {
       if (app.voiceSettings.handsFree.value) listenAfterId = last.id
-      app.speaker.toggle(last.id, plainAnswer(last.text))
+      app.speaker.toggle(last.id, spokenAnswer(last.text))
     }
   }
   val ready = engineState is LlmEngine.State.Ready
@@ -557,7 +557,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
-                    onSpeak = { app.speaker.toggle(message.id, plainAnswer(message.text)) },
+                    onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = { vm.send(CONTINUE_PROMPT) },
                     onFollowUp = { vm.send(it.prompt) },
                   )
