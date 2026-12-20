@@ -36,6 +36,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -69,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
+import com.offlineai.assistant.chat.ChatTitles
 import com.offlineai.assistant.chat.ChatViewModel
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
@@ -117,6 +119,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   var showTools by remember { mutableStateOf(false) }
   var showTemplates by remember { mutableStateOf(false) }
   var chatToDelete by remember { mutableStateOf<ChatSummary?>(null) }
+  var chatToRename by remember { mutableStateOf<ChatSummary?>(null) }
   var confirmDeleteAll by remember { mutableStateOf(false) }
   var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
 
@@ -253,6 +256,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         },
         onDelete = { chatToDelete = it },
         onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, "Share chat") } },
+        onRename = { chatToRename = it },
         onDeleteAll = { confirmDeleteAll = true },
         onOpenModel = {
           scope.launch { drawerState.close() }
@@ -584,6 +588,35 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         TextButton(onClick = { vm.answerMobileData(true, always = dontAsk) }) { Text("Search") }
       },
       dismissButton = { TextButton(onClick = { vm.answerMobileData(false) }) { Text("Not now") } },
+    )
+  }
+
+  val renaming = chatToRename
+  if (renaming != null) {
+    var name by remember(renaming.id) { mutableStateOf(renaming.title) }
+    AlertDialog(
+      onDismissRequest = { chatToRename = null },
+      title = { Text("Rename chat") },
+      text = {
+        OutlinedTextField(
+          value = name,
+          onValueChange = { name = it.replace('\n', ' ').take(ChatTitles.MAX_LENGTH) },
+          singleLine = true,
+          label = { Text("Name") },
+        )
+      },
+      confirmButton = {
+        TextButton(
+          enabled = name.isNotBlank(),
+          onClick = {
+            vm.renameChat(renaming.id, name)
+            chatToRename = null
+          },
+        ) {
+          Text("Save")
+        }
+      },
+      dismissButton = { TextButton(onClick = { chatToRename = null }) { Text("Cancel") } },
     )
   }
 

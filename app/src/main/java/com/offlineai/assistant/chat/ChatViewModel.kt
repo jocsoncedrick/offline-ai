@@ -55,6 +55,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   private var createdAt: Long = System.currentTimeMillis()
 
+  /** The name the person gave the open chat, or null to make it from the first question. */
+  private var customTitle: String? = null
+
   private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
   val messages: StateFlow<List<ChatMessage>> = _messages
 
@@ -218,6 +221,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     detach()
     chatId = newId()
     createdAt = System.currentTimeMillis()
+    customTitle = null
     _messages.value = emptyList()
     suggestionDismissed = false
     _suggestNewChat.value = false
@@ -230,6 +234,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       val chat = repository.load(id) ?: return@launch
       chatId = chat.id
       createdAt = chat.createdAt
+      customTitle = if (chat.renamed) chat.title else null
       _messages.value = chat.messages
       suggestionDismissed = false
       updateSuggestion()
@@ -241,6 +246,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       val chat = repository.load(id) ?: return@launch
       onReady(ChatExport.plainText(chat))
+    }
+  }
+
+  /** Gives a saved chat a new name. A blank name is ignored. */
+  fun renameChat(id: String, name: String) {
+    val title = ChatTitles.clean(name) ?: return
+    if (id == chatId) {
+      // The open chat is saved from what is on screen, so an answer being written is not lost.
+      customTitle = title
+      viewModelScope.launch { save(chatId, createdAt, _messages.value) }
+      return
+    }
+    viewModelScope.launch {
+      val chat = repository.load(id) ?: return@launch
+      repository.save(chat.copy(title = title, renamed = true))
     }
   }
 
@@ -783,9 +803,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   private suspend fun save(id: String, created: Long, list: List<ChatMessage>) {
     if (list.isEmpty()) return
-    val first = list.firstOrNull { it.fromUser }?.text.orEmpty()
-    val title = first.replace('\n', ' ').trim().take(48).ifEmpty { "Chat" }
-    repository.save(Chat(id, title, created, System.currentTimeMillis(), list))
+    val named = customTitle
+    val title = named ?: ChatTitles.auto(list)
+    repository.save(Chat(id, title, created, System.currentTimeMillis(), list, renamed = named != null))
   }
 
   private fun newId(): String = UUID.randomUUID().toString()

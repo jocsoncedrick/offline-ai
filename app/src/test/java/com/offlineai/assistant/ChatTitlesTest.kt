@@ -1,0 +1,38 @@
+package com.offlineai.assistant
+
+import com.offlineai.assistant.chat.Chat
+import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.ChatTitles
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatTitlesTest {
+  @Test fun autoTitleIsTheStartOfTheFirstQuestion() {
+    val messages =
+      listOf(
+        ChatMessage("0", false, "Hello", 0),
+        ChatMessage("1", true, "  Plan a trip\nto Oman  ", 1),
+      )
+    assertEquals("Plan a trip to Oman", ChatTitles.auto(messages))
+    assertEquals("Chat", ChatTitles.auto(emptyList()))
+    assertEquals(48, ChatTitles.auto(listOf(ChatMessage("1", true, "x".repeat(100), 1))).length)
+  }
+
+  @Test fun typedNamesAreTidied() {
+    assertEquals("Trip to Oman", ChatTitles.clean("  Trip \n to   Oman "))
+    assertNull(ChatTitles.clean("   \n "))
+    assertEquals(ChatTitles.MAX_LENGTH, ChatTitles.clean("y".repeat(200))!!.length)
+  }
+
+  @Test fun renamedFlagIsSavedAndReadBack() {
+    val chat = Chat("c", "My name", 1, 2, emptyList(), renamed = true)
+    val back = Chat.fromJson(JSONObject(chat.toJson().toString()))
+    assertTrue(back.renamed)
+    assertEquals("My name", back.title)
+    assertFalse(Chat.fromJson(JSONObject("""{"id":"c","title":"T"}""")).renamed)
+  }
+}
