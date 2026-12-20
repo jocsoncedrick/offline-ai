@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Image
@@ -53,6 +54,7 @@ fun QuickAction.icon(): ImageVector =
     QuickAction.TRANSLATE -> Icons.Outlined.Translate
     QuickAction.REWRITE -> Icons.Outlined.AutoFixHigh
     QuickAction.EXPLAIN -> Icons.Outlined.School
+    QuickAction.TODO -> Icons.Outlined.Checklist
     QuickAction.MATH -> Icons.Outlined.Calculate
   }
 
