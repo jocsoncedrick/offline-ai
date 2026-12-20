@@ -28,6 +28,7 @@ import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
 import com.offlineai.assistant.ui.DayHeading
 import com.offlineai.assistant.ui.HistoryDrawer
+import com.offlineai.assistant.ui.KeepChatsSetting
 import com.offlineai.assistant.ui.OfflineAiTheme
 import com.offlineai.assistant.ui.PrivacySettings
 import com.offlineai.assistant.ui.UserMessage
@@ -288,5 +289,21 @@ class ScreenshotTest {
       }
     }
     save("09-privacy-lock-on-dark")
+  }
+
+  @Test fun privacyAndKeepChats() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PrivacySettings(
+          lockOn = true,
+          canLock = true,
+          hideScreens = true,
+          onLockChange = {},
+          onHideScreensChange = {},
+        )
+        KeepChatsSetting(keep = com.offlineai.assistant.chat.KeepChats.DAYS_30, onKeep = {})
+      }
+    }
+    save("14-privacy-and-keep-chats")
   }
 }
