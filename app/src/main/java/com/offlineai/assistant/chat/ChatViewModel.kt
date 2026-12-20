@@ -698,6 +698,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         var problem: String? = null
         // A long recording's written-out text, shown under the answer when nothing else was asked.
         var saidNote: String? = null
+        // When the model was asked, wrote its first words, and finished, to show how fast it was.
+        var askedAt = 0L
+        var firstWordsAt = 0L
+        var finishedAt = 0L
         var sources = emptyList<WebSource>()
         var webUse = WebUse.NONE
         try {
@@ -832,6 +836,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
               (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
               (if (offersMaps) AppConfig.MAPS_PROMPT else "")
+          askedAt = System.nanoTime()
           engine.generate(
             system,
             history,
@@ -841,13 +846,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             audio = hear,
             think = think,
             onThought = { piece ->
+              if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
               val soFar = synchronized(thinking) { thinking.append(piece).toString() }
               if (mine == generation) _streamingThought.value = soFar
             },
           ) { piece ->
+            if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
             val soFar = synchronized(written) { written.append(piece).toString() }
             if (mine == generation) _streaming.value = soFar
           }
+          finishedAt = System.nanoTime()
         } catch (e: Stopped) {
           // Stopped before the answer started: the reply below says so.
         } catch (e: CannotHear) {
@@ -874,6 +882,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 text = text,
                 time = now,
                 calculations = calculations.toList(),
+                speed =
+                  if (askedAt == 0L || finishedAt == 0L) null
+                  else AnswerSpeed.measure(askedAt, firstWordsAt, finishedAt, synchronized(written) { written.toString() }),
                 stopped = stopped.get(),
                 thought = thought,
                 sources = sources,

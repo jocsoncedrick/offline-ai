@@ -326,3 +326,7 @@ Standing rules for every milestone: the app updates only through Google Play and
 never downloads executable code; large downloads use WorkManager, Wi-Fi only by
 default, resumable, and the old model stays until the new one is verified; never
 auto-download large files on mobile data.
+
+## How fast each answer was
+
+Each answer's ⋯ menu shows how long it took, how soon the first words came, and about how many words a second it wrote. It is saved with the chat. Use it to compare Gemma 4 E2B and E4B on the same phone: ask the same question with each model and compare the numbers.

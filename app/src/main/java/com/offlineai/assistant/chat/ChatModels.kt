@@ -37,6 +37,8 @@ data class ChatMessage(
   val clocks: List<ClockAction> = emptyList(),
   /** Places the AI suggested opening on a map, shown under the answer as buttons. */
   val places: List<MapPlace> = emptyList(),
+  /** How long the answer took on this phone, shown in its menu. */
+  val speed: AnswerSpeed? = null,
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -58,6 +60,7 @@ data class ChatMessage(
       if (events.isNotEmpty()) put("events", JSONArray().also { a -> events.forEach { a.put(it.toJson()) } })
       if (clocks.isNotEmpty()) put("clocks", JSONArray().also { a -> clocks.forEach { a.put(it.toJson()) } })
       if (places.isNotEmpty()) put("places", JSONArray().also { a -> places.forEach { a.put(it.toJson()) } })
+      speed?.let { put("speed", it.toJson()) }
     }
 
   companion object {
@@ -104,6 +107,7 @@ data class ChatMessage(
           o.optJSONArray("places")?.let { arr ->
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(MapPlace::fromJson) }
           } ?: emptyList(),
+        speed = AnswerSpeed.fromJson(o.optJSONObject("speed")),
       )
     }
   }

@@ -503,4 +503,7 @@
     <string name="widget_description">ابدأ محادثة أو اسأل بصوتك أو سجّل رسالة صوتية من الشاشة الرئيسية.</string>
     <string name="tile_label">اسأل Offline AI</string>
     <string name="same_as_app_language">مثل لغة التطبيق (%1$s)</string>
+    <string name="answer_took">استغرقت الإجابة %1$s ثانية</string>
+    <string name="answer_speed_detail">أول الكلمات بعد %1$s ث، ثم نحو %2$s كلمة في الثانية</string>
+    <string name="answer_first_words">أول الكلمات بعد %1$s ث</string>
 </resources>
