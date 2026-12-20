@@ -285,7 +285,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Needs the phone:** how well and how fast the real model hears, how long the listening part
   takes to load, and the microphone itself.
 
-## Calendar, timer and alarm buttons (PRs #163 and #164, CI green, not yet run on the phone)
+## Calendar, timer, alarm and maps buttons (PRs #163 to #165, CI green, not yet run on the phone)
 
 - **Add to calendar:** when a question is about a reminder, meeting or appointment (English or
   Arabic, `CalendarEvent.wanted`), the model gets an `add_to_calendar` tool. Each event it
@@ -296,11 +296,15 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   `set_timer_or_alarm` tool; the button opens the clock app (`ACTION_SET_TIMER` or
   `ACTION_SET_ALARM`, with its own screen shown so the person checks it). Needs the normal
   `SET_ALARM` permission, which Android grants without asking. Picture 35.
+- **Open in Maps:** a question about where a place is or how to get there (`MapPlace.wanted`) gets
+  an `open_in_maps` tool; the button opens any maps app at a search for the place (`geo:0,0?q=`),
+  where the person gets live directions. The prompt tells the model not to make up addresses or
+  travel times. Picture 36.
 - **Tests:** unit tests can't create anything that implements LiteRT-LM's `OpenApiTool` (it is
   built for a newer Java), so the tools' logic lives in plain code (`CalendarRequests`,
   `ClockAction.handle`) and is tested there.
 - **Needs the phone:** whether the real model calls these tools reliably, and the buttons opening
-  Samsung Calendar and Samsung Clock.
+  Samsung Calendar, Samsung Clock and Google Maps.
 
 ## Not built yet
 - .rar/.7z files. Prayer times: Mark said to skip them.

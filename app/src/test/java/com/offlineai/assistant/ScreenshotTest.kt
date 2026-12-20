@@ -979,4 +979,40 @@ class ScreenshotTest {
     }
     save("35-timer-and-alarm-dark")
   }
+
+  @Test fun openInMaps() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "How do I get to the Louvre Abu Dhabi from Dubai Marina?", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "By car it is a straight drive south on Sheikh Zayed Road (E11) towards Abu Dhabi, then " +
+              "onto Saadiyat Island. Tap the button below for the map and live directions.",
+            now,
+            places =
+              listOfNotNull(
+                com.offlineai.assistant.chat.MapPlace.parse("Louvre Abu Dhabi, Saadiyat Island, Abu Dhabi", "Louvre Abu Dhabi")
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("36-open-in-maps")
+  }
 }

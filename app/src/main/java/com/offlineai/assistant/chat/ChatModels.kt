@@ -35,6 +35,8 @@ data class ChatMessage(
   val events: List<CalendarEvent> = emptyList(),
   /** Timers and alarms the AI suggested, shown under the answer as buttons. */
   val clocks: List<ClockAction> = emptyList(),
+  /** Places the AI suggested opening on a map, shown under the answer as buttons. */
+  val places: List<MapPlace> = emptyList(),
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -55,6 +57,7 @@ data class ChatMessage(
       if (web.isNotEmpty()) put("web", web)
       if (events.isNotEmpty()) put("events", JSONArray().also { a -> events.forEach { a.put(it.toJson()) } })
       if (clocks.isNotEmpty()) put("clocks", JSONArray().also { a -> clocks.forEach { a.put(it.toJson()) } })
+      if (places.isNotEmpty()) put("places", JSONArray().also { a -> places.forEach { a.put(it.toJson()) } })
     }
 
   companion object {
@@ -96,6 +99,10 @@ data class ChatMessage(
         clocks =
           o.optJSONArray("clocks")?.let { arr ->
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(ClockAction::fromJson) }
+          } ?: emptyList(),
+        places =
+          o.optJSONArray("places")?.let { arr ->
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(MapPlace::fromJson) }
           } ?: emptyList(),
       )
     }

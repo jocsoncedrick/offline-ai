@@ -47,6 +47,12 @@ object AppConfig {
       "It only shows a button: never say the timer was started or the alarm was set. Say they can tap " +
       "the button under the answer to start it in their clock app."
 
+  /** Added when the person's message asks where a place is or how to get there. */
+  const val MAPS_PROMPT =
+    " When the person asks where a place is or how to get somewhere, call the open_in_maps tool for " +
+      "the place, with its city. Do not make up addresses, opening hours or exact travel times; " +
+      "say they can tap the button under the answer for the map and directions."
+
   /**
    * Sent with every web search, so the services know which app is asking (Wikipedia asks
    * apps to say who they are). It names the app and its public project page, never the person

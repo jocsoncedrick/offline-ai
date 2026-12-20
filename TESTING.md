@@ -227,7 +227,8 @@ issue #3.
 - [ ] Press and hold the app icon: "Record a voice note" opens a new chat with the recorder.
 - [ ] On the E4B model too, if it is downloaded.
 
-## Calendar, timer and alarm
+## Calendar, timer, alarm and maps
+- [ ] Ask "How do I get to Dubai Mall?": an "Open in Maps" button opens Google Maps at Dubai Mall.
 - [ ] Ask "Remind me about the dentist on Tuesday at 10": an "Add to calendar" button shows with
       the right day and time, and tapping it opens the calendar with the event filled in.
 - [ ] The answer never says the event was saved; it is saved only when you tap Save in the calendar.

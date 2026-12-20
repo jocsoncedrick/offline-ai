@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -272,6 +273,7 @@ fun AssistantMessage(
     if (message.sources.isNotEmpty()) SourcesRow(message.sources)
     if (message.events.isNotEmpty()) EventButtons(message.events)
     if (message.clocks.isNotEmpty()) ClockButtons(message.clocks)
+    if (message.places.isNotEmpty()) MapButtons(message.places)
     val note = webNote(message.web)?.let { stringResource(it) }
     if (note != null) {
       Row(
@@ -884,6 +886,39 @@ fun ClockButtons(clocks: List<com.offlineai.assistant.chat.ClockAction>) {
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+        }
+      }
+    }
+  }
+}
+
+/** A button for each place the AI suggested, opening the phone's maps app there. */
+@Composable
+fun MapButtons(places: List<com.offlineai.assistant.chat.MapPlace>) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    for (place in places) {
+      val label = stringResource(R.string.open_in_maps_named, place.title)
+      OutlinedButton(
+        onClick = {
+          try {
+            context.startActivity(place.intent())
+          } catch (e: Exception) {
+            android.widget.Toast.makeText(context, context.getString(R.string.no_maps_app), android.widget.Toast.LENGTH_LONG).show()
+          }
+        },
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.semantics { contentDescription = label },
+      ) {
+        Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+          Text(place.title, style = MaterialTheme.typography.labelLarge)
+          Text(
+            stringResource(R.string.open_in_maps),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
     }
