@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import com.offlineai.assistant.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +37,11 @@ import kotlinx.coroutines.withContext
 fun SearchKeySetting(app: OfflineAiApp) {
   val keySet by app.webSettings.braveKeySet.collectAsStateWithLifecycle()
   var typed by remember { mutableStateOf("") }
-  var status by remember { mutableStateOf<String?>(null) }
+  var status by remember { mutableStateOf<Int?>(null) }
   val scope = rememberCoroutineScope()
 
   fun check() {
-    status = "Checking the key with Brave…"
+    status = R.string.brave_checking
     scope.launch {
       val provider = withContext(Dispatchers.IO) { app.webSettings.searchProvider() }
       val result = provider?.let { app.web.checkKey(it) }
@@ -48,36 +50,29 @@ fun SearchKeySetting(app: OfflineAiApp) {
   }
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("Brave Search (optional)", style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.brave_title), style = MaterialTheme.typography.bodyLarge)
     Text(
-      if (keySet) {
-        "Your Brave Search key is saved, encrypted, on this phone. Web search also reads " +
-          "ordinary web pages through Brave."
-      } else {
-        "Add your own Brave Search API key and web search also reads ordinary web pages, not " +
-          "only encyclopedia and news sources. Brave gives free credit each month; you get a " +
-          "key at brave.com/search/api."
-      },
+      stringResource(if (keySet) R.string.brave_saved else R.string.brave_add),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (keySet) {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { check() }) { Text("Check key") }
+        OutlinedButton(onClick = { check() }) { Text(stringResource(R.string.check_key)) }
         OutlinedButton(
           onClick = {
             app.webSettings.setBraveKey(null)
-            status = "Key removed. Web search uses the free sources only."
+            status = R.string.key_removed
           }
         ) {
-          Text("Remove key")
+          Text(stringResource(R.string.remove_key))
         }
       }
     } else {
       OutlinedTextField(
         value = typed,
         onValueChange = { typed = it.trim() },
-        label = { Text("Brave Search API key") },
+        label = { Text(stringResource(R.string.brave_key_label)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -91,21 +86,20 @@ fun SearchKeySetting(app: OfflineAiApp) {
           check()
         },
       ) {
-        Text("Save key")
+        Text(stringResource(R.string.save_key))
       }
     }
     status?.let {
-      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 }
 
-private fun describe(result: KeyCheck?): String =
+private fun describe(result: KeyCheck?): Int =
   when (result) {
-    KeyCheck.WORKS -> "Brave accepted the key. Web search now reads web pages too."
-    KeyCheck.REFUSED ->
-      "Brave refused this key. Check that it was copied in full and that your Brave plan has credit."
-    KeyCheck.BUSY -> "Brave says there have been too many searches for now. The key may still be fine; try again later."
-    KeyCheck.UNREACHABLE -> "Couldn't reach Brave. Check the internet connection and try again."
-    null -> "No key is saved."
+    KeyCheck.WORKS -> R.string.key_works
+    KeyCheck.REFUSED -> R.string.key_refused
+    KeyCheck.BUSY -> R.string.key_busy
+    KeyCheck.UNREACHABLE -> R.string.key_unreachable
+    null -> R.string.key_none
   }
