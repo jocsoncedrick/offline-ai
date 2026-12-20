@@ -70,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSummary
+import com.offlineai.assistant.chat.ChatTitles
 import com.offlineai.assistant.chat.ChatViewModel
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.llm.LlmEngine
