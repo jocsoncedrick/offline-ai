@@ -190,6 +190,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
       if (uri != null) vm.backup(uri, showResult)
     }
+  // "Save as PDF" from the history list: remember which chat, then ask where to save it.
+  var pdfChatId by rememberSaveable { mutableStateOf<String?>(null) }
+  val savePdf =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+      val id = pdfChatId
+      pdfChatId = null
+      if (uri != null && id != null) vm.savePdf(id, uri, showResult)
+    }
   val openBackup =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri != null) vm.restore(uri, showResult)
@@ -359,6 +367,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         onShare = { summary -> vm.chatText(summary.id) { text -> shareText(context, text, "Share chat") } },
         onRename = { chatToRename = it },
         onPin = { summary, on -> vm.setPinned(summary.id, on) },
+        onSavePdf = { summary ->
+          scope.launch { drawerState.close() }
+          app.holdModel()
+          pdfChatId = summary.id
+          savePdf.launch(ChatTitles.fileName(summary.title, "pdf"))
+        },
         onDeleteAll = { confirmDeleteAll = true },
         onOpenModel = {
           scope.launch { drawerState.close() }

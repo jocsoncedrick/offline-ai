@@ -250,6 +250,25 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   /** Gives a saved chat a new name. A blank name is ignored. */
+  /** Saves a chat as a PDF file at the place the person picked, then says how it went. */
+  fun savePdf(id: String, uri: android.net.Uri, onDone: (String) -> Unit) {
+    viewModelScope.launch {
+      val message =
+        try {
+          val chat = repository.load(id) ?: throw java.io.IOException()
+          val text = ChatExport.plainText(chat)
+          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+            out.use { ChatPdf.write(text, it) }
+          }
+          "Saved the chat as a PDF."
+        } catch (e: Exception) {
+          "The PDF could not be saved. Please try another place."
+        }
+      onDone(message)
+    }
+  }
+
   fun renameChat(id: String, name: String) {
     val title = ChatTitles.clean(name) ?: return
     if (id == chatId) {
