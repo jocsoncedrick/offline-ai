@@ -139,38 +139,16 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           }
         }
       }
-      Text("Length of answers", style = MaterialTheme.typography.titleSmall)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((value, label) in listOf(Profile.SHORT to "Short", "" to "Normal", Profile.DETAILED to "Detailed")) {
-          FilterChip(
-            selected = answerLength == value,
-            onClick = { answerLength = value },
-            label = { Text(label) },
-          )
-        }
-      }
-      Text("Appearance", style = MaterialTheme.typography.titleSmall)
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (m in com.offlineai.assistant.ThemeMode.entries) {
-          FilterChip(
-            selected = themeMode == m,
-            onClick = { app.theme.set(m) },
-            label = { Text(m.label) },
-          )
-        }
-      }
-      Text("Text size in chats", style = MaterialTheme.typography.bodyMedium)
       val textSize by app.theme.textSize.collectAsStateWithLifecycle()
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (s in com.offlineai.assistant.TextSize.entries) {
-          FilterChip(
-            selected = textSize == s,
-            onClick = { app.theme.setTextSize(s) },
-            label = { Text(s.label) },
-          )
-        }
-      }
+      AnswerAndLookSettings(
+        answerLength = answerLength,
+        themeMode = themeMode,
+        textSize = textSize,
+        onAnswerLength = { answerLength = it },
+        onThemeMode = { app.theme.set(it) },
+        onTextSize = { app.theme.setTextSize(it) },
+      )
       Text("Web search", style = MaterialTheme.typography.titleSmall)
       val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
       val mobileData by app.webSettings.mobileData.collectAsStateWithLifecycle()
@@ -195,16 +173,8 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Text("Voice", style = MaterialTheme.typography.titleSmall)
       val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
-      SettingSwitch(
-        title = "Read answers to spoken questions",
-        detail =
-          "When you ask with the microphone, the answer is read aloud with the phone's voice. " +
-            "Tap the stop button under the answer to stop it.",
-        checked = readAloud,
-        onChange = { app.voiceSettings.setReadAloud(it) },
-      )
+      VoiceSettingsSection(readAloud = readAloud, onReadAloud = { app.voiceSettings.setReadAloud(it) })
       PrivacySettings(
         lockOn = lockOn,
         canLock = canUseLock(context),
@@ -244,6 +214,54 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         Text("Clear my profile")
       }
     }
+  }
+}
+
+/** How long answers are, the colours, and the text size in chats. */
+@Composable
+fun AnswerAndLookSettings(
+  answerLength: String,
+  themeMode: com.offlineai.assistant.ThemeMode,
+  textSize: com.offlineai.assistant.TextSize,
+  onAnswerLength: (String) -> Unit,
+  onThemeMode: (com.offlineai.assistant.ThemeMode) -> Unit,
+  onTextSize: (com.offlineai.assistant.TextSize) -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Text("Length of answers", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for ((value, label) in listOf(Profile.SHORT to "Short", "" to "Normal", Profile.DETAILED to "Detailed")) {
+        FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(label) })
+      }
+    }
+    Text("Appearance", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for (m in com.offlineai.assistant.ThemeMode.entries) {
+        FilterChip(selected = themeMode == m, onClick = { onThemeMode(m) }, label = { Text(m.label) })
+      }
+    }
+    Text("Text size in chats", style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      for (size in com.offlineai.assistant.TextSize.entries) {
+        FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(size.label) })
+      }
+    }
+  }
+}
+
+/** The "Read answers to spoken questions" switch. */
+@Composable
+fun VoiceSettingsSection(readAloud: Boolean, onReadAloud: (Boolean) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text("Voice", style = MaterialTheme.typography.titleSmall)
+    SettingSwitch(
+      title = "Read answers to spoken questions",
+      detail =
+        "When you ask with the microphone, the answer is read aloud with the phone's voice. " +
+          "Tap the stop button under the answer to stop it.",
+      checked = readAloud,
+      onChange = onReadAloud,
+    )
   }
 }
 
