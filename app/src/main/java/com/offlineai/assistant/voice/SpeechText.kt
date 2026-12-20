@@ -29,6 +29,26 @@ object SpeechText {
     return out.filter { it.isNotEmpty() }
   }
 
+  private val STOP_PHRASES =
+    setOf(
+      "stop", "stop listening", "stop it", "that's all", "that is all", "that's it", "that is it",
+      "goodbye", "bye", "bye bye", "thanks that's all", "thank you that's all", "no more questions",
+      "i'm done", "i am done", "we're done", "end", "end conversation", "pause",
+      "توقف", "خلاص", "مع السلامة", "شكرا خلاص", "يكفي",
+    )
+
+  /**
+   * Whether something said in hands-free mode means "stop the conversation" rather than a
+   * question, such as "stop", "that's all" or "خلاص". Only the whole message counts, so
+   * "how do I stop a leak" is still a question.
+   */
+  fun isStopPhrase(text: String): Boolean {
+    val t =
+      text.lowercase().replace('’', '\'').replace(Regex("[^\\p{L}\\p{N}' ]"), " ")
+        .replace(Regex("\\s+"), " ").trim()
+    return t in STOP_PHRASES || t.removePrefix("ok ").removePrefix("okay ") in STOP_PHRASES
+  }
+
   /** Adds dictated text to what is already in the message box. */
   fun append(existing: String, dictated: String): String {
     val d = dictated.trim()

@@ -2,6 +2,7 @@ package com.offlineai.assistant
 
 import com.offlineai.assistant.voice.SpeechText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,5 +32,15 @@ class SpeechTextTest {
     assertEquals("hi there", SpeechText.append("hi", " there "))
     assertEquals("hi there", SpeechText.append("hi ", "there"))
     assertEquals("hi", SpeechText.append("hi", "  "))
+  }
+
+  @Test fun stopPhrasesEndHandsFreeButQuestionsDoNot() {
+    assertTrue(SpeechText.isStopPhrase("Stop."))
+    assertTrue(SpeechText.isStopPhrase("OK, that’s all"))
+    assertTrue(SpeechText.isStopPhrase("  Thank you, that's all!  "))
+    assertTrue(SpeechText.isStopPhrase("خلاص"))
+    assertFalse(SpeechText.isStopPhrase("How do I stop a leaking tap?"))
+    assertFalse(SpeechText.isStopPhrase("Is that all I need for the visa?"))
+    assertFalse(SpeechText.isStopPhrase(""))
   }
 }
