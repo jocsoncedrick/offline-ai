@@ -426,4 +426,13 @@
     <string name="voice_needs_mic">Allow the microphone for Offline AI in the phone\'s settings to use voice input.</string>
     <string name="voice_pack_missing">The offline speech pack for this language is missing. Download it in the phone\'s settings under language and voice input, or pick another language in Settings.</string>
     <string name="voice_stopped">Voice input stopped working. Please try again.</string>
+    <string name="record">Record</string>
+    <string name="recording_now">Recording</string>
+    <string name="recording_hint">Speak, or hold the phone near the sound. The AI hears up to %1$s seconds.</string>
+    <string name="recording_done">Done</string>
+    <string name="recording_full">That is the longest recording the AI can hear.</string>
+    <string name="recording_not_saved">The recording could not be saved.</string>
+    <string name="recording_too_short">The recording was too short. Hold on a little longer.</string>
+    <string name="mic_unavailable">The microphone could not be used. Another app may be using it.</string>
+    <string name="voice_note_name">Voice note %1$s</string>
 </resources>

@@ -377,6 +377,18 @@ class AttachmentStore(private val context: Context) {
       AttachResult.Added(att, note)
     }
 
+  /** A voice note recorded in the app, already in the model's format. */
+  suspend fun addRecording(pcm: ShortArray, name: String): AttachResult =
+    withContext(Dispatchers.IO) {
+      val att = Attachment(UUID.randomUUID().toString(), name, isImage = false, isAudio = true)
+      try {
+        fileFor(att).writeBytes(AudioClip.wav(pcm))
+        AttachResult.Added(att)
+      } catch (e: Exception) {
+        AttachResult.Problem(Languages.wrap(context).getString(R.string.recording_not_saved))
+      }
+    }
+
   fun audioBytes(a: Attachment): ByteArray? =
     runCatching { fileFor(a).readBytes() }.getOrNull()
 

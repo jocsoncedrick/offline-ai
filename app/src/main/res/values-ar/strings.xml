@@ -441,4 +441,13 @@
     <string name="voice_needs_mic">اسمح لتطبيق Offline AI باستخدام الميكروفون من إعدادات الهاتف لاستخدام الإدخال الصوتي.</string>
     <string name="voice_pack_missing">حزمة الكلام دون اتصال لهذه اللغة غير موجودة. نزّلها من إعدادات الهاتف ضمن اللغة والإدخال الصوتي، أو اختر لغة أخرى من الإعدادات.</string>
     <string name="voice_stopped">توقف الإدخال الصوتي عن العمل. حاول مرة أخرى.</string>
+    <string name="record">تسجيل</string>
+    <string name="recording_now">جارٍ التسجيل</string>
+    <string name="recording_hint">تحدّث، أو قرّب الهاتف من الصوت. يسمع الذكاء الاصطناعي حتى %1$s ثانية.</string>
+    <string name="recording_done">تم</string>
+    <string name="recording_full">هذا أطول تسجيل يمكن للذكاء الاصطناعي سماعه.</string>
+    <string name="recording_not_saved">تعذّر حفظ التسجيل.</string>
+    <string name="recording_too_short">كان التسجيل قصيرًا جدًا. استمر لفترة أطول قليلًا.</string>
+    <string name="mic_unavailable">تعذّر استخدام الميكروفون. ربما يستخدمه تطبيق آخر.</string>
+    <string name="voice_note_name">ملاحظة صوتية %1$s</string>
 </resources>
