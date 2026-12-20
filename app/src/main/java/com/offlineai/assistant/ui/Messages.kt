@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.text.style.TextDirection
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
@@ -220,7 +221,8 @@ fun AssistantMessage(
         Spacer(Modifier.width(6.dp))
         Text(
           line,
-          style = MaterialTheme.typography.labelLarge,
+          // Sums read left to right ("3 + 2 = 5") even when the app is in Arabic.
+          style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
