@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -215,6 +216,8 @@ fun AssistantMessage(
   onContinue: () -> Unit = {},
   /** Sends a follow-up such as "Make it shorter" about this (the newest) answer, as its prompt. */
   onFollowUp: (String) -> Unit = {},
+  /** Shares the answer drawn as a picture, with its question. */
+  onSharePicture: () -> Unit = {},
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     for (line in message.calculations) {
@@ -308,6 +311,7 @@ fun AssistantMessage(
       speaking = speaking,
       onCopy = onCopy,
       onShare = onShare,
+      onSharePicture = onSharePicture,
       onRegenerate = onRegenerate,
       onReport = onReport,
       onRate = onRate,
@@ -324,6 +328,7 @@ private fun AnswerActions(
   speaking: Boolean,
   onCopy: () -> Unit,
   onShare: () -> Unit,
+  onSharePicture: () -> Unit,
   onRegenerate: () -> Unit,
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
@@ -416,6 +421,14 @@ private fun AnswerActions(
               onClick = {
                 more = false
                 onShare()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.share_as_picture)) },
+              leadingIcon = { Icon(Icons.Outlined.Image, null) },
+              onClick = {
+                more = false
+                onSharePicture()
               },
             )
             if (table != null) {

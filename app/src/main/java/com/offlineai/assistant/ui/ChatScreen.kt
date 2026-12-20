@@ -636,6 +636,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                       scope.launch { snackbar.showSnackbar(context.getString(R.string.copied)) }
                     },
                     onShare = { shareText(context, plainAnswer(message.text)) },
+                    onSharePicture = {
+                      val index = messages.indexOfFirst { it.id == message.id }
+                      val question =
+                        messages.take(index.coerceAtLeast(0)).lastOrNull { it.fromUser }?.text
+                      shareAnswerPicture(context, question, message.text)
+                    },
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },

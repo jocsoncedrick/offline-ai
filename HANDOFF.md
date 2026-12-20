@@ -342,3 +342,10 @@ After the app is updated, the new-chat screen shows a short "New in this version
 ## Send in WhatsApp
 
 When someone asks the AI to write a WhatsApp or text message, the answer gets a button that hands the text to WhatsApp (or WhatsApp Business), where they pick the contact and send it. Without WhatsApp it opens the share sheet. The app never sends anything itself. Code: chat/MessageDraft.kt; the manifest lists the two WhatsApp packages so the app can tell whether one is installed.
+
+## Share an answer as a picture
+
+The ⋯ menu under an answer has **Share as picture**. `ui/AnswerPicture.kt` draws the question in a
+bubble, the answer (plain text, Arabic right to left) and a small footer on a 1080-pixel-wide PNG,
+saves it in `cache/exports/` and opens the share sheet through the FileProvider. Very long answers
+are cut at 5,400 pixels with "…". Pictures 43 and 44 come from `AnswerPictureTest`.
