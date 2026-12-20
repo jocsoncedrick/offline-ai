@@ -1,0 +1,102 @@
+package com.offlineai.assistant
+
+import com.offlineai.assistant.chat.Chat
+import com.offlineai.assistant.chat.ChatBackup
+import com.offlineai.assistant.chat.ChatMessage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatBackupTest {
+  private fun tempDir(): File = Files.createTempDirectory("backup").toFile()
+
+  private fun chat(id: String, title: String, updated: Long) =
+    Chat(id, title, 1, updated, listOf(ChatMessage("m", true, "Hello", 1)))
+
+  private fun saveChat(dir: File, c: Chat) = File(dir, "${c.id}.json").writeText(c.toJson().toString())
+
+  private fun readChat(dir: File, id: String) = Chat.fromJson(JSONObject(File(dir, "$id.json").readText()))
+
+  @Test fun backupAndRestoreToAnEmptyPhone() {
+    val chats = tempDir()
+    val files = tempDir()
+    saveChat(chats, chat("a-1", "Trip", 10))
+    saveChat(chats, chat("b-2", "Rent", 20))
+    File(chats, "notes.tmp").writeText("ignored")
+    File(files, "p-1.jpg").writeBytes(byteArrayOf(1, 2, 3))
+    val out = ByteArrayOutputStream()
+    assertEquals(2, ChatBackup.write(out, chats, files))
+
+    val newChats = tempDir()
+    val newFiles = tempDir()
+    val result = ChatBackup.read(ByteArrayInputStream(out.toByteArray()), newChats, newFiles)
+    assertEquals(ChatBackup.Result(added = 2, updated = 0, skipped = 0), result)
+    assertEquals("Trip", readChat(newChats, "a-1").title)
+    assertTrue(File(newFiles, "p-1.jpg").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
+    assertFalse(File(newChats, "notes.tmp").exists())
+  }
+
+  @Test fun keepsTheNewerCopy() {
+    val chats = tempDir()
+    val files = tempDir()
+    saveChat(chats, chat("a", "Old trip", 10))
+    saveChat(chats, chat("b", "New rent", 50))
+    val backupChats = tempDir()
+    saveChat(backupChats, chat("a", "Newer trip", 30))
+    saveChat(backupChats, chat("b", "Older rent", 40))
+    val out = ByteArrayOutputStream()
+    ChatBackup.write(out, backupChats, tempDir())
+
+    val result = ChatBackup.read(ByteArrayInputStream(out.toByteArray()), chats, files)
+    assertEquals(ChatBackup.Result(added = 0, updated = 1, skipped = 1), result)
+    assertEquals("Newer trip", readChat(chats, "a").title)
+    assertEquals("New rent", readChat(chats, "b").title)
+  }
+
+  @Test fun ignoresOtherFilesAndUnsafeNames() {
+    val bytes = ByteArrayOutputStream()
+    ZipOutputStream(bytes).use { zip ->
+      fun put(name: String, text: String) {
+        zip.putNextEntry(ZipEntry(name))
+        zip.write(text.toByteArray())
+        zip.closeEntry()
+      }
+      put("offline-ai-backup.txt", "Offline AI chat backup, version 1\n")
+      put("chats/../../evil.json", chat("x", "Evil", 1).toJson().toString())
+      put("chats/other.json", chat("not-other", "Mismatch", 1).toJson().toString())
+      put("chats/broken.json", "{not json")
+      put("attachments/../evil.txt", "x")
+      put("attachments/ok.txt", "file text")
+    }
+    val root = tempDir()
+    val chats = File(root, "chats")
+    val files = File(root, "files")
+    val result = ChatBackup.read(ByteArrayInputStream(bytes.toByteArray()), chats, files)
+    assertEquals(ChatBackup.Result(added = 0, updated = 0, skipped = 3), result)
+    assertEquals(emptyList<String>(), chats.list()!!.toList())
+    assertEquals(listOf("ok.txt"), files.list()!!.toList())
+    assertFalse(File(root, "evil.txt").exists())
+  }
+
+  @Test fun refusesFilesThatAreNotBackups() {
+    val bytes = ByteArrayOutputStream()
+    ZipOutputStream(bytes).use { zip ->
+      zip.putNextEntry(ZipEntry("chats/a.json"))
+      zip.write(chat("a", "T", 1).toJson().toString().toByteArray())
+      zip.closeEntry()
+    }
+    val chats = tempDir()
+    assertNull(ChatBackup.read(ByteArrayInputStream(bytes.toByteArray()), chats, tempDir()))
+    assertEquals(0, chats.list()!!.size)
+    assertNull(ChatBackup.read(ByteArrayInputStream("hello".toByteArray()), chats, tempDir()))
+  }
+}

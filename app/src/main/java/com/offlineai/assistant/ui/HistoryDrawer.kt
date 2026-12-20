@@ -69,6 +69,8 @@ fun HistoryDrawer(
   onDeleteAll: () -> Unit,
   onOpenModel: () -> Unit,
   onOpenProfile: () -> Unit,
+  onBackup: () -> Unit = {},
+  onRestore: () -> Unit = {},
 ) {
   ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
@@ -115,12 +117,15 @@ fun HistoryDrawer(
       val results = searchResults?.filter { r -> summaries.any { it.id == r.summary.id } }
       when {
         summaries.isEmpty() ->
-          Text(
-            "No saved chats yet. Chats are stored only on this phone.",
-            modifier = Modifier.weight(1f).padding(12.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+          Column(Modifier.weight(1f)) {
+            Text(
+              "No saved chats yet. Chats are stored only on this phone.",
+              modifier = Modifier.padding(12.dp),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DrawerLink("Restore chats from a backup", onRestore)
+          }
         results != null && results.isEmpty() ->
           Text(
             "No chats contain \"${query.trim()}\".",
@@ -145,17 +150,12 @@ fun HistoryDrawer(
         else ->
           LazyColumn(modifier = Modifier.weight(1f)) {
             groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename)
-            item(key = "delete-all") {
-              Text(
-                "Delete all chats",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                  Modifier.padding(top = 12.dp, bottom = 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onDeleteAll)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-              )
+            item(key = "backup") {
+              Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
+                DrawerLink("Back up chats to a file", onBackup)
+                DrawerLink("Restore chats from a backup", onRestore)
+                DrawerLink("Delete all chats", onDeleteAll)
+              }
             }
           }
       }
@@ -366,4 +366,18 @@ private fun ChatRow(
       )
     }
   }
+}
+
+/** A small text button at the end of the chat list. */
+@Composable
+private fun DrawerLink(text: String, onClick: () -> Unit) {
+  Text(
+    text,
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier =
+      Modifier.clip(RoundedCornerShape(8.dp))
+        .clickable(onClick = onClick)
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+  )
 }
