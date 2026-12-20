@@ -47,7 +47,11 @@ class LlmEngine(private val appContext: Context) {
 
     data class Ready(val modelId: String, val onGpu: Boolean) : State
 
-    data class Failed(val lowMemory: Boolean, val detail: String) : State
+    /**
+     * @param damaged the model file looks broken or incomplete, for example after a download
+     *   that was cut off, so downloading it again is the fix.
+     */
+    data class Failed(val lowMemory: Boolean, val detail: String, val damaged: Boolean = false) : State
   }
 
   private val prefs = appContext.getSharedPreferences("engine", Context.MODE_PRIVATE)
@@ -79,7 +83,7 @@ class LlmEngine(private val appContext: Context) {
         _state.value = State.Loading
 
         if (!file.exists()) {
-          _state.value = State.Failed(false, "The model file is missing.")
+          _state.value = State.Failed(false, "The model file is missing.", damaged = true)
           return@withContext
         }
         if (!ignoreLowMemory && Device.isLowOnMemory(appContext)) {
@@ -124,6 +128,7 @@ class LlmEngine(private val appContext: Context) {
           State.Failed(
             lowMemory = looksLikeLowMemory(lastError),
             detail = lastError?.message ?: "Unknown error",
+            damaged = looksLikeDamagedFile(lastError?.message),
           )
       }
     }
@@ -262,6 +267,23 @@ class LlmEngine(private val appContext: Context) {
   }
 
   companion object {
+    /** True when the engine's error says the model file itself could not be read. */
+    fun looksLikeDamagedFile(message: String?): Boolean {
+      val text = message?.lowercase() ?: return false
+      return listOf(
+          "magic number",
+          "failed to read",
+          "unexpected end",
+          "truncated",
+          "corrupt",
+          "not a valid",
+          "invalid file",
+          "flatbuffer",
+          "unable to open",
+        )
+        .any { it in text }
+    }
+
     private const val TAG = "OfflineAiEngine"
     /** Where the model's step-by-step reasoning arrives when thinking is on. */
     private const val THOUGHT_CHANNEL = "thought"

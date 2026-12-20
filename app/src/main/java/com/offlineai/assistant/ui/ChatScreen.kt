@@ -520,7 +520,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       contentWindowInsets = WindowInsets.safeDrawing,
     ) { inner ->
       Column(modifier = Modifier.padding(inner).fillMaxSize()) {
-        EngineBanner(engineState, onRetry = { app.loadModel(ignoreLowMemory = true) })
+        EngineBanner(
+          engineState,
+          onRetry = { app.loadModel(ignoreLowMemory = true) },
+          onRedownload = { app.modelStore.active.value?.let { app.modelStore.delete(it) } },
+        )
         if (suggestNewChat) {
           LongChatNotice(onNewChat = startNewChat, onDismiss = { vm.dismissNewChatSuggestion() })
         }
