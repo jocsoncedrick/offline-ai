@@ -352,6 +352,54 @@ class ScreenshotTest {
     save("19-invite-vat-and-bill-split-dark")
   }
 
+  @Test fun carLoanAndRamadanCountdown() {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "What would I pay a month on a 100,000 AED car loan at 4% for 5 years? " +
+              "And how many working days are left before Ramadan?",
+            now,
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "- **Monthly payment:** 1,841.65 AED for 60 months\n" +
+              "- **Paid in all:** 110,499 AED, of which 10,499 AED is interest\n\n" +
+              "Banks that quote a flat rate will show a higher payment for the same 4%.\n\n" +
+              "1 Ramadan 1448 is expected on **Monday 8 February 2027**, which leaves " +
+              "**35 working days** from today (public holidays not taken off).",
+            now,
+            calculations =
+              listOf(
+                "monthly payment on 100000 AED at 4% for 5 years = 1841.65 AED a month for 60 months " +
+                  "(110499.00 AED in all, 10499.00 AED interest)",
+                "1 Ramadan 1448 to gregorian = 2027-02-08, Monday",
+                "working days between 2026-12-21 and 2027-02-05 = 35 working days",
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("20-car-loan-and-ramadan-countdown")
+  }
+
   @Test fun arabicWeatherQuestion() {
     show(dark = true) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
