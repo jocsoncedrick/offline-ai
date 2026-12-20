@@ -7,7 +7,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -36,30 +38,67 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
   ): WebResults =
     withContext(Dispatchers.IO) {
       val call = Call(System.currentTimeMillis() + AppConfig.WEB_TIMEOUT_MS)
-      val found =
-        when (need) {
-          // A weather or currency answer is all the model needs; the general sources
-          // are only the fallback when that service has none.
-          WebNeed.WEATHER ->
-            listOfNotNull(weather(query, question, homeCity, call)).ifEmpty { general(query, maxChars, call) }
-          WebNeed.CURRENCY ->
-            listOfNotNull(currency("$question $query", localCurrency, call)).ifEmpty {
-              general(query, maxChars, call)
-            }
-          WebNeed.NEWS -> news(query, question, maxChars, call)
-          else -> general(query, maxChars, call)
-        }
-      WebResults(query, fit(found, maxChars), call.reached)
+      // When the search is cancelled (Stop, or the chat is closed), drop the open requests
+      // at once instead of letting them finish in the background.
+      val watch = coroutineContext[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
+      try {
+        search(need, query, question, localCurrency, homeCity, maxChars, call)
+      } finally {
+        watch?.dispose()
+      }
     }
+
+  private suspend fun search(
+    need: WebNeed,
+    query: String,
+    question: String,
+    localCurrency: String,
+    homeCity: String?,
+    maxChars: Int,
+    call: Call,
+  ): WebResults {
+    val found =
+      when (need) {
+        // A weather or currency answer is all the model needs; the general sources
+        // are only the fallback when that service has none.
+        WebNeed.WEATHER ->
+          listOfNotNull(weather(query, question, homeCity, call)).ifEmpty {
+            general(query, maxChars, call)
+          }
+        WebNeed.CURRENCY ->
+          listOfNotNull(currency("$question $query", localCurrency, call)).ifEmpty {
+            general(query, maxChars, call)
+          }
+        WebNeed.NEWS -> news(query, question, maxChars, call)
+        else -> general(query, maxChars, call)
+      }
+    return WebResults(query, fit(found, maxChars), call.reached)
+  }
 
   /**
    * One search: all its requests together may take only until [deadline], so a slow
-   * service never keeps the person waiting long.
+   * service never keeps the person waiting long. [cancel] drops the open requests.
    */
-  private class Call(val deadline: Long) {
+  private class Call(private val deadline: Long) {
     @Volatile var reached = false
+    @Volatile private var cancelled = false
+    private val open = ConcurrentHashMap.newKeySet<HttpURLConnection>()
 
-    fun timeLeft(): Long = deadline - System.currentTimeMillis()
+    fun timeLeft(): Long = if (cancelled) 0 else deadline - System.currentTimeMillis()
+
+    fun track(connection: HttpURLConnection) {
+      open.add(connection)
+      if (cancelled) connection.disconnect()
+    }
+
+    fun release(connection: HttpURLConnection) {
+      open.remove(connection)
+    }
+
+    fun cancel() {
+      cancelled = true
+      open.forEach { runCatching { it.disconnect() } }
+    }
   }
 
   private suspend fun general(query: String, maxChars: Int, call: Call): List<WebFinding> =
@@ -133,7 +172,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           "https://geocoding-api.open-meteo.com/v1/search?name=${encode(attempt)}" +
             "&count=1&language=en&format=json",
           call,
-        ) ?: return null
+        ) ?: continue
       val place = runCatching { WebParse.place(geo) }.getOrNull() ?: continue
       val forecast =
         fetch(
@@ -185,6 +224,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
     var conn: HttpURLConnection? = null
     return try {
       conn = URL(url).openConnection() as HttpURLConnection
+      call.track(conn)
       conn.connectTimeout = minOf(CONNECT_TIMEOUT_MS.toLong(), left).toInt()
       conn.readTimeout = minOf(READ_TIMEOUT_MS.toLong(), left).toInt()
       conn.setRequestProperty("User-Agent", userAgent)
@@ -199,14 +239,18 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           val n = input.read(buffer)
           if (n < 0) break
           out.write(buffer, 0, n)
-          if (out.size() > MAX_BYTES) return null
+          // A service that sends its answer drop by drop must not outlast the search.
+          if (out.size() > MAX_BYTES || call.timeLeft() <= 0) return null
         }
         out.toString("UTF-8")
       }
     } catch (e: IOException) {
       null
     } finally {
-      conn?.disconnect()
+      conn?.let {
+        call.release(it)
+        it.disconnect()
+      }
     }
   }
 

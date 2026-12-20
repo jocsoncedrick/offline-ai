@@ -32,7 +32,8 @@ object AppConfig {
 
   /**
    * Sent with every web search, so the services know which app is asking (Wikipedia asks
-   * apps to say who they are). It names the app, never the person.
+   * apps to say who they are). It names the app and its public project page, never the person
+   * using it.
    */
   const val WEB_USER_AGENT = "OfflineAI/0.1 (Android app; https://github.com/jocsoncedrick/offline-ai)"
 

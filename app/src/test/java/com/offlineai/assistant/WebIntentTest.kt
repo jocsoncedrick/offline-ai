@@ -48,6 +48,21 @@ class WebIntentTest {
     assertEquals(WebNeed.NONE, need("How heavy is 10 pounds in kilograms?"))
   }
 
+  @Test fun writingJobsAndStoriesAboutMyselfAreNeverLookedUp() {
+    // Words like "tomorrow", "results" or "weather" in my own text must not send it to the web.
+    assertEquals(
+      WebNeed.NONE,
+      need("Help me write a message to my doctor about my test results tomorrow"),
+    )
+    assertEquals(WebNeed.NONE, need("Write an email saying the weather in Dubai is bad"))
+    assertEquals(WebNeed.NONE, need("Can you rewrite this: the latest price list is attached"))
+    assertEquals(WebNeed.NONE, need("Translate: what is the price of this?"))
+    assertEquals(WebNeed.NONE, need("What should I cook tonight?"))
+    assertEquals(WebNeed.NONE, need("I have an exam tomorrow"))
+    assertEquals(WebNeed.NONE, need("My flight is tomorrow"))
+    assertEquals(WebNeed.NONE, need("Explain the news article I pasted earlier"))
+  }
+
   @Test fun longPastedTextIsNotALookup() {
     val pasted = "Please summarise this news article for me: " + "The latest figures show. ".repeat(40)
     assertEquals(WebNeed.NONE, need(pasted))
@@ -97,8 +112,18 @@ class WebIntentTest {
   @Test fun shortRepliesFollowOnFromTheLastQuestion() {
     assertTrue(WebIntent.isShortFollowUp("and tomorrow?"))
     assertTrue(WebIntent.isShortFollowUp("what about Abu Dhabi"))
+    assertTrue(WebIntent.isShortFollowUp("in Abu Dhabi?"))
+    assertTrue(WebIntent.isShortFollowUp("tomorrow?"))
     assertFalse(WebIntent.isShortFollowUp("Please write me a long letter to the council"))
     assertFalse(WebIntent.isShortFollowUp("   "))
+  }
+
+  @Test fun thanksAndOtherChatterAreNotFollowUps() {
+    assertFalse(WebIntent.isShortFollowUp("thanks!"))
+    assertFalse(WebIntent.isShortFollowUp("ok"))
+    assertFalse(WebIntent.isShortFollowUp("why?"))
+    assertFalse(WebIntent.isShortFollowUp("in short"))
+    assertFalse(WebIntent.isShortFollowUp("explain that simpler"))
   }
 
   @Test fun currencyQuestionIsRead() {
@@ -107,6 +132,25 @@ class WebIntentTest {
     assertEquals(CurrencyQuestion(1.0, "EUR", "AED"), WebIntent.currency("what is the euro worth", "AED"))
     assertEquals(CurrencyQuestion(1500.0, "USD", "AED"), WebIntent.currency("1,500 usd in aed", "AED"))
     assertEquals(CurrencyQuestion(2000.0, "PHP", "AED"), WebIntent.currency("2k pesos to dirhams", "USD"))
+  }
+
+  @Test fun sharedCurrencyNamesFollowThePhonesCountry() {
+    assertEquals(
+      CurrencyQuestion(100.0, "BHD", "USD"),
+      WebIntent.currency("how much is 100 dinars in dollars", "BHD"),
+    )
+    assertEquals(
+      CurrencyQuestion(100.0, "KWD", "USD"),
+      WebIntent.currency("how much is 100 dinars in dollars", "AED"),
+    )
+    assertEquals(
+      CurrencyQuestion(5.0, "PKR", "USD"),
+      WebIntent.currency("5 rupees in dollars", "PKR"),
+    )
+    assertEquals(
+      CurrencyQuestion(5.0, "INR", "USD"),
+      WebIntent.currency("5 rupees in dollars", "AED"),
+    )
   }
 
   @Test fun theCurrencyAtHomeIsNeverConvertedToItself() {

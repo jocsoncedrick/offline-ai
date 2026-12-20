@@ -17,18 +17,27 @@ object WebIntent {
       "\\b(news|headlines?|breaking|current events|" +
         "happening (now|today|right now|in the world)|going on in the world)\\b"
     )
+  /** Words that mean the answer changes over time and a book cannot have it. */
   private val FRESH =
     Regex(
-      "\\b(latest|newest|today|today's|tonight|tomorrow|yesterday|" +
-        "this week|this weekend|this month|this year|right now|at the moment|recent|recently|" +
-        "upcoming|price|prices|priced|stock price|share price|scores?|live score|" +
+      "\\b(latest|newest|right now|at the moment|currently|recent|recently|upcoming|" +
+        "prices?|priced|stock price|share price|scores?|live score|" +
         "(election|match|game|race|exam) results?|won|winners?|elections?|fixtures?|" +
-        "standings|open now|release date|released|launched|breaking|still alive|" +
+        "standings|open now|release date|released|launched|still alive|" +
         "exchange rates?|(prayer|flight|train|bus|match|game) (times|timings|schedule)|" +
         "traffic (in|on|at|near|now|today)|" +
         "current (president|prime minister|ceo|leader|king|queen|ruler|champion|record|" +
         "price|rate|events|situation|status)|" +
         "how much (does|do|is|are|did) .{1,60}\\b(cost|costs))\\b"
+    )
+  /** "Today" and "tomorrow" alone prove nothing ("what should I cook tonight?"). */
+  private val TIME_BOUND =
+    Regex("\\b(today|today's|tonight|tomorrow|yesterday|this (week|weekend|month|year))\\b")
+  private val TIME_NOUN =
+    Regex(
+      "\\b(events?|happening|things to do|open|opening|hours|schedule|showtimes?|movies?|" +
+        "concerts?|flights?|traffic|scores?|results?|fixtures?|matches|games?|prices?|rates?|" +
+        "prayer|timings?|times)\\b"
     )
   private val RECENT_YEAR = Regex("\\b20(2[5-9]|[3-9][0-9])\\b")
   /** The model knows the date and time already: no need to search for them. */
@@ -37,12 +46,34 @@ object WebIntent {
   /** With one currency named, only a question about its value or rate counts. */
   private val RATE_WORDS = Regex("\\b(rate|rates|exchange|convert|conversion|worth|value of)\\b")
 
+  /** Jobs to do with the person's own words (writing, translating, maths) are never looked up. */
+  private val TASK =
+    Regex(
+      "^\\W*(please\\s+)?((can|could|would|will) you\\s+(please\\s+)?|help me\\s+|" +
+        "i need you to\\s+|i want you to\\s+|i'd like you to\\s+|i need to\\s+|i want to\\s+)?" +
+        "(write|draft|compose|rewrite|rephrase|reword|translate|summari[sz]e|proofread|correct|" +
+        "fix|edit|improve|shorten|expand|reply|respond|polish|make|create|generate|explain|" +
+        "describe|solve|calculate|brainstorm|suggest|plan|outline|review)\\b"
+    )
+  private val QUESTION_START =
+    Regex(
+      "^\\W*(please\\s+)?(what|what's|whats|who|who's|whom|whose|when|where|where's|which|why|how|" +
+        "is|are|was|were|will|would|does|do|did|can|could|should|has|have|had|any|tell me|" +
+        "show me|give me|find|search|look up|check|get me|list|i want to know|i'd like to know)\\b"
+    )
+  /** Someone telling about themselves ("my flight is tomorrow") is not asking for anything. */
+  private val ABOUT_ME = Regex("^\\W*(i|i'm|i've|i'll|i'd|my|we|our|me|let's)\\b")
+
+  /** A short message of keywords, such as "dubai weather tomorrow" or "bitcoin price". */
+  private const val MAX_KEYWORD_WORDS = 8
+
   /** Longer messages are pasted text to work on, not questions to look up. */
   private const val MAX_QUESTION_CHARS = 400
 
   fun classify(text: String): WebNeed {
     val t = text.lowercase().trim()
     if (t.length > MAX_QUESTION_CHARS || DATE_ONLY.matches(t)) return WebNeed.NONE
+    if (TASK.containsMatchIn(t) || !looksLikeLookup(t)) return WebNeed.NONE
     val codes = Currencies.find(t).map { it.second }.distinct()
     // "100 dollars in dirhams", "euro to peso", "what is the dollar worth".
     if (codes.size >= 2 || (codes.size == 1 && RATE_WORDS.containsMatchIn(t))) {
@@ -51,7 +82,15 @@ object WebIntent {
     if (WEATHER.containsMatchIn(t)) return WebNeed.WEATHER
     if (NEWS.containsMatchIn(t)) return WebNeed.NEWS
     if (FRESH.containsMatchIn(t) || RECENT_YEAR.containsMatchIn(t)) return WebNeed.GENERAL
+    if (TIME_BOUND.containsMatchIn(t) && TIME_NOUN.containsMatchIn(t)) return WebNeed.GENERAL
     return WebNeed.NONE
+  }
+
+  /** Whether a message asks for something to be found out, rather than telling or asking for a job. */
+  private fun looksLikeLookup(t: String): Boolean {
+    if (t.endsWith("?") || QUESTION_START.containsMatchIn(t)) return true
+    if (ABOUT_ME.containsMatchIn(t)) return false
+    return t.split(Regex("\\s+")).size <= MAX_KEYWORD_WORDS
   }
 
   private val NEWS_FILLER =
@@ -77,10 +116,25 @@ object WebIntent {
     return words.joinToString(" ").ifEmpty { null }
   }
 
-  /** A short reply such as "and tomorrow?" that follows on from the last question. */
+  private val FOLLOW_UP_START = Regex("^\\W*(and|also|what about|how about|same for|then)\\b")
+  private val FOLLOW_UP_PLACE = Regex("^\\W*(in|for|at)\\b.*\\?\\s*$")
+  private val FOLLOW_UP_TIME =
+    Regex(
+      "\\b(today|tonight|tomorrow|yesterday|now|weekend|week|morning|afternoon|evening|next|later|" +
+        "monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b"
+    )
+
+  /**
+   * A short reply that carries on from the last searched answer, such as "and tomorrow?" or
+   * "what about Abu Dhabi". "Thanks!" and "explain that simpler" are not.
+   */
   fun isShortFollowUp(text: String): Boolean {
-    val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    return words.isNotEmpty() && words.size <= 6
+    val t = text.lowercase().trim()
+    val words = t.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.isEmpty() || words.size > 6 || TASK.containsMatchIn(t)) return false
+    return FOLLOW_UP_START.containsMatchIn(t) ||
+      FOLLOW_UP_PLACE.containsMatchIn(t) ||
+      FOLLOW_UP_TIME.containsMatchIn(t)
   }
 
   /**
@@ -142,7 +196,7 @@ object WebIntent {
    */
   fun currency(text: String, defaultTo: String): CurrencyQuestion? {
     val t = text.lowercase()
-    val found = Currencies.find(t)
+    val found = Currencies.find(t, home = defaultTo)
     if (found.isEmpty()) return null
     val number = NUMBER.find(t)
     var amount = 1.0
@@ -242,8 +296,34 @@ object Currencies {
   private val WEIGHT =
     Regex("\\b(kg|kilos?|kilograms?|grams?|lbs?|ounces?|oz|weighs?|weight|stone)\\b")
 
-  /** The currencies named in lower-case text, as (position, code), in order. */
-  fun find(text: String): List<Pair<Int, String>> {
+  /**
+   * Names that several countries share. A "dinar" is Kuwaiti, Bahraini, Jordanian and more,
+   * so the phone's own currency decides when it is one of them.
+   */
+  private val FAMILIES: Map<String, List<String>> =
+    mapOf(
+      "dinar" to listOf("KWD", "BHD", "JOD", "IQD", "LYD", "TND", "DZD"),
+      "riyal" to listOf("SAR", "QAR", "OMR", "YER", "IRR"),
+      "peso" to listOf("PHP", "MXN", "ARS", "CLP", "COP", "UYU", "DOP", "CUP"),
+      "rupee" to listOf("INR", "PKR", "LKR", "NPR", "MUR", "SCR"),
+      "pound" to listOf("GBP", "EGP", "LBP", "SDG", "SYP"),
+      "lira" to listOf("TRY", "LBP", "SYP"),
+      "franc" to listOf("CHF", "XOF", "XAF", "CDF", "RWF", "BIF", "DJF", "GNF", "KMF"),
+    )
+  private val FAMILY_OF =
+    mapOf(
+      "dinars" to "dinar", "dinar" to "dinar", "riyals" to "riyal", "riyal" to "riyal",
+      "pesos" to "peso", "peso" to "peso", "rupees" to "rupee", "rupee" to "rupee",
+      "pounds" to "pound", "pound" to "pound", "lira" to "lira", "francs" to "franc",
+      "franc" to "franc",
+    )
+
+  /**
+   * The currencies named in lower-case text, as (position, code), in order.
+   *
+   * @param home the phone's own currency, which settles shared names such as "dinar".
+   */
+  fun find(text: String, home: String? = null): List<Pair<Int, String>> {
     val all = PHRASE.findAll(text).map { it.range.first to it.value }.toList()
     val sure = all.filter { it.second !in NEEDS_COMPANY }
     return all
@@ -255,6 +335,9 @@ object Currencies {
           else -> true
         }
       }
-      .map { (pos, word) -> pos to CODE_OF.getValue(word) }
+      .map { (pos, word) ->
+        val family = FAMILY_OF[word]?.let { FAMILIES[it] }
+        pos to if (home != null && family != null && home in family) home else CODE_OF.getValue(word)
+      }
   }
 }

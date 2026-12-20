@@ -582,7 +582,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val budget = room.coerceAtMost(AppConfig.MAX_WEB_CHARS)
     if (budget < MIN_WEB_CHARS) return WebStep(prompt, emptyList(), WebUse.NONE)
 
-    val need = WebIntent.classify("$question $query").takeIf { it != WebNeed.NONE } ?: WebNeed.GENERAL
+    // The question first, then the search words (which also settle follow-ups such as "and tomorrow?").
+    val need =
+      listOf(question, query).map { WebIntent.classify(it) }.firstOrNull { it != WebNeed.NONE }
+        ?: WebNeed.GENERAL
     val home = WebIntent.homeCity(java.time.ZoneId.systemDefault().id)
     val results = app.web.lookUp(query, need, question, localCurrency(), home, budget)
     return when {
