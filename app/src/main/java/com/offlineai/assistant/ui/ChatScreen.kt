@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -519,6 +521,17 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onSpeak = { app.speaker.toggle(message.id, plainAnswer(message.text)) },
                   )
                 }
+              }
+            }
+            // After scrolling back through a long chat, one tap returns to the newest message.
+            val scrolledBack by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+            if (scrolledBack) {
+              SmallFloatingActionButton(
+                onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+              ) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Jump to the newest message")
               }
             }
           }
