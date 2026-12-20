@@ -31,6 +31,7 @@ enum class QuickAction(
   REWRITE("rewrite", "Rewrite", "Paste or type the text to rewrite"),
   EXPLAIN("explain", "Explain simply", "Paste the text, or name the topic, to explain"),
   TODO("todo", "Make to-do list", "Paste notes, a message or a plan"),
+  MEETING("meeting", "Meeting notes", "Paste your rough notes from the meeting"),
   MATH("math", "Solve math", "Type the math problem", usesCalculator = true);
 
   companion object {
@@ -270,6 +271,20 @@ object Prompts {
             "Write the list in the same language as the text, with nothing before or after it.",
           ),
           "Text:",
+          body,
+        )
+      QuickAction.MEETING ->
+        wrap(
+          listOf(
+            "Turn the rough meeting notes below into tidy meeting notes with these parts, each under a short heading:",
+            "Summary: two or three sentences on what the meeting was about.",
+            "Decisions: what was agreed, as a list.",
+            "Action items: who does what, and by when, as a list. Write \"not given\" where the notes name no person or date.",
+            "Open questions: anything left unanswered, as a list.",
+            "Leave out a part the notes have nothing for. Use only what is in the notes and do not invent names, dates or decisions.",
+            "Write in the same language as the notes.",
+          ),
+          "Notes:",
           body,
         )
       QuickAction.MATH ->

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.School
@@ -55,6 +56,7 @@ fun QuickAction.icon(): ImageVector =
     QuickAction.REWRITE -> Icons.Outlined.AutoFixHigh
     QuickAction.EXPLAIN -> Icons.Outlined.School
     QuickAction.TODO -> Icons.Outlined.Checklist
+    QuickAction.MEETING -> Icons.Outlined.Groups
     QuickAction.MATH -> Icons.Outlined.Calculate
   }
 
