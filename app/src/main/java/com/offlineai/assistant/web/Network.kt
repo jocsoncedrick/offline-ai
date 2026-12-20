@@ -18,9 +18,9 @@ object Network {
     val cm = context.getSystemService(ConnectivityManager::class.java) ?: return NetworkKind.OFFLINE
     val active = cm.activeNetwork ?: return NetworkKind.OFFLINE
     val caps = cm.getNetworkCapabilities(active) ?: return NetworkKind.OFFLINE
-    val online =
-      caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    // Not VALIDATED: Android's own check fails on some working networks. A failed request is
+    // reported to the person as "could not be reached" instead.
+    val online = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     if (!online) return NetworkKind.OFFLINE
     return if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) NetworkKind.WIFI
     else NetworkKind.MOBILE

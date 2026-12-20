@@ -134,7 +134,7 @@ object WebIntent {
     if (words.isEmpty() || words.size > 6 || TASK.containsMatchIn(t)) return false
     return FOLLOW_UP_START.containsMatchIn(t) ||
       FOLLOW_UP_PLACE.containsMatchIn(t) ||
-      FOLLOW_UP_TIME.containsMatchIn(t)
+      (t.endsWith("?") && FOLLOW_UP_TIME.containsMatchIn(t))
   }
 
   /**
@@ -157,7 +157,7 @@ object WebIntent {
       "tomorrow", "now", "right", "current", "currently", "this", "next", "week", "weekend",
       "weekly", "days", "day", "morning", "afternoon", "evening", "night", "hourly", "will", "it",
       "be", "is", "are", "was", "the", "a", "an", "what", "what's", "whats", "how", "how's",
-      "hows", "in", "at", "for", "of", "on", "like", "outside", "going", "to", "please", "tell",
+      "hows", "in", "at", "for", "on", "like", "outside", "going", "to", "please", "tell",
       "me", "check", "there", "and", "do", "does", "did", "i", "need", "should", "wear", "can",
       "you", "get", "give", "show", "report", "update", "expected", "chance", "any", "much",
       "there's", "theres", "my", "near", "around", "local", "live", "latest", "monday", "tuesday",
@@ -176,7 +176,7 @@ object WebIntent {
         it.isNotBlank()
       }
     fun placeWords(words: List<String>) =
-      words.filter { it !in NOT_PLACE && !it.all { c -> c.isDigit() } }.joinToString(" ").trim()
+      words.filter { it !in NOT_PLACE && !it.first().isDigit() }.joinToString(" ").trim()
     // "...in Abu Dhabi tomorrow": the place follows the last in / at / for / near.
     val last = all.indexOfLast { it in PREPOSITIONS }
     if (last >= 0) {

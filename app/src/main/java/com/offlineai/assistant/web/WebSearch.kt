@@ -197,11 +197,8 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
 
   /** "dubai marina" → "dubai marina", "dubai", "marina": the whole name first, then parts. */
   private fun placeTries(name: String): List<String> {
-    val words = name.split(' ').filter { it.isNotBlank() }
-    val tries = mutableListOf(words.joinToString(" "))
-    for (n in words.size - 1 downTo 1) tries += words.take(n).joinToString(" ")
-    for (n in words.size - 1 downTo 1) tries += words.takeLast(n).joinToString(" ")
-    return tries.distinct()
+    // Only the whole name: a part of it ("port" of "port of spain") could be another place.
+    return listOf(name.split(' ').filter { it.isNotBlank() }.joinToString(" "))
   }
 
   /** Keeps the findings within the room the model has, dropping the least useful last. */
