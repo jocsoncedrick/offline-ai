@@ -480,4 +480,7 @@
     <string name="open_in_maps_named">Open %1$s in Maps</string>
     <string name="no_maps_app">No maps app was found on this phone.</string>
     <string name="no_app_for_link">No app on this phone can open this link.</string>
+    <string name="widget_ask">Ask Offline AI</string>
+    <string name="widget_description">Start a chat, ask by voice or record a voice note from your home screen.</string>
+    <string name="tile_label">Ask Offline AI</string>
 </resources>

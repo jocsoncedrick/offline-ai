@@ -499,4 +499,7 @@
     <string name="open_in_maps_named">افتح %1$s في الخرائط</string>
     <string name="no_maps_app">لم يُعثر على تطبيق خرائط في هذا الهاتف.</string>
     <string name="no_app_for_link">لا يوجد تطبيق في هذا الهاتف يمكنه فتح هذا الرابط.</string>
+    <string name="widget_ask">اسأل Offline AI</string>
+    <string name="widget_description">ابدأ محادثة أو اسأل بصوتك أو سجّل رسالة صوتية من الشاشة الرئيسية.</string>
+    <string name="tile_label">اسأل Offline AI</string>
 </resources>

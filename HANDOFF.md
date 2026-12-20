@@ -306,6 +306,16 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Needs the phone:** whether the real model calls these tools reliably, and the buttons opening
   Samsung Calendar, Samsung Clock and Google Maps.
 
+## Home screen widget and quick settings button (PR #167, CI green, not yet run on the phone)
+
+- **Widget (`AskWidget`, `res/layout/widget_ask.xml`):** a 4 x 1 bar that opens a new chat, with
+  buttons to ask by voice and to record a voice note. It uses the same actions as the app icon's
+  shortcuts and the phone's own colours (Material You), light and dark. Picture 38.
+- **Quick settings (`AskTileService`):** an "Ask Offline AI" button for the panel pulled down from
+  the top of the screen; it opens a new chat.
+- **Needs the phone:** adding the widget from Samsung's widget list, how it looks with One UI's
+  colours, and adding the quick settings button with the panel's edit (pencil) button.
+
 ## Not built yet
 - .rar/.7z files. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
