@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Reads answers aloud with the phone's built-in voice. Only one answer is read at a time.
  * The voice is created the first time it is needed. Use from the main thread only.
  */
-class Speaker(private val context: Context) {
+class Speaker(private val context: Context, private val rate: () -> Float = { 1f }) {
   private var tts: TextToSpeech? = null
   private var ready = false
   private var pending: Pair<String, String>? = null
@@ -68,6 +68,7 @@ class Speaker(private val context: Context) {
   }
 
   private fun speak(id: String, text: String) {
+    tts?.setSpeechRate(rate())
     val parts = SpeechText.chunk(text)
     if (parts.isEmpty()) {
       _speakingId.value = null
