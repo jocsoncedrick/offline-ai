@@ -88,13 +88,15 @@ class AttachmentStore(private val context: Context) {
       // Some apps save Rich Text or web pages as .doc: those are read as text below.
       if (lower.endsWith(".doc")) addOldWord(uri, name)?.let { return@withContext it }
       if (lower.endsWith(".xlsx")) return@withContext addExcel(uri, name)
+      // Banks and other sites often save web pages or CSV text as .xls: those are read as text below.
+      if (lower.endsWith(".xls")) addOldExcel(uri, name)?.let { return@withContext it }
       if (lower.endsWith(".pptx")) return@withContext addSlides(uri, name)
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
       if (ODF_ENDINGS.any { lower.endsWith(it) }) return@withContext addOpenDocument(uri, name)
       if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
-          "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx), " +
+          "$name can't be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), " +
             "PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), " +
             "e-book (.epub) and .zip files of text work. " +
             "For other files, copy the text and paste it into the message."
@@ -205,6 +207,21 @@ class AttachmentStore(private val context: Context) {
     }
   }
 
+  /** An old Excel file's cells, or null when the file is not one (so it is read as text). */
+  private fun addOldExcel(uri: Uri, name: String): AttachResult? {
+    return try {
+      val text =
+        context.contentResolver.openInputStream(uri)?.use { XlsText.extract(it, MAX_TEXT_CHARS) }
+          ?: return null
+      if (text.isBlank()) return AttachResult.Problem("$name has no cells the AI can read.")
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: XlsText.Locked) {
+      AttachResult.Problem("$name is locked with a password, so the AI can't read it.")
+    } catch (e: Exception) {
+      AttachResult.Problem("$name could not be read. It may be damaged.")
+    }
+  }
+
   private fun addSlides(uri: Uri, name: String): AttachResult {
     return try {
       val text =
@@ -284,7 +301,7 @@ class AttachmentStore(private val context: Context) {
     const val MAX_PDF_PAGES = 30
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
-      listOf(".xls", ".ppt", ".rar", ".7z", ".apk")
+      listOf(".ppt", ".rar", ".7z", ".apk")
 
     /** Gives a message's text plus the text of any attached files, ready for the model. */
     fun withFiles(prompt: String, files: List<Pair<String, String>>): String {
