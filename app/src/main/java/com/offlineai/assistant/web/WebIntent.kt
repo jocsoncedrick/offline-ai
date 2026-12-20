@@ -174,9 +174,32 @@ object WebIntent {
     val t = text.lowercase().trim()
     val words = t.split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.isEmpty() || words.size > 6 || TASK.containsMatchIn(t)) return false
+    if (ARABIC_TASK.containsMatchIn(t)) return false
     return FOLLOW_UP_START.containsMatchIn(t) ||
       FOLLOW_UP_PLACE.containsMatchIn(t) ||
-      (t.endsWith("?") && FOLLOW_UP_TIME.containsMatchIn(t))
+      (t.endsWith("?") && FOLLOW_UP_TIME.containsMatchIn(t)) ||
+      isArabicFollowUp(t)
+  }
+
+  private val ARABIC_FOLLOW_UP_START =
+    Regex("^[\\s\\p{P}]*(وماذا عن|ماذا عن|وشو عن|شو عن|وش عن|طيب و|وكيف|وفي|وبكرة|وبكره|وغدا|واليوم)")
+  private val ARABIC_FOLLOW_UP_TIME =
+    arabicWords(
+      "غدا", "بكرة", "بكره", "باكر", "اليوم", "الآن", "الان", "الحين", "الليلة", "الأسبوع",
+      "الاسبوع", "الصباح", "المساء", "السبت", "الأحد", "الاحد", "الاثنين", "الإثنين",
+      "الثلاثاء", "الأربعاء", "الاربعاء", "الخميس", "الجمعة", "بعد بكرة", "بعد غد",
+    )
+
+  /**
+   * "وبكرة؟" (and tomorrow?), "وماذا عن أبوظبي" (what about Abu Dhabi), "في الشارقة؟" (in
+   * Sharjah?). A message that only starts with "و" (and) is a follow-up only when it asks
+   * something, since "وشكراً" (and thanks) is not.
+   */
+  private fun isArabicFollowUp(t: String): Boolean {
+    val asks = t.endsWith("?") || t.endsWith("؟")
+    return ARABIC_FOLLOW_UP_START.containsMatchIn(t) ||
+      (asks && Regex("^[\\s\\p{P}]*(في|و)").containsMatchIn(t)) ||
+      (asks && ARABIC_FOLLOW_UP_TIME.containsMatchIn(t))
   }
 
   /**
@@ -214,7 +237,8 @@ object WebIntent {
       "هي", "هل", "في", "اليوم", "غدا", "بكرة", "بكره", "باكر", "الآن", "الان", "الحين", "هذا",
       "هذه", "الأسبوع", "الاسبوع", "نهاية", "عطلة", "سيكون", "يكون", "رح", "راح", "شو", "وش",
       "ايش", "إيش", "كم", "شلون", "صباح", "مساء", "الليلة", "الصباح", "المساء", "حالة",
-      "سوف", "تمطر", "ستمطر",
+      "سوف", "تمطر", "ستمطر", "ماذا", "وماذا", "عن", "طيب", "وشو", "وكيف", "وبكرة", "وبكره",
+      "وغدا", "واليوم",
     )
 
   private val PREPOSITIONS = setOf("in", "at", "for", "near", "around", "في")
@@ -260,8 +284,10 @@ object WebIntent {
   /** "دبي" → "Dubai". Places with no Arabic entry are kept as they are. */
   private fun englishPlace(place: String): String {
     ARABIC_PLACES[place]?.let { return it }
-    // "بدبي" is "in Dubai" written as one word.
-    if (place.startsWith("ب")) ARABIC_PLACES[place.drop(1)]?.let { return it }
+    // "بدبي" is "in Dubai" and "ودبي" "and Dubai", written as one word.
+    for (prefix in listOf("وب", "و", "ب")) {
+      if (place.startsWith(prefix)) ARABIC_PLACES[place.removePrefix(prefix)]?.let { return it }
+    }
     return place
   }
 

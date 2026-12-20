@@ -196,4 +196,17 @@ class WebIntentTest {
       WebIntent.currency("50 ريال عماني كم درهم", "AED"),
     )
   }
+
+  @Test fun arabicFollowUpsCarryOn() {
+    assertTrue(WebIntent.isShortFollowUp("وبكرة؟"))
+    assertTrue(WebIntent.isShortFollowUp("وماذا عن أبوظبي"))
+    assertTrue(WebIntent.isShortFollowUp("في الشارقة؟"))
+    assertTrue(WebIntent.isShortFollowUp("والجمعة؟"))
+    assertFalse(WebIntent.isShortFollowUp("وشكراً"))
+    assertFalse(WebIntent.isShortFollowUp("شكرا"))
+    assertFalse(WebIntent.isShortFollowUp("اكتب لي رسالة"))
+    assertEquals("Abu Dhabi", WebIntent.weatherPlace("وأبوظبي؟"))
+    assertEquals("Abu Dhabi", WebIntent.weatherPlace("وماذا عن أبوظبي"))
+    assertNull(WebIntent.weatherPlace("وبكرة؟"))
+  }
 }
