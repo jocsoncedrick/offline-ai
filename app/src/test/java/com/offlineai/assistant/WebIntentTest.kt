@@ -37,7 +37,7 @@ class WebIntentTest {
     assertEquals("dubai", WebIntent.newsTopic("latest news in Dubai"))
   }
 
-  @Test fun everyday questionsStayOffline() {
+  @Test fun everydayQuestionsStayOffline() {
     assertEquals(WebNeed.NONE, need("Explain how photosynthesis works"))
     assertEquals(WebNeed.NONE, need("Write a short email to my landlord about the leak"))
     assertEquals(WebNeed.NONE, need("What is 15% of 240?"))

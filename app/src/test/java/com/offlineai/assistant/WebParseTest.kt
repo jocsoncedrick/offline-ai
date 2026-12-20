@@ -128,7 +128,7 @@ class WebParseTest {
     val finding = WebParse.news(json, LocalDate.of(2026, 12, 20), 2000)!!
     assertEquals("Wikipedia: In the news", finding.title)
     val lines = finding.text.lines()
-    assertEquals("Wikipedia's "In the news" list for 20 Dec 2026 (major world events):", lines[0])
+    assertEquals("Wikipedia's \"In the news\" list for 20 Dec 2026 (major world events):", lines[0])
     assertEquals("- Dec 14: Indigenous Brazilian leader Raoni & friends visit.", lines[1])
     assertEquals("- Dec 12: At least 64 people are killed in a 5.4 magnitude earthquake.", lines[2])
     assertEquals(3, lines.size)
