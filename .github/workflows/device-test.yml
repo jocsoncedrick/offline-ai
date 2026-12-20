@@ -1,0 +1,51 @@
+# Runs the real app on a virtual Android phone (an emulator) and prints the pictures it takes.
+# The AI model itself is not downloaded; see app/src/androidTest/.../PhoneTest.kt.
+name: Phone test
+
+on:
+  push:
+    branches: [main, device-test]
+  workflow_dispatch:
+
+concurrency:
+  group: phone-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Allow the virtual phone to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app and its phone test
+        run: ./gradlew --no-daemon -Pemulator assembleDebug assembleDebugAndroidTest
+      - name: Run the app on a virtual phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Tried again once, since Maven Central sometimes turns away busy cloud computers.
+          script: ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest || (sleep 60 && ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest)
+      - name: Print the results and pictures
+        if: always()
+        run: |
+          find app/build/outputs -path "*androidTest-results*" -name "*.xml" -exec grep -h -E "<testsuite|<testcase|<failure" {} + | cut -c1-400 || true
+          mkdir -p phone-pictures
+          find app/build/outputs -name "*.png" -path "*additional*" -exec cp {} phone-pictures/ \; || true
+          ls -la phone-pictures
+          tar czf /tmp/pics.tgz phone-pictures
+          echo PHONE-PICTURES-BEGIN; base64 -w 0 /tmp/pics.tgz; echo; echo PHONE-PICTURES-END

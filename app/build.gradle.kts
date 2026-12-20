@@ -18,7 +18,15 @@ android {
 
     // Phones with 8 GB of memory or more all use 64-bit ARM chips, so only that
     // version of the AI engine is packed. This keeps the app download smaller.
-    ndk { abiFilters.add("arm64-v8a") }
+    ndk {
+      abiFilters.add("arm64-v8a")
+      // The virtual phone that tests the app in the cloud (device-test.yml) is an x86 one.
+      if (project.hasProperty("emulator")) abiFilters.add("x86_64")
+    }
+
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // Lets the phone test save its pictures where Gradle collects them after the run.
+    testInstrumentationRunnerArguments["useTestStorageService"] = "true"
   }
 
   signingConfigs {
@@ -115,4 +123,12 @@ dependencies {
   testImplementation(libs.roborazzi.compose)
   testImplementation(libs.androidx.ui.test.junit4)
   debugImplementation(libs.androidx.ui.test.manifest)
+  // Tests on a virtual Android phone (see app/src/androidTest and device-test.yml).
+  androidTestImplementation(platform(libs.androidx.compose.bom))
+  androidTestImplementation(libs.androidx.ui.test.junit4)
+  androidTestImplementation("androidx.test:runner:1.6.2")
+  androidTestImplementation("androidx.test:rules:1.6.1")
+  androidTestImplementation("androidx.test.ext:junit:1.2.1")
+  androidTestImplementation("androidx.test.services:storage:1.5.0")
+  androidTestUtil("androidx.test.services:test-services:1.5.0")
 }
