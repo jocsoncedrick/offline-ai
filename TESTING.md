@@ -99,6 +99,8 @@ issue #3.
       Umm al-Qura calendar (they may be a day off where the month follows the moon sighting).
 - [ ] Ask "What is 1,250 AED with VAT?" and "How much VAT is in 525 dirhams?": 1312.50 AED, and
       25 AED of VAT in 525 AED (500 AED before VAT).
+- [ ] Ask "How many working days between 21 December and 8 January?": 15, Monday to Friday, with
+      a note that public holidays are not taken off.
 - [ ] Ask "My car uses 8 litres per 100 km, how many km per litre is that?": 12.5 km/l.
 - [ ] Ask "What is the monthly payment on a 100,000 AED car loan at 4% for 5 years?": 1841.65 AED
       a month. (A bank quoting a flat rate will give a higher figure.)
