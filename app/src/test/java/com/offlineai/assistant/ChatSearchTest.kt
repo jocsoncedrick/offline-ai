@@ -47,6 +47,13 @@ class ChatSearchTest {
     assertNull(ChatSearch.match(chat, "plans")?.messageId)
   }
 
+  @Test fun findsEveryWordInAnyOrder() {
+    assertEquals("2", ChatSearch.match(chat, "heater landlord stopped")?.messageId)
+    assertEquals("1", ChatSearch.match(chat, "heater landlord")?.messageId)
+    assertEquals("c", ChatSearch.match(chat, "plans holiday")?.summary?.id)
+    assertNull(ChatSearch.match(chat, "heater bicycle"))
+  }
+
   @Test fun snippetsShowTheWordsAroundTheMatch() {
     val text = "a ".repeat(60) + "needle" + " b".repeat(60)
     val s = ChatSearch.snippet(text, "needle", width = 30)

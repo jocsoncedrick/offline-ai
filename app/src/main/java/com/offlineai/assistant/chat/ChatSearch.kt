@@ -12,19 +12,33 @@ data class ChatMatch(val summary: ChatSummary, val snippet: String?, val message
 
 /** Searching saved chats and sorting them under date headings in the history list. */
 object ChatSearch {
-  /** The chat as a search result if its title or one of its messages contains [query]. */
+  /**
+   * The chat as a search result if its title or one of its messages contains [query]. The exact
+   * words in order are looked for first; failing that, a title or message that has every word of
+   * the query, in any order, also counts ("dubai rent" finds "rent in Dubai").
+   */
   fun match(chat: Chat, query: String): ChatMatch? {
     val q = flatten(query)
     if (q.isEmpty()) return null
-    val inTitle = flatten(chat.title).contains(q, ignoreCase = true)
-    val hit =
-      chat.messages.firstOrNull { !it.isError && flatten(it.text).contains(q, ignoreCase = true) }
+    val words = q.split(' ').filter { it.isNotEmpty() }.distinct()
+    val messages = chat.messages.filter { !it.isError }
+    val exactInTitle = flatten(chat.title).contains(q, ignoreCase = true)
+    val exact = messages.firstOrNull { flatten(it.text).contains(q, ignoreCase = true) }
+    val loose =
+      if (exact == null && words.size > 1) messages.firstOrNull { hasAll(it.text, words) } else null
+    val hit = exact ?: loose
+    val inTitle = exactInTitle || (words.size > 1 && hasAll(chat.title, words))
     if (!inTitle && hit == null) return null
     return ChatMatch(
       ChatSummary(chat.id, chat.title, chat.updatedAt),
-      hit?.let { snippet(it.text, q) },
+      hit?.let { snippet(it.text, if (exact != null) q else words.first()) },
       hit?.id,
     )
+  }
+
+  private fun hasAll(text: String, words: List<String>): Boolean {
+    val flat = flatten(text)
+    return words.all { flat.contains(it, ignoreCase = true) }
   }
 
   /** About [width] characters around the first place [query] appears, on one line. */
