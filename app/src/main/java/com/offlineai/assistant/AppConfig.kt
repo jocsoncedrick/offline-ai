@@ -27,8 +27,8 @@ object AppConfig {
 
   /** Added to the instructions when the calculator is available. */
   const val CALCULATOR_PROMPT =
-    " For any arithmetic, unit conversion, counting of days between dates or the time in another " +
-      "city, always call the " +
+    " For any arithmetic, unit conversion, counting of days between dates, the time in another " +
+      "city or a Hijri date, always call the " +
       "calculate tool and use its result. Never work out numbers yourself."
 
   /**
