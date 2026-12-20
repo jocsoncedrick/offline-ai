@@ -149,4 +149,11 @@ class CalculatorEdgeCaseTest {
       }
     }
   }
+
+  @Test fun arabicAndPersianDigitsWork() {
+    assertEquals("35", Calculator.evaluate("٢٥ + ١٠"))
+    assertEquals("12.5", Calculator.evaluate("۲۵ ÷ ۲"))
+    assertEquals("2.5", Calculator.evaluate("١٫٥ + ١"))
+    assertEquals("1250", Calculator.evaluate("١٬٢٥٠"))
+  }
 }
