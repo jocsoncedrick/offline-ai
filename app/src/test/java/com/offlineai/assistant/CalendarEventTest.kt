@@ -5,7 +5,7 @@ import android.content.Intent
 import android.provider.CalendarContract
 import com.offlineai.assistant.chat.CalendarEvent
 import com.offlineai.assistant.chat.ChatMessage
-import com.offlineai.assistant.llm.CalendarTool
+import com.offlineai.assistant.chat.CalendarRequests
 import java.time.ZoneId
 import java.util.Locale
 import org.json.JSONObject
@@ -78,14 +78,14 @@ class CalendarEventTest {
   @Test
   fun theToolKeepsTheEventAndSaysItIsNotSavedYet() {
     val got = mutableListOf<CalendarEvent>()
-    val tool = CalendarTool { got.add(it) }
-    val ok = JSONObject(tool.execute("""{"title":"Dentist","start":"2026-12-22 10:00"}"""))
+    val keep: (CalendarEvent) -> Boolean = { got.add(it) }
+    val ok = JSONObject(CalendarRequests.handle("""{"title":"Dentist","start":"2026-12-22 10:00"}""", keep))
     assertTrue(ok.getString("result").contains("not in the calendar yet"))
     assertEquals(1, got.size)
-    val bad = JSONObject(tool.execute("""{"title":"Dentist","start":"next week"}"""))
+    val bad = JSONObject(CalendarRequests.handle("""{"title":"Dentist","start":"next week"}""", keep))
     assertTrue(bad.has("error"))
     assertEquals(1, got.size)
-    assertTrue(JSONObject(tool.getToolDescriptionJsonString()).getString("name") == CalendarTool.NAME)
+    assertEquals(CalendarRequests.NAME, JSONObject(CalendarRequests.DESCRIPTION).getString("name"))
   }
 
   @Test
