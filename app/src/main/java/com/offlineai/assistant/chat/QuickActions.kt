@@ -73,8 +73,13 @@ object QuickOptions {
   const val SUMMARY_BRIEF = "brief"
   const val SUMMARY_DETAILED = "detailed"
 
+  /** Whether Fix grammar also lists what it changed. */
+  const val GRAMMAR_CHANGES = "grammar_changes"
+  const val GRAMMAR_CHANGES_LIST = "list"
+  const val GRAMMAR_CHANGES_NONE = "none"
+
   /** Choices the quick action sheet remembers for next time. */
-  val REMEMBERED = listOf(LANGUAGE, SUMMARY, REWRITE_STYLE)
+  val REMEMBERED = listOf(LANGUAGE, SUMMARY, REWRITE_STYLE, GRAMMAR_CHANGES)
 
   /** Whether [value] is a real choice for [key], so an old or damaged saved value is ignored. */
   fun isValid(key: String, value: String?): Boolean =
@@ -83,6 +88,7 @@ object QuickOptions {
         LANGUAGE -> value in LANGUAGES
         SUMMARY -> SUMMARIES.any { it.first == value }
         REWRITE_STYLE -> REWRITE_STYLES.any { it.first == value }
+        GRAMMAR_CHANGES -> value == GRAMMAR_CHANGES_LIST || value == GRAMMAR_CHANGES_NONE
         else -> false
       }
 
@@ -178,16 +184,24 @@ object Prompts {
           body,
         )
       }
-      QuickAction.GRAMMAR ->
+      QuickAction.GRAMMAR -> {
+        val output =
+          if (options[QuickOptions.GRAMMAR_CHANGES] == QuickOptions.GRAMMAR_CHANGES_LIST) {
+            "Give the corrected text first, with no quotation marks around it. Then add a short list headed \"Changes:\" " +
+              "with each correction as \"old → new\" and a few words on why. If nothing needed fixing, say so in one sentence instead."
+          } else {
+            "Give only the corrected text, with no explanation and no quotation marks around it."
+          }
         wrap(
           listOf(
             "Correct the spelling, grammar and punctuation of the text below.",
             "Keep the meaning, the tone and the language exactly the same. Do not add or remove information and do not rewrite more than needed.",
-            "Give only the corrected text, with no explanation and no quotation marks around it.",
+            output,
           ),
           "Text:",
           body,
         )
+      }
       QuickAction.SUMMARISE -> {
         val shape =
           when (options[QuickOptions.SUMMARY]) {
@@ -335,6 +349,12 @@ object Prompts {
         if (kind == null || kind.first == QuickOptions.SUMMARY_POINTS) action.label
         else "${action.label} · ${kind.second}"
       }
+      QuickAction.GRAMMAR ->
+        if (options[QuickOptions.GRAMMAR_CHANGES] == QuickOptions.GRAMMAR_CHANGES_LIST) {
+          "${action.label} · with changes listed"
+        } else {
+          action.label
+        }
       QuickAction.REWRITE -> {
         val style = QuickOptions.REWRITE_STYLES.firstOrNull { it.first == options[QuickOptions.REWRITE_STYLE] }
         if (style == null || style.first == QuickOptions.REWRITE_CLEARER) action.label
@@ -343,10 +363,6 @@ object Prompts {
       else -> action.label
     }
 
-  /**
-   * A cautious estimate of how many tokens a text uses. English averages about four
-   * letters per token; other scripts can need a token per character.
-   */
   /**
    * Tells the model today's date and the time on the phone, which it cannot know by itself,
    * so it can answer "what day is it" or write "see you next Monday" correctly.
@@ -357,6 +373,10 @@ object Prompts {
   private val DATE_FORMAT = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
   private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
+  /**
+   * A cautious estimate of how many tokens a text uses. English averages about four
+   * letters per token; other scripts can need a token per character.
+   */
   fun estimateTokens(text: String): Int {
     var ascii = 0
     var other = 0
