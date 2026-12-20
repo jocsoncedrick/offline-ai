@@ -144,7 +144,7 @@ CI run; the pictures are printed in the build log between SCREENSHOTS-BEGIN and 
 - **Quick actions:** "Explain simply" (#54).
 - **Sample pictures:** `ScreenshotTest` also draws a chat over two days with a stopped answer (#55).
 
-## Built on 20 Dec 2026, evening (PRs #60 to #127, CI green, not yet run on the phone)
+## Built on 20 Dec 2026, evening (PRs #60 to #129, CI green, not yet run on the phone)
 The sample pictures are now printed in the build log in lines of 60,000 characters (#97): one
 long line got cut by the log. To get them: save the job log
 (`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs > log.txt`), keep the lines
@@ -176,7 +176,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   working days Monday to Friday without public holidays (#121), ages and days until or since a
   date from the phone's own date (`Ages`, #122), spoons, fluid ounces, pints, quarts and
   stone (#124), days until Ramadan, Eid and other Hijri dates by name (#126), and the time
-  difference between two places (#127). The Solve
+  difference between two places (#127), and savings goals with no interest (`Savings`, #129). The Solve
   math hint and instructions name them (#118).
 - **Answers:** code blocks show their language (#76); Excel export keeps "1,200" as a number
   (#78); Read aloud names code instead of reading it and reads tables row by row
