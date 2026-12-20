@@ -23,6 +23,14 @@ import kotlinx.coroutines.withContext
  * sent; never the chat.
  */
 class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
+  /** Where the last exchange rates are kept for offline use; set by the app. */
+  @Volatile var savedRates: SavedRates? = null
+
+  /** An exchange-rate answer without the web: fixed Gulf pegs or the last saved rates. */
+  fun offlineCurrency(text: String, localCurrency: String): WebFinding? {
+    val question = WebIntent.currency(text, localCurrency) ?: return null
+    return SavedRates.fixed(question) ?: savedRates?.answer(question)
+  }
 
   /**
    * @param query short search words, written from the question.
@@ -329,8 +337,11 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
 
   private fun currency(text: String, localCurrency: String, call: Call): WebFinding? {
     val question = WebIntent.currency(text, localCurrency) ?: return null
-    val json = fetch("https://open.er-api.com/v6/latest/${question.from}", call) ?: return null
-    return runCatching { WebParse.exchange(json, question) }.getOrNull()
+    val json = fetch("https://open.er-api.com/v6/latest/${question.from}", call)
+      ?: return savedRates?.answer(question)
+    val finding = runCatching { WebParse.exchange(json, question) }.getOrNull()
+    if (finding != null) savedRates?.save(question.from, json)
+    return finding ?: savedRates?.answer(question)
   }
 
   /** "dubai marina" → "dubai marina", "dubai", "marina": the whole name first, then parts. */
