@@ -38,7 +38,8 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest
+          # Tried again once, since Maven Central sometimes turns away busy cloud computers.
+          script: ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest || (sleep 60 && ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest)
       - name: Print the results and pictures
         if: always()
         run: |
