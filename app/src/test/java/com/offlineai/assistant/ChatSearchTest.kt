@@ -1,5 +1,6 @@
 package com.offlineai.assistant
 
+import com.offlineai.assistant.chat.Attachment
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.ChatSearch
@@ -98,5 +99,27 @@ class ChatSearchTest {
     assertEquals("1", ChatSearch.match(notes, "الاحد")?.messageId)
     assertEquals("2", ChatSearch.match(notes, "250 درهم")?.messageId)
     assertEquals("2", ChatSearch.match(notes, "مستشفي")?.messageId)
+  }
+
+  @Test fun attachedFileNamesAreSearched() {
+    val withFile =
+      chat.copy(
+        messages =
+          listOf(
+            ChatMessage(
+              "f",
+              true,
+              "What do I spend most on?",
+              3,
+              attachments = listOf(Attachment("a", "Budget 2027.xlsx", false)),
+            ),
+            ChatMessage("p", true, "", 4, attachments = listOf(Attachment("b", "lease.pdf", false))),
+          )
+      )
+    val byName = ChatSearch.match(withFile, "budget 2027")
+    assertEquals("f", byName?.messageId)
+    assertEquals("What do I spend most on? · Attached: Budget 2027.xlsx", byName?.snippet)
+    assertEquals("Attached: lease.pdf", ChatSearch.match(withFile, "lease")?.snippet)
+    assertNull(ChatSearch.match(withFile, "invoice"))
   }
 }

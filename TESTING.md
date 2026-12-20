@@ -13,6 +13,8 @@ issue #3.
 - [ ] Press and hold a chat: the menu shows Pin to top, Rename, Share chat and Delete.
 - [ ] Rename a chat. The new name stays after closing and reopening the app, and after
       sending another message in that chat.
+- [ ] Search the history for the name of a file you attached (for example "budget"): the chat
+      it was sent in is found.
 - [ ] Share chat opens the Share menu with the whole conversation as text (questions,
       answers, sources), with no hidden "thinking" text.
 - [ ] Pin a chat from last month. It shows under "Pinned" at the top. Unpin puts it back.
