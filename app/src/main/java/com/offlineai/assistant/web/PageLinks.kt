@@ -1,0 +1,81 @@
+package com.offlineai.assistant.web
+
+import java.net.URI
+
+/**
+ * Web links pasted into a message ("Summarise this https://…"), and the readable text of the
+ * pages they lead to, so the AI answers from the page itself rather than a search about it.
+ */
+object PageLinks {
+  /** At most this many links in one message are read. */
+  const val MAX_LINKS = 2
+
+  /** Below this much text, a page is treated as unreadable (for example one built by scripts). */
+  const val MIN_TEXT = 200
+
+  private val LINK = Regex("""https?://[^\s<>"'`\])}]+""", RegexOption.IGNORE_CASE)
+
+  /** The http and https links in [text], without trailing full stops or commas, public sites only. */
+  fun find(text: String): List<String> =
+    LINK.findAll(text)
+      .map { it.value.trimEnd('.', ',', ';', ':', '!', '?', '،', '؛') }
+      .filter { isPublic(it) }
+      .distinct()
+      .take(MAX_LINKS)
+      .toList()
+
+  /** False for the phone itself and home or office networks, which a pasted link should never reach. */
+  fun isPublic(url: String): Boolean {
+    val host = runCatching { URI(url).host }.getOrNull()?.lowercase()?.trimEnd('.') ?: return false
+    if (host.isEmpty() || host == "localhost" || host.endsWith(".local") || host.endsWith(".localhost")) return false
+    if (host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home")) return false
+    if (host.startsWith("[")) return false
+    val parts = host.split('.')
+    if (parts.size == 4 && parts.all { p -> p.toIntOrNull()?.let { it in 0..255 } == true }) {
+      val (a, b) = parts[0].toInt() to parts[1].toInt()
+      return !(a == 10 || a == 127 || a == 0 || (a == 169 && b == 254) || (a == 172 && b in 16..31) ||
+        (a == 192 && b == 168) || (a == 100 && b in 64..127))
+    }
+    return '.' in host
+  }
+
+  /** The page's title, from its og:title or title tag. */
+  fun title(html: String): String {
+    val og =
+      Regex("""<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        .find(html)?.groupValues?.get(1)
+    val tag = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+      .find(html)?.groupValues?.get(1)
+    return WebParse.plainText(og ?: tag ?: "").take(160)
+  }
+
+  /**
+   * The readable text of a page: the article or main part when there is one, without menus,
+   * scripts, headers and footers, with paragraphs on their own lines.
+   */
+  fun readable(html: String): String {
+    var body = html
+    for (tag in DROPPED) {
+      body = body.replace(Regex("<$tag\\b[^>]*>.*?</$tag>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), " ")
+    }
+    body = body.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), " ")
+    val main =
+      listOf("article", "main").firstNotNullOfOrNull { tag ->
+        Regex("<$tag\\b[^>]*>(.*?)</$tag>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+          .findAll(body).map { it.groupValues[1] }.maxByOrNull { it.length }
+          ?.takeIf { WebParse.plainText(it).length >= MIN_TEXT }
+      }
+    val part = main ?: body
+    val lined = part.replace(BREAKS, "\n")
+    return lined
+      .split('\n')
+      .map { WebParse.plainText(it) }
+      .filter { it.isNotEmpty() }
+      .joinToString("\n")
+      .replace(Regex("\n{3,}"), "\n\n")
+      .trim()
+  }
+
+  private val DROPPED = listOf("script", "style", "noscript", "svg", "nav", "header", "footer", "aside", "form", "template", "iframe")
+  private val BREAKS = Regex("</?(p|div|br|h[1-6]|li|tr|section|blockquote|pre|dd|dt)\\b[^>]*>", RegexOption.IGNORE_CASE)
+}
