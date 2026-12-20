@@ -71,6 +71,7 @@ class MainActivity : FragmentActivity() {
       SharedText.compose(
         intent.getStringExtra(Intent.EXTRA_SUBJECT),
         intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(),
+        askAboutPage = getString(R.string.share_page_prompt),
       )
     if (text != null) app.sharedText.value = text
   }

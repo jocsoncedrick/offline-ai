@@ -733,6 +733,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             finalPrompt = step.prompt
             sources = step.sources
             webUse = step.use
+          } else if (!_webSearch.value && !app.webSettings.auto.value &&
+            com.offlineai.assistant.web.PageLinks.find(question).isNotEmpty()
+          ) {
+            // Web search is off, so a pasted link isn't opened: the AI must not guess the page.
+            finalPrompt = WebPrompt.linkNotOpened(finalPrompt)
+            webUse = WebUse.LINK_OFF
           }
           if (mine == generation) _status.value = null
           if (stopped.get()) throw Stopped()

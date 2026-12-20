@@ -77,6 +77,13 @@ object WebPrompt {
       "\n\n(The app tried to open the link in this message but could not read the page, so you " +
       "have not seen it. Say so in one short line, do not guess what the page says, and help as " +
       "well as you can without it, for example by asking the person to paste the text.)"
+  /** The message to the model when it has a link but web search is turned off. */
+  fun linkNotOpened(prompt: String): String =
+    prompt +
+      "\n\n(This message has a link, but web search is turned off in the app's settings, so the " +
+      "page was not opened and you have not seen it. Say so in one short line, do not guess what " +
+      "the page says, and help as well as you can, for example by asking the person to paste the text.)"
+
   /** The message to the model with an exchange rate worked out without the web. */
   fun withSavedRates(prompt: String, finding: WebFinding): String =
     "The phone is offline, but the app worked out this exchange rate:\n" + finding.text +

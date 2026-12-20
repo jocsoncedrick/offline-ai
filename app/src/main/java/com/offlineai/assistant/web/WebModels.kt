@@ -74,6 +74,8 @@ object WebUse {
   const val NOTHING = "nothing"
   /** A link in the message could not be opened or read. */
   const val LINK_FAILED = "link_failed"
+  /** A link in the message wasn't opened because web search is turned off. */
+  const val LINK_OFF = "link_off"
   /** Offline, answered from fixed or saved exchange rates. */
   const val SAVED_RATES = "saved_rates"
 }

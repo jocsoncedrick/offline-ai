@@ -71,4 +71,11 @@ class WebPromptTest {
     assertTrue(prompt, prompt.contains("may be out of date"))
     assertTrue(prompt, prompt.contains("Still answer as fully as you can"))
   }
+
+  @Test
+  fun linkNotOpenedTellsTheModelNotToGuess() {
+    val p = com.offlineai.assistant.web.WebPrompt.linkNotOpened("Summarise this page:\nhttps://example.com/a")
+    org.junit.Assert.assertTrue(p.startsWith("Summarise this page:"))
+    org.junit.Assert.assertTrue(p.contains("do not guess what the page says"))
+  }
 }

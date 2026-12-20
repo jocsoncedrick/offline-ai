@@ -298,3 +298,8 @@ issue #3.
 1. If the app ever closes by itself (for example while loading the bigger model), open it again and start a new chat.
 2. A card should say why it closed. Tap Share details and send it to yourself; it should hold no chat text.
 3. Tap Dismiss. The card should not come back.
+
+## Sharing a web page
+1. In Chrome, open a news article, tap Share, and pick Offline AI.
+2. The message box should say "Summarise this page:" with the title and address. Tap send; the answer should be about that article.
+3. Turn automatic web search off in Settings and send a link again. The answer should say it hasn't seen the page, with a note under it.

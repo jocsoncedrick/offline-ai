@@ -49,4 +49,21 @@ class SharedTextTest {
     assertEquals("notes.txt", FileKinds.withExtension("notes.txt", "text/plain"))
     assertEquals("file", FileKinds.withExtension("file", null))
   }
+
+  @Test
+  fun aSharedPageAsksAboutIt() {
+    assertEquals(
+      "Summarise this page:\nDubai Metro hours\nhttps://example.com/metro",
+      SharedText.compose("Dubai Metro hours", "https://example.com/metro", "Summarise this page:"),
+    )
+    assertEquals(
+      "Summarise this page:\nhttps://example.com/metro",
+      SharedText.compose(null, " https://example.com/metro ", "Summarise this page:"),
+    )
+    // A quote with a link in it is left as it is.
+    assertEquals(
+      "Look at this https://example.com/metro",
+      SharedText.compose(null, "Look at this https://example.com/metro", "Summarise this page:"),
+    )
+  }
 }

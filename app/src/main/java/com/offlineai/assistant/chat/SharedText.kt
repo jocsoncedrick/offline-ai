@@ -11,9 +11,10 @@ object SharedText {
   /**
    * Joins a shared [subject] (often a page title) and [text] (often the page's address or a
    * quote). The subject is left out when the text already holds it. Returns null when there is
-   * nothing to add.
+   * nothing to add. When the text is only a web address, as when sharing a page from a browser,
+   * [askAboutPage] (such as "Summarise this page:") goes first, so one tap of send reads the page.
    */
-  fun compose(subject: String?, text: String?): String? {
+  fun compose(subject: String?, text: String?, askAboutPage: String? = null): String? {
     val body = text?.trim().orEmpty()
     val title = subject?.trim().orEmpty()
     val joined =
@@ -23,8 +24,12 @@ object SharedText {
         title.isEmpty() || body.contains(title, ignoreCase = true) -> body
         else -> "$title\n$body"
       }
-    return joined.take(MAX_CHARS)
+    val onlyLink = PAGE.matches(body)
+    val asked = if (askAboutPage != null && onlyLink) "$askAboutPage\n$joined" else joined
+    return asked.take(MAX_CHARS)
   }
+
+  private val PAGE = Regex("https?://\\S+")
 }
 
 /** File name endings for the kinds of file the app reads, by their MIME type. */
