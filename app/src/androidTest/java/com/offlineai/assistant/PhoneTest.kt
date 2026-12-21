@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,7 +21,12 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
+import com.offlineai.assistant.chat.Chat
+import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.model.Models
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +62,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    runBlocking { SEEDED.forEach { app.chats.delete(it) } }
     startClean()
   }
 
@@ -133,5 +142,62 @@ class PhoneTest {
       compose.onAllNodes(hasContentDescription("Chat history and settings")).fetchSemanticsNodes().isNotEmpty()
     }
     picture("p8-reopened-dark")
+  }
+
+  @Test fun savedChatsCanBeOpenedFoundAndDeleted() {
+    withStandInModel()
+    val now = System.currentTimeMillis()
+    val day = 24 * 3600 * 1000L
+    runBlocking {
+      app.chats.save(
+        Chat(SEEDED[0], "Rent for January", now - day, now - day, listOf(
+          ChatMessage("r1", true, "When is rent due?", now - day),
+          ChatMessage("r2", false, "Rent is due on the 1st of each month.", now - day),
+        ))
+      )
+      app.chats.save(
+        Chat(SEEDED[1], "Trip to Oman", now, now, listOf(
+          ChatMessage("o1", true, "What should I pack for Muscat?", now),
+          ChatMessage("o2", false, "Light clothes, a hat and sunscreen.", now),
+        ))
+      )
+    }
+    open()
+    val history = hasContentDescription("Chat history and settings")
+    compose.waitUntil(20_000) { compose.onAllNodes(history).fetchSemanticsNodes().isNotEmpty() }
+
+    // Both chats are listed; open the older one.
+    compose.onNode(history).performClick()
+    waitForText("Trip to Oman")
+    waitForText("Rent for January")
+    picture("p9-history")
+    compose.onNodeWithText("Rent for January").performClick()
+    waitForText("Rent is due on the 1st of each month.")
+    picture("p10-saved-chat")
+
+    // Search finds one chat and hides the other.
+    compose.onNode(history).performClick()
+    waitForText("Trip to Oman")
+    compose.onNode(hasSetTextAction() and hasAnyDescendant(hasText("Search chats")), useUnmergedTree = true)
+      .performTextInput("Muscat")
+    compose.waitUntil(10_000) { compose.onAllNodes(hasText("Rent for January")).fetchSemanticsNodes().isEmpty() }
+    waitForText("Trip to Oman")
+    picture("p11-search")
+
+    // Hold the chat for its menu, delete it, and confirm.
+    compose.onNodeWithText("Trip to Oman").performTouchInput { longClick() }
+    waitForText("Rename")
+    picture("p12-chat-menu")
+    compose.onNodeWithText("Delete").performClick()
+    waitForText("Delete this chat?")
+    picture("p13-delete-confirm")
+    compose.onNodeWithText("Delete").performClick()
+    compose.waitUntil(10_000) { runBlocking { app.chats.load(SEEDED[1]) } == null }
+    assertNull(runBlocking { app.chats.load(SEEDED[1]) })
+    assertNotNull(runBlocking { app.chats.load(SEEDED[0]) })
+  }
+
+  private companion object {
+    val SEEDED = listOf("phone-test-rent", "phone-test-oman")
   }
 }
