@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -36,7 +37,7 @@ object ExcelText {
         val entry = zip.nextEntry ?: break
         val name = entry.name
         if (name == "xl/sharedStrings.xml" || name == "xl/workbook.xml" || SHEET_FILE.matches(name)) {
-          val bytes = zip.readNBytes(MAX_XML_BYTES - total)
+          val bytes = zip.readUpTo(MAX_XML_BYTES - total)
           total += bytes.size
           parts[name] = bytes
           if (total >= MAX_XML_BYTES) break

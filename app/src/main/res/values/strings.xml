@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Offline AI</string>
+    <string name="app_name" translatable="false">Offline AI</string>
     <string name="shortcut_new_chat">New chat</string>
     <string name="shortcut_voice">Ask by voice</string>
     <string name="shortcut_voice_long">Ask Offline AI by voice</string>

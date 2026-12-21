@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.net.URLDecoder
@@ -33,7 +34,7 @@ object EbookText {
         val entry = zip.nextEntry ?: break
         if (entry.name == "META-INF/encryption.xml") locked = true
         if (!KEPT.matches(entry.name)) continue
-        val bytes = zip.readNBytes(MAX_BYTES - total)
+        val bytes = zip.readUpTo(MAX_BYTES - total)
         total += bytes.size
         files[entry.name] = bytes
       }

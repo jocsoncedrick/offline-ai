@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.offlineai.assistant.Languages
 import com.offlineai.assistant.R
+import com.offlineai.assistant.readUpTo
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
@@ -139,7 +140,7 @@ class AttachmentStore(private val context: Context) {
       }
       try {
         val raw =
-          context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES) }
+          context.contentResolver.openInputStream(uri)?.use { it.readUpTo(MAX_FILE_BYTES) }
             ?: return@withContext AttachResult.Problem(say(R.string.attach_file_not_opened))
         val decoded =
           TextDecoding.decode(raw)
@@ -300,7 +301,7 @@ class AttachmentStore(private val context: Context) {
   /** A saved email's details and text, or null when the file is not one (so it is read as text). */
   private fun addEmail(uri: Uri, name: String): AttachResult? {
     return try {
-      val raw = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_EMAIL_BYTES) } ?: return null
+      val raw = context.contentResolver.openInputStream(uri)?.use { it.readUpTo(MAX_EMAIL_BYTES) } ?: return null
       val text = MailText.extractEml(raw, MAX_TEXT_CHARS) ?: return null
       saved(name, text, cut = raw.size >= MAX_EMAIL_BYTES || AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
     } catch (e: Exception) {
