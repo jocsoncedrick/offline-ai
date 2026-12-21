@@ -20,6 +20,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Offline AI"
+rootProject.name = "Off-Grid AI"
 
 include(":app")

@@ -459,3 +459,11 @@ says so.
   was shared, a short note says only the first was attached, since the model looks at one photo
   at a time.
 - A caption shared with a photo or file now goes into the message box too.
+
+## App name: Off-Grid AI (21 Dec 2026)
+Mark renamed the app from "Offline AI" to **Off-Grid AI** (launcher label, title bar, side menu,
+share and text-selection menus, widget, quick settings tile, notifications, exports, the model's
+own name in its instructions, English and Arabic). Kept on purpose: the package id
+`com.offlineai.assistant`, the `OfflineAI.apk` file name on Releases (so the download link stays the
+same), and the header inside chat backups ("Offline AI chat backup, version 1") so backups made
+before the rename still restore. Mark knows other apps use the OffGrid name and chose to keep it.

@@ -352,7 +352,7 @@ fun VoiceSettingsSection(
   }
 }
 
-/** Picking Offline AI as the phone's digital assistant, so holding the side button opens it. */
+/** Picking Off-Grid AI as the phone's digital assistant, so holding the side button opens it. */
 @Composable
 fun AssistantSetting(isAssistant: Boolean, onOpenSettings: () -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

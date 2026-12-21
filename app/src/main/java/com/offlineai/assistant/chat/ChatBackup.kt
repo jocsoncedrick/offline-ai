@@ -72,7 +72,7 @@ object ChatBackup {
   /**
    * Reads a backup made by [write]. A chat that is not on the phone is added; one that is
    * there already is replaced only if the backup's copy is newer. Anything else in the
-   * file is ignored. Returns null if [input] is not an Offline AI backup.
+   * file is ignored. Returns null if [input] is not an Off-Grid AI backup (the header inside keeps the old name so older backups still open).
    */
   fun read(input: InputStream, chatsDir: File, filesDir: File): Result? {
     var added = 0

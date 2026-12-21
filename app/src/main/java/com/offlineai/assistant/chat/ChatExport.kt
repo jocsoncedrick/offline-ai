@@ -21,7 +21,7 @@ object ChatExport {
   fun plainText(chat: Chat, zone: ZoneId = ZoneId.systemDefault()): String {
     val out = StringBuilder()
     out.append(chat.title.trim().ifEmpty { "Chat" }).append('\n')
-    out.append("Offline AI chat, ")
+    out.append("Off-Grid AI chat, ")
       .append(DATE.format(Instant.ofEpochMilli(chat.updatedAt).atZone(zone)))
       .append('\n')
     val shown =
@@ -39,7 +39,7 @@ object ChatExport {
         lastDay = dayOf(m)
         out.append("\n--- ").append(DAY.format(lastDay)).append(" ---\n")
       }
-      out.append('\n').append(if (m.fromUser) "You:" else "Offline AI:").append('\n')
+      out.append('\n').append(if (m.fromUser) "You:" else "Off-Grid AI:").append('\n')
       for (a in m.attachments) {
         val kind = if (a.isImage) "[Photo: " else if (a.isAudio) "[Recording: " else "[File: "
         out.append(kind).append(a.name).append("]\n")

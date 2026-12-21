@@ -76,7 +76,7 @@ class BackgroundAnswersTest {
     onScreen = false
     answers.started()
     answers.finished("Your salary review is on Thursday.")
-    assertEquals("Open Offline AI to read it.", shown().single().extras.getString("android.text"))
+    assertEquals("Open Off-Grid AI to read it.", shown().single().extras.getString("android.text"))
   }
 
   @Test fun previewIsShortAndPlain() {

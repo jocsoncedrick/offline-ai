@@ -1,5 +1,5 @@
-# Builds the Offline AI app every time the code changes, and publishes the
-# installable file (APK) on the repository's "Releases" page as "Offline AI test build".
+# Builds the Off-Grid AI app every time the code changes, and publishes the
+# installable file (APK) on the repository's "Releases" page as "Off-Grid AI test build".
 name: Build app
 
 on:
@@ -91,5 +91,5 @@ jobs:
           gh release create test-build OfflineAI.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "Offline AI test build" \
-            --notes "Latest test build of Offline AI. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."
+            --title "Off-Grid AI test build" \
+            --notes "Latest test build of Off-Grid AI. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."

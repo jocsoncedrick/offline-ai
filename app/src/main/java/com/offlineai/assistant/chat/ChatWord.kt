@@ -6,7 +6,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Saves a chat's text (from [ChatExport.plainText]) as a Word document (.docx) that Word,
- * Google Docs and LibreOffice open. The title and "You:" and "Offline AI:" lines are bold, and
+ * Google Docs and LibreOffice open. The title and "You:" and "Off-Grid AI:" lines are bold, and
  * lines written mostly in Arabic or Hebrew run right to left.
  */
 object ChatWord {
@@ -45,7 +45,7 @@ object ChatWord {
     val body = StringBuilder()
     text.trimEnd().lines().forEachIndexed { i, line ->
       val title = i == 0
-      val bold = title || line == "You:" || line == "Offline AI:" || line.startsWith("--- ")
+      val bold = title || line == "You:" || line == "Off-Grid AI:" || line.startsWith("--- ")
       val rtl = isRightToLeft(line)
       body.append("<w:p>")
       if (rtl) body.append("<w:pPr><w:bidi/></w:pPr>")

@@ -135,7 +135,7 @@ class PhoneTest {
 
   @Test fun firstLaunchOffersTheDownload() {
     open()
-    waitForText("Welcome to Offline AI")
+    waitForText("Welcome to Off-Grid AI")
     compose.onNodeWithText("One-time download").assertExists()
     picture("p1-first-launch")
   }

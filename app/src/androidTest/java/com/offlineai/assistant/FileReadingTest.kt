@@ -177,7 +177,7 @@ class FileReadingTest {
 
   @Test fun savesAWordFileAndReadsItBack() {
     val out = ByteArrayOutputStream()
-    com.offlineai.assistant.chat.ChatWord.write("Trip plan\n\nYou:\nWhat should I pack?\n\nOffline AI:\nSunscreen & water.\nكيف الجو في دبي؟", out)
+    com.offlineai.assistant.chat.ChatWord.write("Trip plan\n\nYou:\nWhat should I pack?\n\nOff-Grid AI:\nSunscreen & water.\nكيف الجو في دبي؟", out)
     val text = textOf(read("Trip plan.docx", out.toByteArray()))
     assertTrue(text, text.contains("Sunscreen & water."))
     assertTrue(text, text.contains("كيف الجو في دبي؟"))

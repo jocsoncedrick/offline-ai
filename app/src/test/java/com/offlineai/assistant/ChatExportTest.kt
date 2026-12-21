@@ -28,9 +28,9 @@ class ChatExportTest {
           ),
       )
     assertEquals(
-      "Heater\nOffline AI chat, 20 December 2026, 17:05\n\n" +
+      "Heater\nOff-Grid AI chat, 20 December 2026, 17:05\n\n" +
         "You:\nWrite to my landlord\n\n" +
-        "Offline AI:\nDear landlord, the heater stopped.\n",
+        "Off-Grid AI:\nDear landlord, the heater stopped.\n",
       ChatExport.plainText(chat, dubai),
     )
   }
@@ -59,10 +59,10 @@ class ChatExportTest {
           ),
       )
     assertEquals(
-      "Chat\nOffline AI chat, 20 December 2026, 17:05\n\n" +
+      "Chat\nOff-Grid AI chat, 20 December 2026, 17:05\n\n" +
         "You:\n[Photo: bill.jpg]\n\n" +
         "You:\n[File: notes.txt]\nWeather?\n\n" +
-        "Offline AI:\nSunny\n(Stopped before the end)\nSources:\n- Open-Meteo: https://open-meteo.com\n",
+        "Off-Grid AI:\nSunny\n(Stopped before the end)\nSources:\n- Open-Meteo: https://open-meteo.com\n",
       ChatExport.plainText(chat, dubai),
     )
   }
@@ -83,10 +83,10 @@ class ChatExportTest {
           ),
       )
     assertEquals(
-      "Move\nOffline AI chat, 20 December 2026, 17:05\n\n" +
+      "Move\nOff-Grid AI chat, 20 December 2026, 17:05\n\n" +
         "--- Saturday 19 December 2026 ---\n\n" +
         "You:\nDeposit?\n\n" +
-        "Offline AI:\nUsually one month.\n\n" +
+        "Off-Grid AI:\nUsually one month.\n\n" +
         "--- Sunday 20 December 2026 ---\n\n" +
         "You:\nChecklist?\n",
       ChatExport.plainText(chat, dubai),

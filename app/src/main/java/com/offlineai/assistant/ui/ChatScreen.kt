@@ -488,7 +488,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         onBackup = {
           scope.launch { drawerState.close() }
           app.holdModel()
-          saveBackup.launch("Offline AI chats ${java.time.LocalDate.now()}.zip")
+          saveBackup.launch("Off-Grid AI chats ${java.time.LocalDate.now()}.zip")
         },
         onRestore = {
           scope.launch { drawerState.close() }
@@ -521,7 +521,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   .clickable(onClickLabel = stringResource(R.string.ai_model), onClick = onOpenModel)
                   .padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
-              Text("Offline AI", style = MaterialTheme.typography.titleMedium)
+              Text("Off-Grid AI", style = MaterialTheme.typography.titleMedium)
               val model = activeModel
               if (model != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

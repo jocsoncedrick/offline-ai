@@ -34,7 +34,7 @@ class AnswerPictureTest {
           "• A torch, power bank and first aid kit\n" +
           "• Sunscreen and sunglasses for the day\n\n" +
           "Check the weather the day before, as wadis can flood after rain.",
-        "Answered offline by Offline AI",
+        "Answered offline by Off-Grid AI",
       )
     assertEquals(AnswerPicture.WIDTH, bitmap.width)
     assertTrue(bitmap.height in 600..AnswerPicture.MAX_HEIGHT)
@@ -49,7 +49,7 @@ class AnswerPictureTest {
         "أفضل وقت للزيارة هو قبل غروب الشمس بقليل، لترى المدينة في النهار ثم أضواءها في الليل.\n\n" +
           "• احجز التذاكر مسبقاً لأن أوقات الغروب تنفد بسرعة\n" +
           "• أيام الأسبوع أهدأ من عطلة نهاية الأسبوع",
-        "أجاب عنه Offline AI بدون إنترنت",
+        "أجاب عنه Off-Grid AI بدون إنترنت",
       )
     save(bitmap, "44-arabic-answer-as-picture")
   }

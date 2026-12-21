@@ -78,7 +78,7 @@ class MainActivity : FragmentActivity() {
     if (text != null) app.sharedText.value = text
   }
 
-  /** Picks up text sent from the "Rewrite with Offline AI" item in other apps' text menus. */
+  /** Picks up text sent from the "Rewrite with Off-Grid AI" item in other apps' text menus. */
   private fun readSelectedText(intent: Intent?) {
     if (intent?.action != Intent.ACTION_PROCESS_TEXT) return
     val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim().orEmpty()
