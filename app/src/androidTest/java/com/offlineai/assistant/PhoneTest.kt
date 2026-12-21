@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import com.offlineai.assistant.ui.MESSAGE_BOX_TAG
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
@@ -117,7 +119,7 @@ class PhoneTest {
     picture("p2-chat-screen")
 
     // The message box takes typing; nothing is sent, since there is no real model.
-    compose.onNode(hasSetTextAction()).performTextInput("How many days until 1 January?")
+    compose.onNode(hasTestTag(MESSAGE_BOX_TAG)).performTextInput("How many days until 1 January?")
     picture("p3-typing")
 
     // The side menu, and its quick switch to dark colours.
@@ -215,7 +217,7 @@ class PhoneTest {
     withStandInModel()
     app.engine.useStandInForTests(Models.E2B.id) { ANSWER }
     open()
-    val box = hasSetTextAction()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
     compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
 
     // Tapping the message box brings up the keyboard on the virtual phone.
@@ -245,7 +247,7 @@ class PhoneTest {
     val long = (1..40).joinToString(" ") { "word$it" } + " finished."
     app.engine.useStandInForTests(Models.E2B.id) { long }
     open()
-    val box = hasSetTextAction()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
     compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     compose.onNode(box).performTextInput("Write forty words")
     compose.onNodeWithContentDescription("Send").performClick()
