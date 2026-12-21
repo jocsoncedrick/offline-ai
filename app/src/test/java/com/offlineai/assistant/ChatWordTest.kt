@@ -12,8 +12,8 @@ import org.junit.Test
 
 class ChatWordTest {
   private val text =
-    "Trip <plan> & costs\nOffline AI chat, 20 December 2026, 17:30\n\nYou:\nWhat should I pack?\n\n" +
-      "Offline AI:\nSunscreen, a hat & water.\n\nYou:\nكيف الجو في دبي؟\n"
+    "Trip <plan> & costs\nOff-Grid AI chat, 20 December 2026, 17:30\n\nYou:\nWhat should I pack?\n\n" +
+      "Off-Grid AI:\nSunscreen, a hat & water.\n\nYou:\nكيف الجو في دبي؟\n"
 
   private fun save(): ByteArray = ByteArrayOutputStream().also { ChatWord.write(text, it) }.toByteArray()
 

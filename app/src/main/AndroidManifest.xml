@@ -59,13 +59,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Adds "Rewrite with Offline AI" to the text-selection menu of other apps. -->
-            <intent-filter android:label="Rewrite with Offline AI">
+            <!-- Adds "Rewrite with Off-Grid AI" to the text-selection menu of other apps. -->
+            <intent-filter android:label="Rewrite with Off-Grid AI">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- Lets Offline AI be picked as the phone's digital assistant app, so pressing and
+            <!-- Lets Off-Grid AI be picked as the phone's digital assistant app, so pressing and
                  holding the side or home button opens a new chat. -->
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
@@ -75,9 +75,9 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-            <!-- Puts Offline AI in other apps' Share menus, for text, photos, PDFs, Word, Excel and
+            <!-- Puts Off-Grid AI in other apps' Share menus, for text, photos, PDFs, Word, Excel and
                  PowerPoint files and e-books. -->
-            <intent-filter android:label="Ask Offline AI">
+            <intent-filter android:label="Ask Off-Grid AI">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/*" />
@@ -104,7 +104,7 @@
                 <data android:mimeType="application/vnd.ms-outlook" />
             </intent-filter>
             <!-- Several photos or files shared at once: one photo and up to three files are attached. -->
-            <intent-filter android:label="Ask Offline AI">
+            <intent-filter android:label="Ask Off-Grid AI">
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/*" />

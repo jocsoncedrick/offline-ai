@@ -134,7 +134,7 @@ class ChatRepository(context: Context) {
   suspend fun backupTo(out: OutputStream, templatesJson: String? = null): Int =
     withContext(Dispatchers.IO) { ChatBackup.write(out, dir, attachmentsDir, templatesJson) }
 
-  /** Adds the chats in a backup to this phone. Returns null if it is not an Offline AI backup. */
+  /** Adds the chats in a backup to this phone. Returns null if it is not an Off-Grid AI backup. */
   suspend fun restoreFrom(input: InputStream): ChatBackup.Result? {
     val result = withContext(Dispatchers.IO) { ChatBackup.read(input, dir, attachmentsDir) }
     // Chats brought back from a backup can be saved again.

@@ -1,6 +1,6 @@
 package com.offlineai.assistant.chat
 
-/** A photo or file that another app shared with Offline AI. */
+/** A photo or file that another app shared with Off-Grid AI. */
 data class SharedFile(val uri: android.net.Uri, val isImage: Boolean) {
   companion object {
     /**
@@ -26,7 +26,7 @@ data class SharedFile(val uri: android.net.Uri, val isImage: Boolean) {
   }
 }
 
-/** Text that another app shared with Offline AI, tidied for the message box. */
+/** Text that another app shared with Off-Grid AI, tidied for the message box. */
 object SharedText {
   /** The most text put into the message box at once. Longer text is cut. */
   const val MAX_CHARS = 8000

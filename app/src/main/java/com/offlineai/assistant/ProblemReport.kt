@@ -121,7 +121,7 @@ object ProblemReport {
     trace: String?,
   ): String =
     buildString {
-      append("Offline AI problem report\n")
+      append("Off-Grid AI problem report\n")
       append("What happened: ").append(
         when (cause) {
           Cause.MEMORY -> "closed because the phone ran low on memory"

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Offline AI</string>
+    <string name="app_name" translatable="false">Off-Grid AI</string>
     <string name="shortcut_new_chat">New chat</string>
     <string name="shortcut_voice">Ask by voice</string>
-    <string name="shortcut_voice_long">Ask Offline AI by voice</string>
+    <string name="shortcut_voice_long">Ask Off-Grid AI by voice</string>
     <string name="help_today">How can I help you today?</string>
     <string name="good_morning">Good morning</string>
     <string name="good_afternoon">Good afternoon</string>
@@ -165,8 +165,8 @@
     <string name="hide_screens">Hide from screenshots</string>
     <string name="hide_screens_locked">On while the app lock is on.</string>
     <string name="hide_screens_detail">Block screenshots and screen recording, and blank the app in the recent-apps list.</string>
-    <string name="unlock_title">Unlock Offline AI</string>
-    <string name="locked">Offline AI is locked</string>
+    <string name="unlock_title">Unlock Off-Grid AI</string>
+    <string name="locked">Off-Grid AI is locked</string>
     <string name="locked_detail">Use your fingerprint, face or screen lock to open it.</string>
     <string name="unlock">Unlock</string>
     <string name="brave_checking">Checking the key with Brave…</string>
@@ -229,12 +229,12 @@
     <string name="eta_day">More than a day left</string>
     <string name="eta_about">About %1$s left</string>
     <string name="eta_about_two">About %1$s %2$s left</string>
-    <string name="welcome_title">Welcome to Offline AI</string>
-    <string name="welcome_text">Offline AI is a private assistant that runs on your phone. After a one-time setup it works without the internet, and your chats never leave this phone.</string>
+    <string name="welcome_title">Welcome to Off-Grid AI</string>
+    <string name="welcome_text">Off-Grid AI is a private assistant that runs on your phone. After a one-time setup it works without the internet, and your chats never leave this phone.</string>
     <string name="one_time_download">One-time download</string>
     <string name="one_time_text">The app needs to download its AI model once. The file is %1$s, so Wi-Fi is best. You can pause and continue later, and the download keeps going if you leave the app.</string>
     <string name="free_space">Free space on this phone: %1$s</string>
-    <string name="low_ram">This phone has less than 8 GB of memory. Offline AI may run slowly or may not work on it.</string>
+    <string name="low_ram">This phone has less than 8 GB of memory. Off-Grid AI may run slowly or may not work on it.</string>
     <string name="please_remember">Please remember</string>
     <string name="remember_text">AI answers can be wrong or out of date. Check anything important, such as medical, legal or money matters, with a trusted source.</string>
     <string name="getting_ready">Getting the AI model ready. This can take up to a minute the first time.</string>
@@ -365,7 +365,7 @@
     <string name="backup_failed">The backup could not be saved. Please try another place.</string>
     <string name="templates_added_one"> Added 1 saved template.</string>
     <string name="templates_added_many"> Added %1$s saved templates.</string>
-    <string name="not_backup">That file isn\'t an Offline AI backup.</string>
+    <string name="not_backup">That file isn\'t an Off-Grid AI backup.</string>
     <string name="up_to_date">Your chats were already up to date.%1$s</string>
     <string name="restored">Added %1$s and updated %2$s from the backup.%3$s</string>
     <string name="restored_added">Added %1$s from the backup.%2$s</string>
@@ -388,7 +388,7 @@
     <string name="went_wrong">Something went wrong while answering. Please try again. (Details: %1$s)</string>
     <string name="n_writing">Writing your answer</string>
     <string name="n_writing_text">You can use other apps. The answer will be ready when you come back.</string>
-    <string name="n_open_to_read">Open Offline AI to read it.</string>
+    <string name="n_open_to_read">Open Off-Grid AI to read it.</string>
     <string name="n_ready">Your answer is ready</string>
     <string name="ch_writing">Answer being written</string>
     <string name="ch_writing_detail">Shown while the AI finishes an answer after you switch apps.</string>
@@ -423,7 +423,7 @@
     <string name="spreadsheet_not_saved">The spreadsheet could not be saved.</string>
     <string name="voice_unavailable">Voice input is not available offline on this phone.</string>
     <string name="voice_not_caught">I did not catch that. Please try again.</string>
-    <string name="voice_needs_mic">Allow the microphone for Offline AI in the phone\'s settings to use voice input.</string>
+    <string name="voice_needs_mic">Allow the microphone for Off-Grid AI in the phone\'s settings to use voice input.</string>
     <string name="voice_pack_missing">The offline speech pack for this language is missing. Download it in the phone\'s settings under language and voice input, or pick another language in Settings.</string>
     <string name="voice_stopped">Voice input stopped working. Please try again.</string>
     <string name="record">Record</string>
@@ -467,7 +467,7 @@
     <string name="attach_one_left_out">One file was left out: you can attach up to %1$s files at a time.</string>
     <string name="attach_many_left_out">%1$s files were left out: you can attach up to %2$s files at a time.</string>
     <string name="shortcut_record">Record a voice note</string>
-    <string name="shortcut_record_long">Record a voice note for Offline AI</string>
+    <string name="shortcut_record_long">Record a voice note for Off-Grid AI</string>
     <string name="sum_up_long_audio">Sum up what is said in this recording in a few lines. Then list any dates, times, names or tasks it mentions.</string>
     <string name="what_was_said">What was said</string>
     <string name="add_to_calendar">Add to calendar</string>
@@ -480,9 +480,9 @@
     <string name="open_in_maps_named">Open %1$s in Maps</string>
     <string name="no_maps_app">No maps app was found on this phone.</string>
     <string name="no_app_for_link">No app on this phone can open this link.</string>
-    <string name="widget_ask">Ask Offline AI</string>
+    <string name="widget_ask">Ask Off-Grid AI</string>
     <string name="widget_description">Start a chat, ask by voice or record a voice note from your home screen.</string>
-    <string name="tile_label">Ask Offline AI</string>
+    <string name="tile_label">Ask Off-Grid AI</string>
     <string name="same_as_app_language">Same as the app (%1$s)</string>
     <string name="answer_took">Answered in %1$s seconds</string>
     <string name="answer_speed_detail">First words after %1$s s, then about %2$s words a second</string>
@@ -497,19 +497,19 @@
     <string name="new_links">Paste a web link and ask about the page. Links and phone numbers in answers can be tapped.</string>
     <string name="new_look">Pick a light or dark look, and use the app in Arabic, in Settings.</string>
     <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read, and you can share several files at once.</string>
-    <string name="new_widget">Open Offline AI from a home screen widget, quick settings, or as your phone\'s assistant.</string>
+    <string name="new_widget">Open Off-Grid AI from a home screen widget, quick settings, or as your phone\'s assistant.</string>
     <string name="got_it">Got it</string>
     <string name="send_in_whatsapp">Send in WhatsApp</string>
     <string name="send_as_message">Send as a message</string>
     <string name="you_pick_who">You pick who gets it and send it yourself</string>
     <string name="new_calculator">Dirham, riyal and dollar conversions work offline, and the calculator knows more units, such as tyre pressure and gold in tolas.</string>
     <string name="share_as_picture">Share as picture</string>
-    <string name="picture_footer">Answered offline by Offline AI</string>
+    <string name="picture_footer">Answered offline by Off-Grid AI</string>
     <string name="picture_failed">Couldn\'t make the picture. Try sharing as text.</string>
     <string name="new_picture">Share an answer as a picture from its ⋯ menu.</string>
     <string name="phone_assistant">Phone assistant</string>
-    <string name="phone_assistant_detail">Pick Offline AI as your digital assistant app, so pressing and holding the side button opens a new chat. On Samsung, set the side button to Digital assistant too.</string>
-    <string name="phone_assistant_on">Offline AI is your phone\'s assistant. Press and hold the side button to start a new chat.</string>
+    <string name="phone_assistant_detail">Pick Off-Grid AI as your digital assistant app, so pressing and holding the side button opens a new chat. On Samsung, set the side button to Digital assistant too.</string>
+    <string name="phone_assistant_on">Off-Grid AI is your phone\'s assistant. Press and hold the side button to start a new chat.</string>
     <string name="phone_assistant_set">Open phone settings</string>
     <string name="phone_assistant_change">Change in phone settings</string>
     <string name="n_stop">Stop</string>
@@ -524,10 +524,10 @@
     <string name="sos_detail">Tapping a number opens your phone app. Nothing is dialled until you press call.</string>
     <string name="sos_call">Call %1$s, %2$s</string>
     <string name="new_emergency">Urgent questions show the UAE emergency numbers straight away, before the answer.</string>
-    <string name="closed_memory">Offline AI was closed last time because your phone ran low on memory.</string>
+    <string name="closed_memory">Off-Grid AI was closed last time because your phone ran low on memory.</string>
     <string name="closed_memory_detail">Closing other apps, or choosing the smaller model in Settings, can help.</string>
-    <string name="closed_crash">Offline AI closed unexpectedly last time.</string>
-    <string name="closed_froze">Offline AI stopped responding last time.</string>
+    <string name="closed_crash">Off-Grid AI closed unexpectedly last time.</string>
+    <string name="closed_froze">Off-Grid AI stopped responding last time.</string>
     <string name="closed_detail">Sharing the details helps fix it. They hold no chats, only technical information about the phone and the app.</string>
     <string name="closed_share">Share details</string>
     <string name="closed_share_title">Share the problem report</string>

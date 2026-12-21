@@ -19,7 +19,7 @@ fun spokenAnswer(text: String): String = AnswerFormat.spoken(text)
 
 fun copyToClipboard(context: Context, text: String) {
   val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-  clipboard.setPrimaryClip(ClipData.newPlainText("Offline AI", text))
+  clipboard.setPrimaryClip(ClipData.newPlainText("Off-Grid AI", text))
 }
 
 fun readClipboard(context: Context): String {
@@ -47,7 +47,7 @@ fun shareText(context: Context, text: String, title: String? = null) {
  * until the person presses Send in their email app.
  */
 fun reportAnswer(context: Context, question: String?, answer: String, modelName: String) {
-  val subject = "Offline AI: report an answer"
+  val subject = "Off-Grid AI: report an answer"
   val body = buildString {
     append("What was wrong with this answer?\n\n\n")
     append("--------\n")
