@@ -71,6 +71,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    Languages.set(app, AppLanguage.SYSTEM)
     app.engine.useStandInForTests(Models.E2B.id, null)
     runBlocking { SEEDED.forEach { app.chats.delete(it) } }
     startClean()
@@ -318,6 +319,30 @@ class PhoneTest {
       shows("Send in WhatsApp") || shows("Send as a message")
     }
     picture("p19-message-button")
+  }
+
+  @Test fun arabicInterfaceAsksAndAnswersInArabic() {
+    withStandInModel()
+    Languages.set(app, AppLanguage.ARABIC)
+    app.engine.useStandInForTests(Models.E2B.id) { "أبوظبي هي عاصمة دولة الإمارات العربية المتحدة." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    // The screen is in Arabic and laid out right to left.
+    waitOrFail("the Arabic menu button") { shows("سجل المحادثات والإعدادات") }
+    var rtl = false
+    scenario?.onActivity { rtl = it.window.decorView.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL }
+    assertTrue("The layout should run right to left", rtl)
+    picture("p20-arabic-chat")
+
+    compose.onNode(box).performTextInput("ما هي عاصمة الإمارات؟")
+    compose.onNodeWithContentDescription("إرسال").performClick()
+    waitForText("عاصمة دولة الإمارات العربية المتحدة.")
+    picture("p21-arabic-answer")
+
+    compose.onNodeWithContentDescription("سجل المحادثات والإعدادات").performClick()
+    waitOrFail("the Arabic chat list") { shows("محادثة جديدة") }
+    picture("p22-arabic-side-menu")
   }
 
   private fun shows(label: String): Boolean =
