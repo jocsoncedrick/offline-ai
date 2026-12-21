@@ -128,6 +128,10 @@ class AttachmentStore(private val context: Context) {
       if (lower.endsWith(".epub")) return@withContext addEbook(uri, name)
       if (ODF_ENDINGS.any { lower.endsWith(it) }) return@withContext addOpenDocument(uri, name)
       if (lower.endsWith(".zip")) return@withContext addZip(uri, name)
+      if (ArchiveText.handles(lower)) return@withContext addArchive(uri, name, lower)
+      if (lower.endsWith(".rar")) {
+        return@withContext AttachResult.Problem(say(R.string.attach_rar, name))
+      }
       if (UNSUPPORTED.any { lower.endsWith(it) }) {
         return@withContext AttachResult.Problem(
           say(R.string.attach_unsupported, name)
@@ -329,6 +333,50 @@ class AttachmentStore(private val context: Context) {
     }
   }
 
+  /** A 7-Zip, .tar or gzip-packed file. A 7-Zip file is copied to the cache first, as it is read out of order. */
+  private fun addArchive(uri: Uri, name: String, lower: String): AttachResult {
+    var copy: File? = null
+    return try {
+      val text =
+        if (lower.endsWith(".7z")) {
+          val tmp = File(context.cacheDir, "archive-${UUID.randomUUID()}.7z").also { copy = it }
+          val copied =
+            context.contentResolver.openInputStream(uri)?.use { input ->
+              tmp.outputStream().use { out -> copyAtMost(input, out, MAX_ARCHIVE_BYTES) }
+            } ?: return AttachResult.Problem(say(R.string.attach_file_not_opened))
+          if (copied > MAX_ARCHIVE_BYTES) return AttachResult.Problem(say(R.string.attach_archive_too_big, name))
+          java.nio.file.Files.newByteChannel(tmp.toPath()).use { ArchiveText.extract7z(it, MAX_TEXT_CHARS) }
+        } else {
+          context.contentResolver.openInputStream(uri)?.use { input ->
+            if (lower.endsWith(".tar")) ArchiveText.extractTar(input, MAX_TEXT_CHARS)
+            else ArchiveText.extractGzip(input, name, MAX_TEXT_CHARS)
+          } ?: return AttachResult.Problem(say(R.string.attach_file_not_opened))
+        } ?: return AttachResult.Problem(say(R.string.attach_zip_no_text, name))
+      saved(name, text, cut = AttachNotice.reachedLimit(text.length, MAX_TEXT_CHARS))
+    } catch (e: ArchiveText.Locked) {
+      AttachResult.Problem(say(R.string.attach_archive_locked, name))
+    } catch (e: Exception) {
+      AttachResult.Problem(say(R.string.attach_zip_not_opened, name))
+    } catch (e: OutOfMemoryError) {
+      AttachResult.Problem(say(R.string.attach_zip_not_opened, name))
+    } finally {
+      copy?.delete()
+    }
+  }
+
+  /** Copies up to one byte more than [limit], so the caller can tell when a file is too big. */
+  private fun copyAtMost(input: java.io.InputStream, out: java.io.OutputStream, limit: Long): Long {
+    val buf = ByteArray(64 * 1024)
+    var total = 0L
+    while (total <= limit) {
+      val n = input.read(buf)
+      if (n < 0) break
+      out.write(buf, 0, n)
+      total += n
+    }
+    return total
+  }
+
   private fun addEbook(uri: Uri, name: String): AttachResult {
     return try {
       val text =
@@ -448,6 +496,9 @@ class AttachmentStore(private val context: Context) {
 
     const val MAX_PDF_PAGES = 30
 
+    /** The biggest 7-Zip file copied to be read. */
+    const val MAX_ARCHIVE_BYTES = 100L * 1024 * 1024
+
     /** A file that no chat uses is kept this long before it is cleared away. */
     const val UNUSED_AFTER_MS = 24L * 60 * 60 * 1000
 
@@ -458,7 +509,7 @@ class AttachmentStore(private val context: Context) {
       }
     private val ODF_ENDINGS = listOf(".odt", ".ods", ".odp")
     private val UNSUPPORTED =
-      listOf(".rar", ".7z", ".apk")
+      listOf(".apk")
 
     /** Gives a message's text plus the text of any attached files, ready for the model. */
     fun withFiles(prompt: String, files: List<Pair<String, String>>): String {

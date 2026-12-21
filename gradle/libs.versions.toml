@@ -14,6 +14,8 @@ kotlinReflect = "2.4.0"
 biometric = "1.1.0"
 fragment = "1.8.5"
 pdfbox = "2.0.27.0"
+commonsCompress = "1.28.0"
+xz = "1.10"
 junit = "4.13.2"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
@@ -36,6 +38,8 @@ litertlm = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", v
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlinReflect" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }
+commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
+xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
