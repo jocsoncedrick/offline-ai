@@ -47,7 +47,7 @@ class OfflineAiApp : Application() {
   val sharedText = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
   /** A photo or file shared from another app's Share menu, waiting to be attached. */
-  val sharedFile = kotlinx.coroutines.flow.MutableStateFlow<com.offlineai.assistant.chat.SharedFile?>(null)
+  val sharedFiles = kotlinx.coroutines.flow.MutableStateFlow<List<com.offlineai.assistant.chat.SharedFile>?>(null)
 
   /** Reads answers aloud. Created only when first used. */
   val speaker: com.offlineai.assistant.voice.Speaker by lazy {

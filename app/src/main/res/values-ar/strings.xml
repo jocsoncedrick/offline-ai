@@ -554,4 +554,5 @@
     <string name="share_page_prompt">لخّص هذه الصفحة:</string>
     <string name="link_off">البحث على الإنترنت متوقف في الإعدادات، لذلك لم يفتح الذكاء الاصطناعي هذا الرابط.</string>
     <string name="still_answering">ما زال الرد السابق قيد الكتابة. سيظهر هنا عندما يجهز.</string>
+    <string name="shared_one_photo">أُرفقت الصورة الأولى فقط. يستطيع الذكاء الاصطناعي النظر إلى صورة واحدة في كل مرة.</string>
 </resources>

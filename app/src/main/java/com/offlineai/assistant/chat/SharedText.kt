@@ -1,7 +1,30 @@
 package com.offlineai.assistant.chat
 
 /** A photo or file that another app shared with Offline AI. */
-data class SharedFile(val uri: android.net.Uri, val isImage: Boolean)
+data class SharedFile(val uri: android.net.Uri, val isImage: Boolean) {
+  companion object {
+    /**
+     * The photos and files in a share from another app, one or several. A photo is told apart
+     * by its own type where the app gives one, or else by the type of the whole share.
+     */
+    fun fromIntent(intent: android.content.Intent, resolverType: (android.net.Uri) -> String? = { null }): List<SharedFile> {
+      val uris =
+        when (intent.action) {
+          android.content.Intent.ACTION_SEND ->
+            @Suppress("DEPRECATION")
+            listOfNotNull(intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM))
+          android.content.Intent.ACTION_SEND_MULTIPLE ->
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM).orEmpty().filterNotNull()
+          else -> emptyList()
+        }
+      return uris.distinct().map { uri ->
+        val type = resolverType(uri) ?: intent.type
+        SharedFile(uri, type?.startsWith("image/") == true)
+      }
+    }
+  }
+}
 
 /** Text that another app shared with Offline AI, tidied for the message box. */
 object SharedText {

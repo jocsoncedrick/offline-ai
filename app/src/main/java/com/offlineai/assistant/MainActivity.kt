@@ -58,13 +58,15 @@ class MainActivity : FragmentActivity() {
 
   /** Picks up text, a photo or a file sent from another app's Share menu. */
   private fun readShared(intent: Intent?) {
-    if (intent?.action != Intent.ACTION_SEND) return
+    if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_SEND_MULTIPLE) return
     val app = application as OfflineAiApp
-    @Suppress("DEPRECATION")
-    val stream = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-    if (stream != null) {
-      val isImage = intent.type?.startsWith("image/") == true
-      app.sharedFile.value = SharedFile(stream, isImage)
+    val files = SharedFile.fromIntent(intent) { runCatching { contentResolver.getType(it) }.getOrNull() }
+    if (files.isNotEmpty()) {
+      app.sharedFiles.value = files
+      // A caption sent with a photo or file goes into the message box too.
+      SharedText.compose(null, intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
+        ?.takeIf { caption -> files.none { it.uri.toString() == caption } }
+        ?.let { app.sharedText.value = it }
       return
     }
     val text =
