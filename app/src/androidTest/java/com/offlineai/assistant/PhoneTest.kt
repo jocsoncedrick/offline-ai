@@ -91,6 +91,26 @@ class PhoneTest {
     app.modelStore.refresh()
   }
 
+  /** The launcher icon is the "AI under a crossed-out Wi-Fi sign" design, with a themed-icon version. */
+  @Test
+  fun launcherIconIsTheOfflineAiDesign() {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val icon = context.packageManager.getApplicationIcon(context.packageName)
+    assertTrue("Launcher icon should be adaptive", icon is android.graphics.drawable.AdaptiveIconDrawable)
+    icon as android.graphics.drawable.AdaptiveIconDrawable
+    assertEquals(0xFF141822.toInt(), (icon.background as android.graphics.drawable.ColorDrawable).color)
+    if (android.os.Build.VERSION.SDK_INT >= 33) assertNotNull("Themed icon missing", icon.monochrome)
+    val size = 432
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    icon.setBounds(0, 0, size, size)
+    icon.draw(canvas)
+    // The middle of the icon holds the white letters, so it shouldn't be plain background.
+    val pixels = IntArray(size * size).also { bitmap.getPixels(it, 0, size, 0, 0, size, size) }
+    assertTrue("Icon artwork didn't draw", pixels.count { it == 0xFFFFFFFF.toInt() } > 2_000)
+    TestStorage().openOutputFile("launcher-icon.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  }
+
   private fun picture(name: String) {
     compose.waitForIdle()
     // A menu or a dialog opens a second window; then take the whole screen so both show.
