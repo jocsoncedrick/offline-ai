@@ -11,12 +11,13 @@ Build one milestone at a time, then stop so Richard can test. Milestone 1 and mo
 Milestone 2 are built. See below for what remains.
 
 ## Where things stand
-- Milestone 1 builds green on GitHub and the APK is on the Releases page
-  (tag `test-build`). It has **never been run on a real phone or with the real
-  model**, so expect first-run bugs. Richard has not reported test results yet.
+- The test build is on the Releases page (tag `test-build`) and is rebuilt from every merge
+  to `main`. It was first run on the Samsung S24 Ultra with the real model on 19 Dec 2026 (see
+  "First phone test" below); everything built since then has been tested only on virtual phones
+  and in desktop tests. TESTING.md lists what still needs the real phone.
 - Open to-dos are GitHub issues #1 (real support email, placeholder in
   `AppConfig.SUPPORT_EMAIL`), #2 (the "Allow mobile data" rule, see below) and
-  #3 (the on-device test checklist).
+  #3 (the on-device test checklist). PR #25 (README and INSTALL) waits on the owner.
 - A GitHub Project board could not be created (needs GraphQL). Milestones 1 to 4
   and the issues are used instead.
 
@@ -28,13 +29,17 @@ release. Read build errors from the failed run's job log
 (`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs`).
 Notes: AGP 9 has no `testReleaseUnitTest` (use `testDebugUnitTest`). The pure
 Kotlin logic (calculator, prompts) can be unit-tested locally with a scratch
-Gradle JVM project. Test builds are signed with `keystore/testing.jks`; the
-Google Play release needs its own private key.
+Gradle JVM project. The "Phone test" workflow (`device-test.yml`) runs the app on virtual
+phones with Android 12 (the oldest supported) and Android 14 on every merge to `main`; start it
+on a branch with `gh api -X POST repos/jocsoncedrick/offline-ai/actions/workflows/device-test.yml/dispatches -f ref=BRANCH`.
+Java's `readNBytes`, `readAllBytes` and `transferTo` are missing on Android 12: use
+`readUpTo` (Streams.kt); `StreamsTest` fails the build if they come back.
+Test builds are signed with `keystore/testing.jks`; the Google Play release needs its own
+private key.
 
 ## Key technical choices
-- Engine: `com.google.ai.edge.litertlm:litertlm-android:0.18.1`, the same version
-  as Google's AI Edge Gallery. In this version the streaming call is
-  `sendMessageAsync` (later versions rename it `sendMessageStream`).
+- Engine: `com.google.ai.edge.litertlm:litertlm-android:0.21.0` (was 0.18.1, the AI Edge
+  Gallery's version, until PR #21). The streaming call is still `sendMessageAsync`.
 - Build stack mirrors the Gallery: AGP 9.0.1, Kotlin 2.2.21 with
   `-Xskip-metadata-version-check`, Gradle 9.2.1, compileSdk 36, minSdk 31.
 - Models (pinned to exact Hugging Face commits, see `model/Models.kt`):
