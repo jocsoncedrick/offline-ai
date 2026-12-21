@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.nio.channels.SeekableByteChannel
@@ -38,7 +39,7 @@ object ArchiveText {
           } ?: break
         out.add(entry.name ?: "", entry.isDirectory || entry.isAntiItem) { limit ->
           try {
-            sz.getInputStream(entry).readNBytes(limit)
+            sz.getInputStream(entry).readUpTo(limit)
           } catch (e: org.apache.commons.compress.PasswordRequiredException) {
             throw Locked()
           }
@@ -55,7 +56,7 @@ object ArchiveText {
       while (out.wantsMore()) {
         val entry = tar.nextEntry ?: break
         val notAFile = entry.isDirectory || !entry.isFile
-        out.add(entry.name, notAFile) { limit -> tar.readNBytes(limit) }
+        out.add(entry.name, notAFile) { limit -> tar.readUpTo(limit) }
       }
     }
     return out.result()
@@ -68,12 +69,12 @@ object ArchiveText {
   fun extractGzip(input: InputStream, name: String, maxChars: Int): String? {
     val unpacked = BufferedInputStream(GZIPInputStream(input))
     unpacked.mark(TAR_HEADER)
-    val head = unpacked.readNBytes(TAR_HEADER)
+    val head = unpacked.readUpTo(TAR_HEADER)
     unpacked.reset()
     if (isTar(head)) return extractTar(unpacked, maxChars)
     val inner = name.removeSuffix(".gz").removeSuffix(".GZ").ifEmpty { "file" }
     val out = ZipText.Collector(maxChars)
-    out.add(inner, false) { limit -> unpacked.use { it.readNBytes(limit) } }
+    out.add(inner, false) { limit -> unpacked.use { it.readUpTo(limit) } }
     return out.result()
   }
 

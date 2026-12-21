@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.model.Models
+import com.offlineai.assistant.readUpTo
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
@@ -51,7 +52,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) :
       conn.setRequestProperty("User-Agent", "OfflineAI-update-check")
       if (conn.responseCode != 200) null
       else
-        conn.inputStream.use { it.readNBytes(UpdateManifest.MAX_BYTES + 1) }
+        conn.inputStream.use { it.readUpTo(UpdateManifest.MAX_BYTES + 1) }
           .toString(Charsets.UTF_8)
     } catch (e: Exception) {
       null

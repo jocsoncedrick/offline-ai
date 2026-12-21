@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -25,7 +26,7 @@ object OdfText {
       while (true) {
         val entry = zip.nextEntry ?: break
         if (entry.name == "content.xml") {
-          content = zip.readNBytes(MAX_XML_BYTES)
+          content = zip.readUpTo(MAX_XML_BYTES)
           break
         }
       }

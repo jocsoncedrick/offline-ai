@@ -1,6 +1,5 @@
 package com.offlineai.assistant
 
-import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -9,7 +8,6 @@ import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.GrantPermissionRule
 import com.offlineai.assistant.answer.BackgroundAnswers
 import com.offlineai.assistant.chat.AttachResult
 import com.offlineai.assistant.chat.SharedFile
@@ -35,7 +33,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FileReadingTest {
-  @get:Rule val notifications: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+  @get:Rule val notifications: org.junit.rules.TestRule = allowNotifications()
 
   private val app: OfflineAiApp
     get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OfflineAiApp

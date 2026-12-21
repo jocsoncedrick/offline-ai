@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -25,7 +26,7 @@ object ZipText {
     ZipInputStream(input).use { zip ->
       while (out.wantsMore()) {
         val entry = zip.nextEntry ?: break
-        out.add(entry.name, entry.isDirectory) { limit -> zip.readNBytes(limit) }
+        out.add(entry.name, entry.isDirectory) { limit -> zip.readUpTo(limit) }
       }
     }
     return out.result()

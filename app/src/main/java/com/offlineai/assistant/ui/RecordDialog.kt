@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -55,6 +56,7 @@ fun RecordDialog(onDone: (ShortArray) -> Unit, onCancel: () -> Unit, onMicProble
   val seconds by recorder.seconds.collectAsState()
   val level by recorder.level.collectAsState()
   val full by recorder.full.collectAsState()
+  val context = LocalContext.current
   val done = {
     if (!finished[0]) {
       finished[0] = true
@@ -68,7 +70,13 @@ fun RecordDialog(onDone: (ShortArray) -> Unit, onCancel: () -> Unit, onMicProble
     }
     onCancel()
   }
-  LaunchedEffect(full) { if (full) done() }
+  LaunchedEffect(full) {
+    if (full) {
+      // Say why the recording stopped by itself.
+      android.widget.Toast.makeText(context, R.string.recording_full, android.widget.Toast.LENGTH_LONG).show()
+      done()
+    }
+  }
   Dialog(onDismissRequest = cancel) {
     RecordingPanel(seconds = seconds, level = level, onDone = done, onCancel = cancel)
   }

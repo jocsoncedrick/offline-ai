@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -35,7 +36,7 @@ object SlidesText {
         val slide = SLIDE_FILE.matchEntire(entry.name)?.groupValues?.get(1)?.toInt()
         val note = NOTES_FILE.matchEntire(entry.name)?.groupValues?.get(1)?.toInt()
         if (slide == null && note == null) continue
-        val bytes = zip.readNBytes(MAX_XML_BYTES - total)
+        val bytes = zip.readUpTo(MAX_XML_BYTES - total)
         total += bytes.size
         if (slide != null) slides[slide] = bytes else notes[note!!] = bytes
       }

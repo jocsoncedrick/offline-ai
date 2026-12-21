@@ -34,6 +34,8 @@ class AnswerService : Service() {
     if (intent?.action == ACTION_STOP) {
       // The Stop button on the notification. The service ends by itself once the answer stops.
       BackgroundAnswers.current?.stopFromNotification()
+      // Started only to pass on Stop (the answer had already ended): nothing to keep running for.
+      if (watcher?.isActive != true) stopSelf()
       return START_NOT_STICKY
     }
     val type =

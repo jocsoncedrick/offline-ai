@@ -1,5 +1,6 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.readUpTo
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -207,7 +208,7 @@ internal class OleFile private constructor(private val data: ByteArray) {
 
     /** Opens [input], or returns null if it is not a compound file or is too big or damaged. */
     fun open(input: InputStream): OleFile? {
-      val bytes = input.readNBytes(MAX_BYTES + 1)
+      val bytes = input.readUpTo(MAX_BYTES + 1)
       if (bytes.size > MAX_BYTES || bytes.size < 512 || !looksLikeOle(bytes)) return null
       return try {
         OleFile(bytes)
