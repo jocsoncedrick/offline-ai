@@ -63,6 +63,8 @@ class PhoneTest {
   private var scenario: ActivityScenario<MainActivity>? = null
 
   @Before fun startClean() {
+    // Chats left by other tests would push the ones a test looks for out of sight.
+    runBlocking { app.chats.deleteAll() }
     app.getSharedPreferences("models", 0).edit().clear().commit()
     app.modelStore.file(Models.E2B).delete()
     app.theme.set(ThemeMode.LIGHT)
