@@ -5,10 +5,14 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
@@ -18,7 +22,12 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
+import com.offlineai.assistant.chat.Chat
+import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.model.Models
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +63,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    runBlocking { SEEDED.forEach { app.chats.delete(it) } }
     startClean()
   }
 
@@ -71,7 +81,13 @@ class PhoneTest {
 
   private fun picture(name: String) {
     compose.waitForIdle()
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+    // A menu or a dialog opens a second window; then take the whole screen so both show.
+    val bitmap =
+      if (compose.onAllNodes(isRoot()).fetchSemanticsNodes().size == 1) {
+        compose.onRoot().captureToImage().asAndroidBitmap()
+      } else {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+      }
     TestStorage().openOutputFile("$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
@@ -134,4 +150,60 @@ class PhoneTest {
     }
     picture("p8-reopened-dark")
   }
+
+  @Test fun savedChatsCanBeOpenedFoundAndDeleted() {
+    withStandInModel()
+    val now = System.currentTimeMillis()
+    val day = 24 * 3600 * 1000L
+    runBlocking {
+      app.chats.save(
+        Chat(SEEDED[0], "Rent for January", now - day, now - day, listOf(
+          ChatMessage("r1", true, "When is rent due?", now - day),
+          ChatMessage("r2", false, "Rent is due on the 1st of each month.", now - day),
+        ))
+      )
+      app.chats.save(
+        Chat(SEEDED[1], "Trip to Oman", now, now, listOf(
+          ChatMessage("o1", true, "What should I pack for Muscat?", now),
+          ChatMessage("o2", false, "Light clothes, a hat and sunscreen.", now),
+        ))
+      )
+    }
+    open()
+    val history = hasContentDescription("Chat history and settings")
+    compose.waitUntil(20_000) { compose.onAllNodes(history).fetchSemanticsNodes().isNotEmpty() }
+
+    // Both chats are listed; open the older one.
+    compose.onNode(history).performClick()
+    waitForText("Trip to Oman")
+    waitForText("Rent for January")
+    picture("p9-history")
+    compose.onNodeWithText("Rent for January").performClick()
+    waitForText("Rent is due on the 1st of each month.")
+    picture("p10-saved-chat")
+
+    // Search finds one chat and hides the other.
+    compose.onNode(history).performClick()
+    waitForText("Trip to Oman")
+    compose.onNode(hasSetTextAction() and hasAnyDescendant(hasText("Search chats")), useUnmergedTree = true)
+      .performTextInput("Muscat")
+    compose.waitUntil(10_000) { compose.onAllNodes(hasText("Rent for January")).fetchSemanticsNodes().isEmpty() }
+    waitForText("Trip to Oman")
+    picture("p11-search")
+
+    // Hold the chat for its menu, delete it, and confirm.
+    compose.onNodeWithText("Trip to Oman").performTouchInput { longClick() }
+    waitForText("Rename")
+    picture("p12-chat-menu")
+    compose.onNodeWithText("Delete").performClick()
+    waitForText("Delete this chat?")
+    picture("p13-delete-confirm")
+    compose.onNodeWithText("Delete").performClick()
+    compose.waitUntil(10_000) { runBlocking { app.chats.load(SEEDED[1]) } == null }
+    assertNull(runBlocking { app.chats.load(SEEDED[1]) })
+    assertNotNull(runBlocking { app.chats.load(SEEDED[0]) })
+  }
+
+  /** Fresh ids each run: the app won't save a chat again once it was deleted while running. */
+  private val SEEDED = System.nanoTime().let { listOf("phone-test-rent-$it", "phone-test-oman-$it") }
 }
