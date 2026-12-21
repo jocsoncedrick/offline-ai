@@ -1,6 +1,5 @@
 package com.offlineai.assistant
 
-import android.Manifest
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -18,7 +17,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.GrantPermissionRule
 import androidx.test.services.storage.TestStorage
 import com.offlineai.assistant.model.Models
 import java.io.File
@@ -40,7 +38,7 @@ class PhoneTest {
   @get:Rule val compose = createEmptyComposeRule()
 
   @get:Rule
-  val permissions: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+  val permissions: org.junit.rules.TestRule = allowNotifications()
 
   private val app: OfflineAiApp
     get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OfflineAiApp
