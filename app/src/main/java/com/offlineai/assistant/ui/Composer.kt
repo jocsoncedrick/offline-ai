@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +112,7 @@ fun Composer(
         onValueChange = onInput,
         modifier =
           Modifier.fillMaxWidth()
+            .testTag(MESSAGE_BOX_TAG)
             .heightIn(min = 40.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp)
             // On a physical keyboard, Enter sends and Shift+Enter starts a new line.
@@ -315,3 +317,6 @@ private fun PendingAttachment(att: Attachment, onRemove: () -> Unit) {
     }
   }
 }
+
+/** Lets tests find the message box among other text fields, such as the chat search. */
+const val MESSAGE_BOX_TAG = "message_box"

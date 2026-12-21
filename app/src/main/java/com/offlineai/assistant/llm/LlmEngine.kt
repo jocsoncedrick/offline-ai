@@ -21,6 +21,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -69,6 +70,19 @@ class LlmEngine(private val appContext: Context) {
     private set
   @Volatile private var conversation: Conversation? = null
 
+  /**
+   * Tests only: writes [standIn]'s answer a word at a time instead of a real model, so the chat
+   * can be tried on a virtual phone without the large model file. The app never sets it.
+   */
+  @Volatile private var standIn: ((String) -> String)? = null
+  @Volatile private var standInStopped = false
+
+  /** Tests only; see [standIn]. Pass null to go back to the real model. */
+  fun useStandInForTests(modelId: String, answer: ((String) -> String)?) {
+    standIn = answer
+    _state.value = if (answer != null) State.Ready(modelId, onGpu = false) else State.NotLoaded
+  }
+
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
   val contextTokens: Int
     get() =
@@ -87,6 +101,10 @@ class LlmEngine(private val appContext: Context) {
     /** Also load the part that listens to sound. It takes more memory, so only when needed. */
     withAudio: Boolean = false,
   ) {
+    if (standIn != null) {
+      _state.value = State.Ready(spec.id, onGpu = false)
+      return
+    }
     lock.withLock {
       if (engine != null && loadedModelId == spec.id && (hearsAudio || !withAudio)) return
       withContext(Dispatchers.IO) {
@@ -175,6 +193,8 @@ class LlmEngine(private val appContext: Context) {
 
   /** Frees the memory used by the model. */
   suspend fun unload() {
+    // The tests' stand-in holds no memory, and a timer left from an earlier test must not stop it.
+    if (standIn != null) return
     stop()
     lock.withLock {
       withContext(Dispatchers.IO) { closeLocked() }
@@ -193,6 +213,7 @@ class LlmEngine(private val appContext: Context) {
 
   /** Stops the answer that is being written, if any. */
   fun stop() {
+    standInStopped = true
     runCatching { conversation?.cancelProcess() }
   }
 
@@ -219,6 +240,17 @@ class LlmEngine(private val appContext: Context) {
     onThought: (String) -> Unit = {},
     onText: (String) -> Unit,
   ) {
+    standIn?.let { answer ->
+      lock.withLock {
+        standInStopped = false
+        for ((i, word) in answer(prompt).split(" ").withIndex()) {
+          if (standInStopped) break
+          delay(STAND_IN_WORD_MS)
+          onText(if (i == 0) word else " $word")
+        }
+      }
+      return
+    }
     lock.withLock {
       val current = engine ?: throw IllegalStateException("The AI model is not loaded.")
       withContext(Dispatchers.IO) {
@@ -288,6 +320,8 @@ class LlmEngine(private val appContext: Context) {
   }
 
   companion object {
+    private const val STAND_IN_WORD_MS = 60L
+
     /** True when the engine's error says the model file itself could not be read. */
     fun looksLikeDamagedFile(message: String?): Boolean {
       val text = message?.lowercase() ?: return false
