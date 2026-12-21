@@ -229,7 +229,8 @@ class PhoneTest {
 
     // The answer arrives in full and the keyboard has gone, so it doesn't cover the answer.
     waitForText("United Arab Emirates.")
-    if (keyboardCameUp) assertTrue("The keyboard should close after Send", waitFor(5_000) { !keyboardShowing() })
+    assertTrue("The keyboard should have come up when the box was tapped", keyboardCameUp)
+    assertTrue("The keyboard should close after Send", waitFor(5_000) { !keyboardShowing() })
     picture("p15-answer")
 
     // The keyboard's own Send key (Enter) sends too.
