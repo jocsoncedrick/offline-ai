@@ -380,14 +380,21 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   }
 
-  // A photo or file shared from another app is attached to the next message.
-  val sharedFile by app.sharedFile.collectAsStateWithLifecycle()
-  LaunchedEffect(sharedFile) {
-    val file = sharedFile
-    if (file != null) {
-      if (file.isImage) vm.addPhoto(file.uri) else vm.addFile(file.uri)
-      app.sharedFile.value = null
+  // Photos and files shared from another app are attached to the next message: one photo,
+  // and files up to the usual limit.
+  val sharedFiles by app.sharedFiles.collectAsStateWithLifecycle()
+  LaunchedEffect(sharedFiles) {
+    val files = sharedFiles ?: return@LaunchedEffect
+    app.sharedFiles.value = null
+    val photos = files.filter { it.isImage }
+    val others = files.filterNot { it.isImage }
+    photos.firstOrNull()?.let { vm.addPhoto(it.uri) }
+    when (others.size) {
+      0 -> {}
+      1 -> vm.addFile(others.single().uri)
+      else -> vm.addFiles(others.map { it.uri })
     }
+    if (photos.size > 1) snackbar.showSnackbar(context.getString(R.string.shared_one_photo))
   }
 
   // The shortcuts on the app icon (New chat, Ask by voice, Record a voice note) all start a fresh chat.

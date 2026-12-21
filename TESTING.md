@@ -317,3 +317,9 @@ issue #3.
 4. Tap it. The app opens on that chat with the whole answer.
 5. Open the app again while an answer is still being written after a swipe: it shows that chat
    and says the last answer is still being written; the answer appears when ready.
+
+## Sharing several files at once
+1. In My Files, select two PDFs and share them to Offline AI. Both are attached.
+2. In Gallery, select three photos and share them. The first is attached, with a note that the
+   AI looks at one photo at a time.
+3. Share a photo from an app that adds a caption. The caption is in the message box.

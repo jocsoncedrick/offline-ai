@@ -492,11 +492,11 @@
     <string name="email_you_send">You check it and send it yourself</string>
     <string name="no_mail_app_found">No email app was found on this phone.</string>
     <string name="whats_new_title">New in this version</string>
-    <string name="new_background">Answers keep going when you switch apps, and you can stop one from its notification.</string>
+    <string name="new_background">Answers keep going when you switch apps or swipe the app away, and you can stop one from its notification.</string>
     <string name="new_buttons">Answers can add to your calendar, set a timer or alarm, open Maps, open an email in your email app, or send a message in WhatsApp.</string>
     <string name="new_links">Paste a web link and ask about the page. Links and phone numbers in answers can be tapped.</string>
     <string name="new_look">Pick a light or dark look, and use the app in Arabic, in Settings.</string>
-    <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read.</string>
+    <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read, and you can share several files at once.</string>
     <string name="new_widget">Open Offline AI from a home screen widget, quick settings, or as your phone\'s assistant.</string>
     <string name="got_it">Got it</string>
     <string name="send_in_whatsapp">Send in WhatsApp</string>
@@ -535,4 +535,5 @@
     <string name="share_page_prompt">Summarise this page:</string>
     <string name="link_off">Web search is off in Settings, so the AI hasn\'t opened that link.</string>
     <string name="still_answering">The last answer is still being written. It will show here when it\'s ready.</string>
+    <string name="shared_one_photo">Only the first photo was attached. The AI can look at one photo at a time.</string>
 </resources>

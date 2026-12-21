@@ -440,3 +440,9 @@ says so.
 - `ChatRepository` remembers chats deleted since the app started and won't save them again.
   Before, an answer still being written after its chat was deleted (possible now that answers
   outlive the chat screen) saved the chat back. Restoring a backup clears that list.
+## Sharing several files, and captions (CI green, not yet run on the phone)
+- Offline AI is in the Share menu for several files at once (`SEND_MULTIPLE`): the first photo and
+  up to three files are attached (`SharedFile.fromIntent`, `ChatScreen`). If more than one photo
+  was shared, a short note says only the first was attached, since the model looks at one photo
+  at a time.
+- A caption shared with a photo or file now goes into the message box too.

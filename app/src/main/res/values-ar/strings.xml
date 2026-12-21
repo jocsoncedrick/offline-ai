@@ -511,11 +511,11 @@
     <string name="email_you_send">تراجعها وترسلها بنفسك</string>
     <string name="no_mail_app_found">لم يُعثر على تطبيق بريد في هذا الهاتف.</string>
     <string name="whats_new_title">الجديد في هذا الإصدار</string>
-    <string name="new_background">تستمر الإجابة عند الانتقال إلى تطبيق آخر، ويمكنك إيقافها من الإشعار.</string>
+    <string name="new_background">تستمر الإجابة عند الانتقال إلى تطبيق آخر أو إغلاق التطبيق من قائمة التطبيقات، ويمكنك إيقافها من الإشعار.</string>
     <string name="new_buttons">يمكن للإجابات الإضافة إلى التقويم، وضبط مؤقت أو منبه، وفتح الخرائط، وفتح رسالة في تطبيق البريد، أو إرسال رسالة عبر واتساب.</string>
     <string name="new_links">الصق رابط صفحة واسأل عنها. ويمكن الضغط على الروابط وأرقام الهواتف في الإجابات.</string>
     <string name="new_look">اختر المظهر الفاتح أو الداكن، واستخدم التطبيق بالعربية، من الإعدادات.</string>
-    <string name="new_files">يمكن قراءة الملاحظات الصوتية والتسجيلات وملفات وورد وإكسل وباوربوينت القديمة.</string>
+    <string name="new_files">يمكن قراءة الملاحظات الصوتية والتسجيلات وملفات وورد وإكسل وباوربوينت القديمة، ويمكنك مشاركة عدة ملفات معًا.</string>
     <string name="new_widget">افتح Offline AI من أداة الشاشة الرئيسية أو الإعدادات السريعة أو كمساعد هاتفك.</string>
     <string name="got_it">حسنًا</string>
     <string name="send_in_whatsapp">إرسال عبر واتساب</string>
@@ -554,4 +554,5 @@
     <string name="share_page_prompt">لخّص هذه الصفحة:</string>
     <string name="link_off">البحث على الإنترنت متوقف في الإعدادات، لذلك لم يفتح الذكاء الاصطناعي هذا الرابط.</string>
     <string name="still_answering">ما زال الرد السابق قيد الكتابة. سيظهر هنا عندما يجهز.</string>
+    <string name="shared_one_photo">أُرفقت الصورة الأولى فقط. يستطيع الذكاء الاصطناعي النظر إلى صورة واحدة في كل مرة.</string>
 </resources>
