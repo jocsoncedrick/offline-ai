@@ -172,4 +172,61 @@ class FileReadingTest {
     assertEquals(0, answers.running.value)
     scenario.close()
   }
+
+  // Files the app saves, read back on the phone: the writers and readers both run on Android itself.
+
+  @Test fun savesAWordFileAndReadsItBack() {
+    val out = ByteArrayOutputStream()
+    com.offlineai.assistant.chat.ChatWord.write("Trip plan\n\nYou:\nWhat should I pack?\n\nOffline AI:\nSunscreen & water.\nكيف الجو في دبي؟", out)
+    val text = textOf(read("Trip plan.docx", out.toByteArray()))
+    assertTrue(text, text.contains("Sunscreen & water."))
+    assertTrue(text, text.contains("كيف الجو في دبي؟"))
+  }
+
+  @Test fun savesAnExcelFileAndReadsItBack() {
+    val bytes = com.offlineai.assistant.chat.SpreadsheetExport.xlsx(listOf("Item", "Cost"), listOf(listOf("Rent", "4,500"), listOf("Salik", "40")))
+    val text = textOf(read("Costs.xlsx", bytes))
+    assertTrue(text, text.contains("Rent"))
+    assertTrue(text, text.contains("4500") || text.contains("4,500"))
+  }
+
+  @Test fun savesAPdfAndReadsItBack() {
+    val out = ByteArrayOutputStream()
+    val pages = com.offlineai.assistant.chat.ChatPdf.write("Meeting notes\n\nThe launch moves to Thursday.", out)
+    assertTrue(pages >= 1)
+    val text = textOf(read("Meeting notes.pdf", out.toByteArray()))
+    assertTrue(text, text.contains("launch moves to Thursday"))
+  }
+
+  @Test fun readsAContactCardWithOnlyAFamilyName() {
+    val card = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Haddad;Sara;;;\r\nTEL:+971500000000\r\nEND:VCARD\r\n"
+    val text = textOf(read("Sara.vcf", card.toByteArray()))
+    assertTrue(text, text.contains("Contact: Sara Haddad"))
+  }
+
+  @Test fun readsACalendarInvite() {
+    val ics =
+      "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:Team lunch\r\nDTSTART:20261222T090000Z\r\n" +
+        "DTEND:20261222T100000Z\r\nLOCATION:Dubai Mall\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    val text = textOf(read("lunch.ics", ics.toByteArray()))
+    assertTrue(text, text.contains("Team lunch"))
+    assertTrue(text, text.contains("Dubai Mall"))
+  }
+
+  @Test fun backupSavesAndRestoresChats() {
+    val root = File(app.cacheDir, "backup-test").apply { deleteRecursively(); mkdirs() }
+    val chats = File(root, "chats").apply { mkdirs() }
+    val files = File(root, "files").apply { mkdirs() }
+    val chat =
+      com.offlineai.assistant.chat.Chat(
+        "c-1", "Trip", 1, 2, listOf(com.offlineai.assistant.chat.ChatMessage("m", true, "Hello", 1))
+      )
+    File(chats, "c-1.json").writeText(chat.toJson().toString())
+    val saved = ByteArrayOutputStream()
+    assertEquals(1, com.offlineai.assistant.chat.ChatBackup.write(saved, chats, files))
+    val restoredChats = File(root, "chats2").apply { mkdirs() }
+    val result = com.offlineai.assistant.chat.ChatBackup.read(saved.toByteArray().inputStream(), restoredChats, File(root, "files2").apply { mkdirs() })
+    assertEquals(1, result!!.added)
+    root.deleteRecursively()
+  }
 }
