@@ -14,7 +14,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
  */
 object ArchiveText {
   /** The most memory a 7-Zip file may ask for to unpack, so an archive can't run the phone out of memory. */
-  const val MAX_7Z_MEMORY_KB = 64 * 1024
+  const val MAX_7Z_MEMORY_KB = 80 * 1024
 
   /** Thrown for a 7-Zip file that is locked with a password. */
   class Locked : Exception()
@@ -24,7 +24,7 @@ object ArchiveText {
     val out = ZipText.Collector(maxChars)
     val archive =
       try {
-        SevenZFile.builder().setSeekableByteChannel(channel).setMaxMemoryLimitKb(MAX_7Z_MEMORY_KB).get()
+        SevenZFile.builder().setSeekableByteChannel(channel).setMaxMemoryLimitKiB(MAX_7Z_MEMORY_KB).get()
       } catch (e: org.apache.commons.compress.PasswordRequiredException) {
         throw Locked()
       }

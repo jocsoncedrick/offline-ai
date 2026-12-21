@@ -320,7 +320,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - `ArchiveText` reads .7z, .tar, .tar.gz/.tgz and single gzip files (`notes.txt.gz`) with Apache
   Commons Compress and the xz library; `ZipText.Collector` does the same text-file picking for
   every kind of archive. A .7z is copied to the cache (100 MB at most) because it is read out of
-  order, and may ask for at most 64 MB to unpack. Locked archives say so; RAR files get a note
+  order, and may ask for at most 80 MB to unpack (enough for 7-Zip's Ultra setting). Locked archives say so; RAR files get a note
   asking for a .zip or .7z.
 
 ## Not built yet
