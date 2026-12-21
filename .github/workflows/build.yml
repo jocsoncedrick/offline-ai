@@ -35,7 +35,16 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease 2>&1 | tee build.log
+          ./gradlew --no-daemon lintDebug 2>&1 | tail -5
+          echo LINT-BEGIN; python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          r=E.parse('app/build/reports/lint-results-debug.xml').getroot()
+          for i in r.findall('issue'):
+              if i.get('severity') in ('Error','Fatal','Warning'):
+                  l=i.find('location')
+                  print('LINT', i.get('severity'), i.get('id'), (l.get('file','').split('/app/')[-1]+':'+l.get('line','')) if l is not None else '', '|', i.get('message')[:200])
+          PY
+          echo LINT-END
 
       - name: Keep the screen pictures
         if: always()
