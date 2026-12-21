@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.offlineai.assistant.answer.AnswerService
 import com.offlineai.assistant.answer.BackgroundAnswers
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -122,5 +123,19 @@ class BackgroundAnswersTest {
     val intent = shadowOf(AnswerService.stopIntent(context)).savedIntent
     assertEquals(AnswerService.ACTION_STOP, intent.action)
     assertEquals(AnswerService::class.java.name, intent.component?.className)
+  }
+
+  @Test fun remembersWhichChatIsBeingAnsweredAndSaysWhenItEnds() = kotlinx.coroutines.runBlocking {
+    val ended = mutableListOf<String>()
+    val listening = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+      answers.finishedChats.collect { ended.add(it) }
+    }
+    answers.started("chat-1")
+    assertEquals("chat-1", answers.answeringChat.value)
+    answers.finished("Done", "chat-1")
+    kotlinx.coroutines.yield()
+    assertNull(answers.answeringChat.value)
+    assertEquals(listOf("chat-1"), ended)
+    listening.cancel()
   }
 }

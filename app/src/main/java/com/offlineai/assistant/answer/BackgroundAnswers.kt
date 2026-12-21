@@ -12,7 +12,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.offlineai.assistant.R
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
@@ -35,6 +37,16 @@ class BackgroundAnswers(
   /** How many answers are being written right now. */
   val running: StateFlow<Int> = _running
 
+  private val _answeringChat = MutableStateFlow<String?>(null)
+
+  /** The chat whose answer is being written, so a screen opened again can show it. */
+  val answeringChat: StateFlow<String?> = _answeringChat
+
+  private val _finishedChats = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+  /** The chat of each answer as it ends and is saved, so a screen opened since can show it. */
+  val finishedChats: SharedFlow<String> = _finishedChats
+
   init {
     createChannels(context)
     current = this
@@ -46,10 +58,12 @@ class BackgroundAnswers(
   /**
    * Call when an answer starts.
    *
+   * @param chatId the chat the answer goes into.
    * @param stop stops that answer, for the Stop button on the notification.
    */
-  fun started(stop: (() -> Unit)? = null) {
+  fun started(chatId: String? = null, stop: (() -> Unit)? = null) {
     if (stop != null) stopper = stop
+    _answeringChat.value = chatId
     _running.update { it + 1 }
     AnswerService.start(context)
   }
@@ -63,10 +77,15 @@ class BackgroundAnswers(
    * Call when an answer ends, however it ends.
    *
    * @param answer the finished answer, or null when there is none to show (stopped or failed).
+   * @param chatId the chat the answer was saved in.
    */
-  fun finished(answer: String?) {
+  fun finished(answer: String?, chatId: String? = null) {
     _running.update { (it - 1).coerceAtLeast(0) }
-    if (_running.value == 0) stopper = null
+    if (_running.value == 0) {
+      stopper = null
+      _answeringChat.value = null
+    }
+    if (chatId != null) _finishedChats.tryEmit(chatId)
     if (answer != null && !onScreen()) notifyReady(answer)
   }
 

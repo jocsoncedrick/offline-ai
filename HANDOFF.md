@@ -426,3 +426,12 @@ says so.
   text box (`ChatViewModel.beginEdit`). They are "borrowed": taking one off doesn't delete it,
   because the earlier message still uses it. Cancelling the edit, or switching chats, takes them
   back off (`endEdit`, called from a `LaunchedEffect` in `ChatScreen` and from `detach`).
+## Answers finish even if the app is swiped away (CI green, not yet run on the phone)
+- Answers now run in `OfflineAiApp.answerScope`, not the chat screen's own scope, so closing the
+  screen part-way (swiping the app away in recent apps, or Android closing the screen to save
+  memory) no longer throws the answer away. The answer service keeps the app alive, and the
+  answer is saved when done, with the "answer is ready" notification.
+- `BackgroundAnswers.answeringChat` says which chat is being answered; a chat screen opened in
+  the meantime opens that chat, says the answer is still being written, and shows it as soon as
+  `finishedChats` says it was saved. A new question waits until then (`finishingElsewhere`), so
+  the two can't be saved over each other.

@@ -167,6 +167,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   val isAnswering: Boolean
     get() = _streaming.value != null
 
+  /**
+   * True while an answer started before this screen opened is still being written. A new
+   * question waits for it, so the two can't be saved over each other.
+   */
+  private fun finishingElsewhere(): Boolean {
+    if (job != null || app.answers.running.value == 0) return false
+    _notice.value = words(R.string.still_answering)
+    return true
+  }
+
   /** A voice note recorded in the app. */
   fun addRecording(pcm: ShortArray) {
     if (pcm.size < AudioClip.SAMPLE_RATE / 2) {
@@ -577,6 +587,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
       }
     if (body.isEmpty() || isAnswering) return false
+    if (finishingElsewhere()) return false
     if (engine.state.value !is LlmEngine.State.Ready) {
       _notice.value = words(R.string.model_not_ready)
       return false
@@ -642,6 +653,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   /** Throws away the last answer and asks the model to answer the same message again. */
   fun regenerate() {
     if (isAnswering) return
+    if (finishingElsewhere()) return
     val list = _messages.value
     val lastUserIndex = list.indexOfLast { it.fromUser }
     if (lastUserIndex < 0) return
@@ -726,10 +738,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _streamingThought.value = ""
     _status.value = null
     // Keeps the answer going if the app is switched away from (see BackgroundAnswers).
-    app.answers.started(stop = { stop() })
+    app.answers.started(answeringChatId, stop = { stop() })
     var readyText: String? = null
     job =
-      viewModelScope.launch {
+      app.answerScope.launch {
         // Save the question straight away so it is not lost if the app is closed.
         save(answeringChatId, answeringCreatedAt, shown)
 
@@ -981,7 +993,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           updateSuggestion()
         }
       }
-    job?.invokeOnCompletion { app.answers.finished(readyText) }
+    job?.invokeOnCompletion { app.answers.finished(readyText, answeringChatId) }
   }
 
   /**
@@ -1236,6 +1248,27 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun newId(): String = UUID.randomUUID().toString()
+
+  // Kept last, so every property it uses is set up first.
+  init {
+    // An answer that kept going after the chat screen was closed: show its chat again, and
+    // its answer as soon as it is saved.
+    app.answers.answeringChat.value?.let { id ->
+      openChat(id)
+      _notice.value = words(R.string.still_answering)
+    }
+    viewModelScope.launch {
+      app.answers.finishedChats.collect { id ->
+        if (id == chatId && !isAnswering && _messages.value.lastOrNull()?.fromUser != false) {
+          val chat = repository.load(id) ?: return@collect
+          if (id == chatId && !isAnswering) {
+            _messages.value = chat.messages
+            updateSuggestion()
+          }
+        }
+      }
+    }
+  }
 
   private companion object {
     const val MAX_FILES = 3

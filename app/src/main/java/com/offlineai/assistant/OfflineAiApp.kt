@@ -86,6 +86,12 @@ class OfflineAiApp : Application() {
   }
 
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+  /**
+   * Runs answers, so one carries on to the end and is saved even if the chat screen is closed
+   * part-way through, for example when the app is swiped away from the recent apps list.
+   */
+  val answerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var unloadJob: Job? = null
   @Volatile private var inForeground = false
   @Volatile private var holdUntil = 0L
