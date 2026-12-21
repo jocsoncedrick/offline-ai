@@ -325,6 +325,10 @@ issue #3.
 3. Share a photo from an app that adds a caption. The caption is in the message box.
 
 ## 7-Zip and .tar.gz archives
+The virtual phone test (`FileReadingTest`) already attaches a .7z, a .tar.gz, a WhatsApp .zip,
+a saved email, an Arabic text file and a .rar through the phone's own file sharing, and checks
+that the answering notification comes and goes. These steps check real files from real apps.
+
 1. On a computer, put a .txt and a photo in a .7z file (7-Zip or WinRAR) and send it to the phone.
 2. Attach it in the app. The note should show the text file under "File:" and count the photo.
 3. Do the same with a .tar.gz, and with a .7z locked with a password: the locked one should say
