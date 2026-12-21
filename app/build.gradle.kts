@@ -59,7 +59,11 @@ android {
     buildConfig = true
   }
 
-  packaging { jniLibs { pickFirsts.add("**/liblitertlm_jni.so") } }
+  packaging {
+    jniLibs { pickFirsts.add("**/liblitertlm_jni.so") }
+    // The Apache libraries each carry the same licence files.
+    resources { excludes += listOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES") }
+  }
 
   testOptions {
     unitTests {
@@ -111,6 +115,9 @@ dependencies {
   implementation(libs.androidx.fragment)
   // Reads the text of PDF files on the phone (no network).
   implementation(libs.pdfbox.android)
+  // Reads 7-Zip and .tar archives; xz unpacks 7-Zip's LZMA and LZMA2.
+  implementation(libs.commons.compress)
+  implementation(libs.xz)
   implementation(libs.litertlm)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)

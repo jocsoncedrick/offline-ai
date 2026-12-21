@@ -21,43 +21,62 @@ object ZipText {
 
   /** The archive's text, or null when it holds no text file (or is not a zip archive). */
   fun extract(input: InputStream, maxChars: Int): String? {
-    val out = StringBuilder()
-    var total = 0
-    var other = 0
-    var seen = 0
+    val out = Collector(maxChars)
     ZipInputStream(input).use { zip ->
-      while (seen < MAX_ENTRIES && total < MAX_BYTES && out.length < maxChars) {
+      while (out.wantsMore()) {
         val entry = zip.nextEntry ?: break
-        seen++
-        if (entry.isDirectory) continue
-        val name = entry.name.substringAfterLast('/')
-        // Mac archives carry hidden copies of every file: they are not the person's files.
-        if (entry.name.startsWith("__MACOSX/") || name.startsWith(".")) continue
-        if (TEXT_ENDINGS.none { name.lowercase().endsWith(it) }) {
-          other++
-          continue
-        }
-        val bytes = zip.readNBytes(MAX_BYTES - total)
-        total += bytes.size
-        var text = TextDecoding.decode(bytes) ?: continue
-        text =
-          when {
-            PageText.isSavedPage(name, text) -> PageText.extract(text, maxChars)
-            RtfText.isRtf(text) -> RtfText.extract(text, maxChars)
-            CalendarText.isCalendar(text) || CalendarText.isContact(text) ->
-              CalendarText.extract(text, maxChars).ifBlank { text }
-            else -> text
-          }
-        if (text.isBlank()) continue
-        if (out.isNotEmpty()) out.append("\n\n")
-        out.append("File: ").append(entry.name).append('\n').append(text.trim())
+        out.add(entry.name, entry.isDirectory) { limit -> zip.readNBytes(limit) }
       }
     }
-    if (out.isEmpty()) return null
-    if (other > 0 && out.length < maxChars) {
-      out.append("\n\n(").append(other).append(if (other == 1) " other file" else " other files")
-      out.append(" in the archive, such as pictures, could not be read.)")
+    return out.result()
+  }
+
+  /**
+   * Gathers the text files of any kind of archive (.zip, .7z, .tar), one entry at a time, within
+   * [MAX_ENTRIES], [MAX_BYTES] and the character limit.
+   */
+  class Collector(private val maxChars: Int) {
+    private val out = StringBuilder()
+    private var total = 0
+    private var other = 0
+    private var seen = 0
+
+    fun wantsMore(): Boolean = seen < MAX_ENTRIES && total < MAX_BYTES && out.length < maxChars
+
+    /** Looks at one entry; [read] gives up to the number of bytes asked for. */
+    fun add(path: String, isDirectory: Boolean, read: (Int) -> ByteArray) {
+      seen++
+      if (isDirectory) return
+      val name = path.substringAfterLast('/')
+      // Mac archives carry hidden copies of every file: they are not the person's files.
+      if (path.startsWith("__MACOSX/") || name.startsWith(".") || name.isEmpty()) return
+      if (TEXT_ENDINGS.none { name.lowercase().endsWith(it) }) {
+        other++
+        return
+      }
+      val bytes = read(MAX_BYTES - total)
+      total += bytes.size
+      var text = TextDecoding.decode(bytes) ?: return
+      text =
+        when {
+          PageText.isSavedPage(name, text) -> PageText.extract(text, maxChars)
+          RtfText.isRtf(text) -> RtfText.extract(text, maxChars)
+          CalendarText.isCalendar(text) || CalendarText.isContact(text) ->
+            CalendarText.extract(text, maxChars).ifBlank { text }
+          else -> text
+        }
+      if (text.isBlank()) return
+      if (out.isNotEmpty()) out.append("\n\n")
+      out.append("File: ").append(path.removePrefix("./")).append('\n').append(text.trim())
     }
-    return out.toString().take(maxChars)
+
+    fun result(): String? {
+      if (out.isEmpty()) return null
+      if (other > 0 && out.length < maxChars) {
+        out.append("\n\n(").append(other).append(if (other == 1) " other file" else " other files")
+        out.append(" in the archive, such as pictures, could not be read.)")
+      }
+      return out.toString().take(maxChars)
+    }
   }
 }

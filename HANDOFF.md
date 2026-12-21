@@ -316,8 +316,16 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Needs the phone:** adding the widget from Samsung's widget list, how it looks with One UI's
   colours, and adding the quick settings button with the panel's edit (pencil) button.
 
+## 7-Zip and .tar.gz archives
+- `ArchiveText` reads .7z, .tar, .tar.gz/.tgz and single gzip files (`notes.txt.gz`) with Apache
+  Commons Compress and the xz library; `ZipText.Collector` does the same text-file picking for
+  every kind of archive. A .7z is copied to the cache (100 MB at most) because it is read out of
+  order, and may ask for at most 80 MB to unpack (enough for 7-Zip's Ultra setting). Locked archives say so; RAR files get a note
+  asking for a .zip or .7z.
+
 ## Not built yet
-- .rar/.7z files. Prayer times: Mark said to skip them.
+- RAR files: the free readers only open the older RAR 4 kind, so the app asks for a .zip or .7z
+  instead. Prayer times: Mark said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).

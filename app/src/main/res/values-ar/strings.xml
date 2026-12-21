@@ -478,7 +478,7 @@
     <string name="attach_password_or_damaged">تعذّرت قراءة %1$s. ربما يكون محميًا بكلمة مرور أو تالفًا.</string>
     <string name="attach_zip_no_text">لا يحتوي %1$s على ملفات نصية يستطيع الذكاء الاصطناعي قراءتها. يمكنه قراءة ملفات txt وcsv والملفات المشابهة داخل ملف zip.</string>
     <string name="attach_zip_not_opened">تعذّر فتح %1$s. ربما يكون محميًا بكلمة مرور أو تالفًا.</string>
-    <string name="attach_unsupported">لا يمكن قراءة %1$s بعد. يمكن قراءة الملفات النصية وملفات PDF وWord (docx وdoc) وExcel (xlsx وxls) وPowerPoint (pptx وppt) وOpenDocument (odt وods وodp) وRich Text (rtf) والرسائل المحفوظة (eml وmsg من Outlook) والكتب الإلكترونية (epub) وملفات zip التي تضم نصوصًا، والتسجيلات الصوتية. أما الملفات الأخرى، فانسخ نصها والصقه في الرسالة.</string>
+    <string name="attach_unsupported">لا يمكن قراءة %1$s بعد. يمكن قراءة الملفات النصية وملفات PDF وWord (docx وdoc) وExcel (xlsx وxls) وPowerPoint (pptx وppt) وOpenDocument (odt وods وodp) وRich Text (rtf) والرسائل المحفوظة (eml وmsg من Outlook) والكتب الإلكترونية (epub) والملفات المضغوطة التي تضم نصوصًا (zip و7z وtar.gz)، والتسجيلات الصوتية. أما الملفات الأخرى، فانسخ نصها والصقه في الرسالة.</string>
     <string name="attach_not_text">%1$s ليس ملفًا نصيًا، لذا لا يستطيع الذكاء الاصطناعي قراءته. الملفات النصية هي الأنسب.</string>
     <string name="attach_empty">%1$s فارغ.</string>
     <string name="attach_part_read">%1$s طويل، لذا قُرئ جزؤه الأول فقط (نحو %2$s كلمة).</string>
@@ -555,4 +555,7 @@
     <string name="link_off">البحث على الإنترنت متوقف في الإعدادات، لذلك لم يفتح الذكاء الاصطناعي هذا الرابط.</string>
     <string name="still_answering">ما زال الرد السابق قيد الكتابة. سيظهر هنا عندما يجهز.</string>
     <string name="shared_one_photo">أُرفقت الصورة الأولى فقط. يستطيع الذكاء الاصطناعي النظر إلى صورة واحدة في كل مرة.</string>
+    <string name="attach_rar">%1$s ملف RAR، ولا يستطيع التطبيق فتحه. احفظه كملف ‎.zip أو ‎.7z ثم أرفقه.</string>
+    <string name="attach_archive_locked">%1$s مقفل بكلمة مرور، لذا لا يمكن قراءته. فك ضغطه على جهاز كمبيوتر ثم أرفق الملفات.</string>
+    <string name="attach_archive_too_big">%1$s أكبر من 100 ميغابايت، لذا لا يمكن قراءته. أرفق الملفات النصية التي بداخله بدلًا منه.</string>
 </resources>

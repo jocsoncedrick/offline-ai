@@ -459,7 +459,7 @@
     <string name="attach_password_or_damaged">%1$s could not be read. It may be password-protected or damaged.</string>
     <string name="attach_zip_no_text">%1$s has no text files the AI can read. It can read the .txt, .csv and similar files in a .zip.</string>
     <string name="attach_zip_not_opened">%1$s could not be opened. It may be password-protected or damaged.</string>
-    <string name="attach_unsupported">%1$s can\'t be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), saved emails (.eml and Outlook .msg), e-books (.epub), .zip files of text and sound recordings work. For other files, copy the text and paste it into the message.</string>
+    <string name="attach_unsupported">%1$s can\'t be read yet. Text files, PDFs, Word (.docx and .doc), Excel (.xlsx and .xls), PowerPoint (.pptx and .ppt), OpenDocument (.odt, .ods, .odp), Rich Text (.rtf), saved emails (.eml and Outlook .msg), e-books (.epub), archives of text files (.zip, .7z, .tar.gz) and sound recordings work. For other files, copy the text and paste it into the message.</string>
     <string name="attach_not_text">%1$s isn\'t a text file, so the AI can\'t read it. Text files work best.</string>
     <string name="attach_empty">%1$s is empty.</string>
     <string name="attach_part_read">%1$s is long, so only its first part (about %2$s words) was read.</string>
@@ -536,4 +536,7 @@
     <string name="link_off">Web search is off in Settings, so the AI hasn\'t opened that link.</string>
     <string name="still_answering">The last answer is still being written. It will show here when it\'s ready.</string>
     <string name="shared_one_photo">Only the first photo was attached. The AI can look at one photo at a time.</string>
+    <string name="attach_rar">%1$s is a RAR file, which the app can\'t open. Save it as a .zip or .7z file and attach that instead.</string>
+    <string name="attach_archive_locked">%1$s is locked with a password, so it can\'t be read. Unpack it on a computer and attach the files instead.</string>
+    <string name="attach_archive_too_big">%1$s is bigger than 100 MB, so it can\'t be read. Attach the text files inside it instead.</string>
 </resources>
