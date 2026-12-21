@@ -193,6 +193,8 @@ class LlmEngine(private val appContext: Context) {
 
   /** Frees the memory used by the model. */
   suspend fun unload() {
+    // The tests' stand-in holds no memory, and a timer left from an earlier test must not stop it.
+    if (standIn != null) return
     stop()
     lock.withLock {
       withContext(Dispatchers.IO) { closeLocked() }
