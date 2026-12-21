@@ -310,3 +310,10 @@ issue #3.
 3. Change the words and send. The new answer should talk about the same photo.
 4. Start another edit and tap Cancel. The photo goes away from above the text box, and the
    earlier message still shows its photo.
+## Answer finishes after swiping the app away
+1. Ask something long, like "Write a 400-word story about a falcon".
+2. While it is writing, open recent apps and swipe Offline AI away.
+3. The "Writing your answer" notification should stay, then change to "Your answer is ready".
+4. Tap it. The app opens on that chat with the whole answer.
+5. Open the app again while an answer is still being written after a swipe: it shows that chat
+   and says the last answer is still being written; the answer appears when ready.
