@@ -345,6 +345,42 @@ class PhoneTest {
     picture("p22-arabic-side-menu")
   }
 
+  @Test fun continueAfterStopAndAnswerAgain() {
+    withStandInModel()
+    var calls = 0
+    useStandIn {
+      calls++
+      when (calls) {
+        1 -> (1..200).joinToString(" ") { "part$it" }
+        2 -> "and that is the rest of the answer."
+        else -> "Here is a fresh answer instead."
+      }
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextInput("Tell me a long story")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("part5")
+    compose.onNodeWithContentDescription("Stop answering").performClick()
+    waitForText("Stopped")
+
+    // Continue asks the AI to carry on where it stopped.
+    compose.onNodeWithText("Continue").performClick()
+    waitForText("that is the rest of the answer.")
+    picture("p23-continued")
+
+    // Answer again replaces the newest answer with a new one.
+    waitOrFail("the Answer again button") { shows("Answer again") }
+    compose.onNode(hasContentDescription("Answer again") or hasText("Answer again"), useUnmergedTree = true).performClick()
+    waitForText("Here is a fresh answer instead.")
+    waitOrFail("the old answer to go") {
+      compose.onAllNodes(hasText("that is the rest of the answer.", substring = true)).fetchSemanticsNodes().isEmpty()
+    }
+    picture("p24-answered-again")
+    assertEquals(3, calls)
+  }
+
   private fun useStandIn(answer: (String) -> String) =
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, answer) }
 
