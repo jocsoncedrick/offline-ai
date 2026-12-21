@@ -420,3 +420,9 @@ says so.
   They are left behind when an earlier message is edited, or when something is attached and the
   app closes before it is sent. Backups include every file, so this keeps them smaller too.
 - If any chat file can't be read, nothing is deleted (`ChatRepository.attachmentIdsInUse` returns null).
+
+## Editing a message keeps its photos and files (CI green, not yet run on the phone)
+- "Edit and ask again" puts the earlier message's photos, recordings and files back above the
+  text box (`ChatViewModel.beginEdit`). They are "borrowed": taking one off doesn't delete it,
+  because the earlier message still uses it. Cancelling the edit, or switching chats, takes them
+  back off (`endEdit`, called from a `LaunchedEffect` in `ChatScreen` and from `detach`).

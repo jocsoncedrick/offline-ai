@@ -272,9 +272,31 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     return false
   }
 
+  /**
+   * Photos and files put back for an earlier message that is being edited. They still belong
+   * to that message, so taking one off the new message must not delete it from the phone.
+   */
+  private var borrowed = emptySet<String>()
+
   fun removePending(a: Attachment) {
     _pending.value = _pending.value - a
-    store.delete(listOf(a))
+    if (a.id !in borrowed) store.delete(listOf(a))
+  }
+
+  /** Puts an earlier message's photos and files back, ready to send again with the edited text. */
+  fun beginEdit(message: ChatMessage) {
+    endEdit()
+    val own = _pending.value
+    val back = message.attachments.filter { a -> own.none { it.id == a.id } }
+    borrowed = back.map { it.id }.toSet()
+    _pending.value = back + own
+  }
+
+  /** Takes back the photos and files that [beginEdit] put back, when the edit is dropped. */
+  fun endEdit() {
+    if (borrowed.isEmpty()) return
+    _pending.value = _pending.value.filter { it.id !in borrowed }
+    borrowed = emptySet()
   }
 
   /** The message text with the contents of attached text files in front of it. */
@@ -323,6 +345,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   /** Leaves the current chat. An answer still being written is stopped and saved. */
   private fun detach() {
+    endEdit()
     stop()
     mobileDataAnswer?.complete(false)
     generation++
@@ -499,7 +522,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       running?.join()
       repository.deleteAll()
-      store.deleteAll()
+      // A photo or file attached but not sent yet stays, ready to send.
+      val keep = _pending.value.map { it.id }.toSet()
+      kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        store.deleteUnused(keep, now = System.currentTimeMillis() + 1, minAgeMs = 0)
+      }
     }
   }
 
@@ -598,6 +625,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       )
     _messages.value = earlier + userMessage
     _pending.value = emptyList()
+    borrowed = emptySet()
     answer(
       earlier,
       prompt,
