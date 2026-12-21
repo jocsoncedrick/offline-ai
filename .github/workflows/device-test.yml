@@ -18,8 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Android 12 is the oldest the app runs on; Android 14 is a typical phone today.
-        api-level: [31, 34]
+        # Android 12 is the oldest the app runs on; Android 14 is a typical phone today; Android 15
+        # is the first that always draws apps under the status and navigation bars.
+        api-level: [31, 34, 35]
     name: phone-test (Android API ${{ matrix.api-level }})
     steps:
       - uses: actions/checkout@v6
