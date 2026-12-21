@@ -78,9 +78,12 @@ class LlmEngine(private val appContext: Context) {
   @Volatile private var standInStopped = false
 
   /** Tests only; see [standIn]. Pass null to go back to the real model. */
-  fun useStandInForTests(modelId: String, answer: ((String) -> String)?) {
-    standIn = answer
-    _state.value = if (answer != null) State.Ready(modelId, onGpu = false) else State.NotLoaded
+  suspend fun useStandInForTests(modelId: String, answer: ((String) -> String)?) {
+    // Waits for a load that is already under way, so it can't overwrite the state set here.
+    lock.withLock {
+      standIn = answer
+      _state.value = if (answer != null) State.Ready(modelId, onGpu = false) else State.NotLoaded
+    }
   }
 
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
@@ -106,6 +109,10 @@ class LlmEngine(private val appContext: Context) {
       return
     }
     lock.withLock {
+      if (standIn != null) {
+        _state.value = State.Ready(spec.id, onGpu = false)
+        return
+      }
       if (engine != null && loadedModelId == spec.id && (hearsAudio || !withAudio)) return
       withContext(Dispatchers.IO) {
         closeLocked()
