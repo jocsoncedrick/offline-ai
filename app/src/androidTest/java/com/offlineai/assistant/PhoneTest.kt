@@ -271,6 +271,58 @@ class PhoneTest {
     assertTrue(saved!!.messages.last().text.endsWith("word40 finished."))
   }
 
+  @Test fun stopKeepsWhatWasWrittenSoFar() {
+    withStandInModel()
+    val long = (1..200).joinToString(" ") { "word$it" }
+    app.engine.useStandInForTests(Models.E2B.id) { long }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextInput("Write two hundred words")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("word5")
+    compose.onNodeWithContentDescription("Stop answering").performClick()
+    waitForText("Stopped")
+    picture("p17-stopped")
+    Thread.sleep(2_000)
+    assertTrue(compose.onAllNodes(hasText("word200", substring = true)).fetchSemanticsNodes().isEmpty())
+    val saved = runBlocking { app.chats.load(app.chats.summaries.value.first().id) }!!
+    val kept = saved.messages.last().text
+    assertTrue("Kept: $kept", kept.startsWith("word1 word2") && !kept.contains("word200"))
+  }
+
+  @Test fun emailAndMessageAnswersGetTheirButtons() {
+    withStandInModel()
+    app.engine.useStandInForTests(Models.E2B.id) { prompt ->
+      if (prompt.contains("email", ignoreCase = true)) {
+        "Subject: January rent\n\nHi Sara,\n\nThe January rent is ready and I will transfer it on Monday.\n\nBest regards,\nMark"
+      } else {
+        "Sorry Ali, I'm running about 15 minutes late. See you soon."
+      }
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+
+    compose.onNode(box).performTextInput("Write an email to sara@example.com about the January rent")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("transfer it on Monday")
+    waitOrFail("the Open in email app button") { shows("Open in email app") }
+    picture("p18-email-button")
+
+    compose.onNode(box).performTextInput("Write a WhatsApp message to Ali saying I'm running late")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("See you soon.")
+    // The virtual phone has no WhatsApp, so the button offers the phone's share menu instead.
+    waitOrFail("the Send in WhatsApp or Send as a message button") {
+      shows("Send in WhatsApp") || shows("Send as a message")
+    }
+    picture("p19-message-button")
+  }
+
+  private fun shows(label: String): Boolean =
+    compose.onAllNodes(hasText(label) or hasContentDescription(label), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
   private fun waitOrFail(what: String, check: () -> Boolean) {
     if (!waitFor(20_000, check)) {
       runCatching { picture("failed-waiting-for-" + what.filter { it.isLetterOrDigit() }.take(20)) }
