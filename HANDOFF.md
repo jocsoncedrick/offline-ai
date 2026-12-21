@@ -435,3 +435,8 @@ says so.
   the meantime opens that chat, says the answer is still being written, and shows it as soon as
   `finishedChats` says it was saved. A new question waits until then (`finishingElsewhere`), so
   the two can't be saved over each other.
+
+## A deleted chat stays deleted (CI green)
+- `ChatRepository` remembers chats deleted since the app started and won't save them again.
+  Before, an answer still being written after its chat was deleted (possible now that answers
+  outlive the chat screen) saved the chat back. Restoring a backup clears that list.
