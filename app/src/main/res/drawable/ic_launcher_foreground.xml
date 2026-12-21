@@ -1,14 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A speech bubble with a small spark: a private assistant. -->
+<!-- The letters AI under a crossed-out Wi-Fi sign: AI that works without internet. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,36h32a8,8 0,0 1,8 8v18a8,8 0,0 1,-8 8H52l-10,9v-9h-4a8,8 0,0 1,-8 -8V44a8,8 0,0 1,8 -8z" />
-    <path
-        android:fillColor="#2F6B4F"
-        android:pathData="M54,43l2.6,6.4L63,52l-6.4,2.6L54,61l-2.6,-6.4L45,52l6.4,-2.6z" />
+    <group android:pivotX="54" android:pivotY="55" android:scaleX="1.15" android:scaleY="1.15">
+        <path
+            android:pathData="M50.04,46.54A5.6,5.6 0,0 1 57.96,46.54"
+            android:strokeColor="#78E6C8"
+            android:strokeWidth="3.1"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M46.08,42.58A11.2,11.2 0,0 1 61.92,42.58"
+            android:strokeColor="#78E6C8"
+            android:strokeWidth="3.1"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M42.12,38.62A16.8,16.8 0,0 1 65.88,38.62"
+            android:strokeColor="#78E6C8"
+            android:strokeWidth="3.1"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#78E6C8"
+            android:fillType="evenOdd"
+            android:pathData="M51.7,50.5a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" />
+        <path
+            android:pathData="M40.5,33.0L67.5,51.0"
+            android:strokeColor="#E85046"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M41.2,77L47.800000000000004,55L52.6,55L59.2,77L54.800000000000004,77L53.5,72.6L46.900000000000006,72.6L45.6,77ZM48.0,68.8L52.400000000000006,68.8L50.2,61.2Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M62.2,55h4.6v22h-4.6z" />
+    </group>
 </vector>
