@@ -100,8 +100,15 @@ class PhoneTest {
     TestStorage().openOutputFile("$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
-  private fun waitForText(text: String) =
-    compose.waitUntil(20_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+  private fun waitForText(text: String) {
+    try {
+      compose.waitUntil(20_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+      // Say what was missing, with the engine's state and a picture of the screen.
+      runCatching { picture("failed-waiting-for-" + text.filter { it.isLetterOrDigit() }.take(20)) }
+      throw AssertionError("Never saw \"$text\"; engine: ${app.engine.state.value}", e)
+    }
+  }
 
   @Test fun firstLaunchOffersTheDownload() {
     open()
@@ -218,7 +225,7 @@ class PhoneTest {
     app.engine.useStandInForTests(Models.E2B.id) { ANSWER }
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
-    compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
 
     // Tapping the message box brings up the keyboard on the virtual phone.
     compose.onNode(box).performClick()
@@ -237,7 +244,7 @@ class PhoneTest {
     compose.onNode(box).performClick()
     compose.onNode(box).performTextInput("And of Oman?")
     compose.onNode(box).performImeAction()
-    compose.waitUntil(20_000) {
+    waitOrFail("a second answer after Enter") {
       compose.onAllNodes(hasText("United Arab Emirates.", substring = true)).fetchSemanticsNodes().size == 2
     }
     assertFalse(keyboardShowing())
@@ -249,7 +256,7 @@ class PhoneTest {
     app.engine.useStandInForTests(Models.E2B.id) { long }
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
-    compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     compose.onNode(box).performTextInput("Write forty words")
     compose.onNodeWithContentDescription("Send").performClick()
     waitForText("word3")
@@ -262,6 +269,13 @@ class PhoneTest {
     picture("p16-finished-in-background")
     val saved = runBlocking { app.chats.load(app.chats.summaries.value.first().id) }
     assertTrue(saved!!.messages.last().text.endsWith("word40 finished."))
+  }
+
+  private fun waitOrFail(what: String, check: () -> Boolean) {
+    if (!waitFor(20_000, check)) {
+      runCatching { picture("failed-waiting-for-" + what.filter { it.isLetterOrDigit() }.take(20)) }
+      throw AssertionError("Never saw $what; engine: ${app.engine.state.value}")
+    }
   }
 
   private fun keyboardShowing(): Boolean {
