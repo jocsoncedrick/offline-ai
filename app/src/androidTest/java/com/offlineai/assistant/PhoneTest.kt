@@ -197,7 +197,6 @@ class PhoneTest {
     assertNotNull(runBlocking { app.chats.load(SEEDED[0]) })
   }
 
-  private companion object {
-    val SEEDED = listOf("phone-test-rent", "phone-test-oman")
-  }
+  /** Fresh ids each run: the app won't save a chat again once it was deleted while running. */
+  private val SEEDED = System.nanoTime().let { listOf("phone-test-rent-$it", "phone-test-oman-$it") }
 }
