@@ -41,6 +41,12 @@ class ChatRepository(context: Context) {
 
   private fun fileFor(id: String) = File(dir, "$id.json")
 
+  /**
+   * Chats deleted since the app started. An answer still being written for one of them isn't
+   * saved when it ends, so a chat you deleted never comes back.
+   */
+  private val deleted: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
   suspend fun loadSummaries() =
     withContext(Dispatchers.IO) {
       val pinned = pinnedIds()
@@ -101,6 +107,7 @@ class ChatRepository(context: Context) {
 
   suspend fun save(chat: Chat) =
     withContext(Dispatchers.IO) {
+      if (chat.id in deleted) return@withContext
       try {
         // Write to a temporary file first so a crash cannot leave a half-written chat.
         val tmp = File(dir, "${chat.id}.tmp")
@@ -130,11 +137,12 @@ class ChatRepository(context: Context) {
   /** Adds the chats in a backup to this phone. Returns null if it is not an Offline AI backup. */
   suspend fun restoreFrom(input: InputStream): ChatBackup.Result? {
     val result = withContext(Dispatchers.IO) { ChatBackup.read(input, dir, attachmentsDir) }
+    // Chats brought back from a backup can be saved again.
+    if (result != null) deleted.clear()
     if (result != null) loadSummaries()
     return result
   }
 
-  /** One line saying how many chats are saved and how much room they and their files take. */
   /** How many chats are saved, and how many bytes they and their files use. */
   suspend fun storageCounts(): Pair<Int, Long> =
     withContext(Dispatchers.IO) {
@@ -157,6 +165,7 @@ class ChatRepository(context: Context) {
 
   suspend fun delete(id: String) =
     withContext(Dispatchers.IO) {
+      deleted.add(id)
       if (id in pinnedIds()) setPinned(id, false)
       fileFor(id).delete()
       _summaries.value = _summaries.value.filter { it.id != id }
@@ -164,7 +173,11 @@ class ChatRepository(context: Context) {
 
   suspend fun deleteAll() =
     withContext(Dispatchers.IO) {
-      dir.listFiles()?.forEach { it.delete() }
+      _summaries.value.forEach { deleted.add(it.id) }
+      dir.listFiles()?.forEach { f ->
+        if (f.name.endsWith(".json")) deleted.add(f.name.removeSuffix(".json"))
+        f.delete()
+      }
       pins.edit().remove(KEY_PINNED).apply()
       _summaries.value = emptyList()
     }
