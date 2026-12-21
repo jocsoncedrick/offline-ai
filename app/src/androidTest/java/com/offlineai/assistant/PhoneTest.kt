@@ -29,6 +29,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import java.io.File
+import androidx.compose.ui.test.performImeAction
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -63,6 +69,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    app.engine.useStandInForTests(Models.E2B.id, null)
     runBlocking { SEEDED.forEach { app.chats.delete(it) } }
     startClean()
   }
@@ -204,6 +211,76 @@ class PhoneTest {
     assertNotNull(runBlocking { app.chats.load(SEEDED[0]) })
   }
 
+  @Test fun askingShowsTheAnswerAndClosesTheKeyboard() {
+    withStandInModel()
+    app.engine.useStandInForTests(Models.E2B.id) { ANSWER }
+    open()
+    val box = hasSetTextAction()
+    compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+
+    // Tapping the message box brings up the keyboard on the virtual phone.
+    compose.onNode(box).performClick()
+    val keyboardCameUp = waitFor(5_000) { keyboardShowing() }
+    compose.onNode(box).performTextInput("What is the capital of the UAE?")
+    picture("p14-asking")
+    compose.onNodeWithContentDescription("Send").performClick()
+
+    // The answer arrives in full and the keyboard has gone, so it doesn't cover the answer.
+    waitForText("United Arab Emirates.")
+    if (keyboardCameUp) assertTrue("The keyboard should close after Send", waitFor(5_000) { !keyboardShowing() })
+    picture("p15-answer")
+
+    // The keyboard's own Send key (Enter) sends too.
+    compose.onNode(box).performClick()
+    compose.onNode(box).performTextInput("And of Oman?")
+    compose.onNode(box).performImeAction()
+    compose.waitUntil(20_000) {
+      compose.onAllNodes(hasText("United Arab Emirates.", substring = true)).fetchSemanticsNodes().size == 2
+    }
+    assertFalse(keyboardShowing())
+  }
+
+  @Test fun answerKeepsGoingWhileTheAppIsInTheBackground() {
+    withStandInModel()
+    val long = (1..40).joinToString(" ") { "word$it" } + " finished."
+    app.engine.useStandInForTests(Models.E2B.id) { long }
+    open()
+    val box = hasSetTextAction()
+    compose.waitUntil(20_000) { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextInput("Write forty words")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("word3")
+
+    // Switch away mid-answer, as when another app is opened, and come back later.
+    scenario!!.moveToState(Lifecycle.State.CREATED)
+    Thread.sleep(5_000)
+    scenario!!.moveToState(Lifecycle.State.RESUMED)
+    waitForText("finished.")
+    picture("p16-finished-in-background")
+    val saved = runBlocking { app.chats.load(app.chats.summaries.value.first().id) }
+    assertTrue(saved!!.messages.last().text.endsWith("word40 finished."))
+  }
+
+  private fun keyboardShowing(): Boolean {
+    var shown = false
+    scenario?.onActivity { activity ->
+      shown = ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    }
+    return shown
+  }
+
+  private fun waitFor(ms: Long, check: () -> Boolean): Boolean {
+    val end = System.currentTimeMillis() + ms
+    while (System.currentTimeMillis() < end) {
+      compose.waitForIdle()
+      if (check()) return true
+      Thread.sleep(100)
+    }
+    return check()
+  }
+
   /** Fresh ids each run: the app won't save a chat again once it was deleted while running. */
+  private val ANSWER = "Abu Dhabi is the capital of the United Arab Emirates."
+
   private val SEEDED = System.nanoTime().let { listOf("phone-test-rent-$it", "phone-test-oman-$it") }
 }
