@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
@@ -80,7 +81,13 @@ class PhoneTest {
 
   private fun picture(name: String) {
     compose.waitForIdle()
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+    // A menu or a dialog opens a second window; then take the whole screen so both show.
+    val bitmap =
+      if (compose.onAllNodes(isRoot()).fetchSemanticsNodes().size == 1) {
+        compose.onRoot().captureToImage().asAndroidBitmap()
+      } else {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+      }
     TestStorage().openOutputFile("$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
