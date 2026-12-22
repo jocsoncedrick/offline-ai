@@ -12,6 +12,8 @@ class DurationsTest {
   @Test
   fun timeBetweenClockTimes() {
     assertEquals("8 hours 25 minutes (8.42 hours)", calc("hours between 9:15 am and 5:40 pm"))
+    assertEquals("265 minutes (4 hours 25 minutes)", calc("how many minutes from 9:45 am to 2:10 pm"))
+    assertEquals("40 minutes", calc("how many minutes from 9:45 am to 10:25 am"))
     assertEquals("8 hours 30 minutes (8.5 hours), running past midnight", calc("time from 22:00 to 06:30"))
     assertEquals("3 hours 45 minutes (3.75 hours)", calc("how long is it from 8:30am to 12:15pm"))
     assertEquals("8 hours", calc("from 9 am to 5 pm"))
