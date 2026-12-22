@@ -222,10 +222,27 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   // Backups of all chats, saved to and read from a place the person picks.
   val showResult: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) } }
+  // A backup can be locked with a password. The password is kept only in memory until the file
+  // is saved; if the app was closed while the file picker was open, the backup is not saved
+  // without the lock the person asked for.
+  var askBackupPassword by remember { mutableStateOf(false) }
+  var backupPassword by remember { mutableStateOf<CharArray?>(null) }
+  var backupLocked by rememberSaveable { mutableStateOf(false) }
   val saveBackup =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-      if (uri != null) vm.backup(uri, showResult)
+      val password = backupPassword
+      backupPassword = null
+      val wantedLock = backupLocked
+      backupLocked = false
+      when {
+        uri == null -> password?.fill(' ')
+        wantedLock && password == null -> showResult(context.getString(R.string.backup_failed))
+        else -> vm.backup(uri, password, showResult)
+      }
     }
+  // A locked backup asks for its password, and again if it was wrong.
+  var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+  var restoreWrong by remember { mutableStateOf(false) }
   // "Save as PDF" from the history list: remember which chat, then ask where to save it.
   var pdfChatId by rememberSaveable { mutableStateOf<String?>(null) }
   val savePdf =
@@ -248,7 +265,9 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     }
   val openBackup =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-      if (uri != null) vm.restore(uri, showResult)
+      if (uri != null) {
+        vm.restore(uri, null, { wrong -> restoreUri = uri; restoreWrong = wrong }, showResult)
+      }
     }
   val takePicture =
     rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -536,7 +555,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         onBackup = {
           scope.launch { drawerState.close() }
           app.holdModel()
-          saveBackup.launch("Off-Grid AI chats ${java.time.LocalDate.now()}.zip")
+          askBackupPassword = true
         },
         onRestore = {
           scope.launch { drawerState.close() }
@@ -1088,6 +1107,30 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         }
       },
       dismissButton = { TextButton(onClick = { chatToDelete = null }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
+
+  if (askBackupPassword) {
+    BackupPasswordDialog(
+      onSave = { password ->
+        askBackupPassword = false
+        backupPassword = password
+        backupLocked = password != null
+        saveBackup.launch("Off-Grid AI chats ${java.time.LocalDate.now()}.zip")
+      },
+      onCancel = { askBackupPassword = false },
+    )
+  }
+
+  val lockedBackup = restoreUri
+  if (lockedBackup != null) {
+    RestorePasswordDialog(
+      wrong = restoreWrong,
+      onOpen = { password ->
+        restoreUri = null
+        vm.restore(lockedBackup, password, { wrong -> restoreUri = lockedBackup; restoreWrong = wrong }, showResult)
+      },
+      onCancel = { restoreUri = null },
     )
   }
 
