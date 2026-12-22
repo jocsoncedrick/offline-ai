@@ -184,6 +184,8 @@ class PhoneTest {
     val missing =
       compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { node ->
         val c = node.config
+        // Off-screen parts of a scrolled screen have no size; they are checked once scrolled into view.
+        node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f &&
         c.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty() &&
           c.getOrNull(SemanticsProperties.Text).isNullOrEmpty() &&
           c.getOrNull(SemanticsProperties.EditableText) == null &&
@@ -193,7 +195,7 @@ class PhoneTest {
       picture("failed-labels-" + screen.filter { it.isLetter() }.take(20))
       throw AssertionError(
         "Buttons with no label on $screen: " +
-          missing.joinToString { "${it.boundsInRoot} ${it.config.getOrNull(SemanticsProperties.TestTag).orEmpty()}" }
+          missing.joinToString { "${it.boundsInRoot} ${it.config}" }
       )
     }
   }
