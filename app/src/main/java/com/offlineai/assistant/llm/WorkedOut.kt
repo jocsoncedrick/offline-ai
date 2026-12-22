@@ -32,6 +32,11 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Overweight luggage: "كيلو" here is kilograms, not kilometres.
+      Regex("(?:وزن\\s+)?(?:شنطتي|حقيبتي|الشنطة|الحقيبة|شنطة|حقيبة)\\s+(?:وزنها\\s+)?(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم|كيلوغرام|كيلوجرام)") to " bag is $1 kg ",
+      Regex("(?:و)?(?:ال)?(?:حد\\s+)?(?:المسموح|مسموح|الأقصى)(?:\\s+به)?\\s+(?:هو\\s+)?(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)?") to " limit is $1 kg ",
+      Regex("(\\d[\\d,.]*)\\s*(?:درهم|دراهم)\\s+(?:لكل|عن\\s+كل|على\\s+كل)\\s+(?:كيلو|كغ|كجم)") to " $1 aed per kg ",
+      Regex("(?<=bag is [^\\n]{0,120})(?:كم\\s+(?:ال)?زيادة|كم\\s+(?:أدفع|ادفع|سأدفع))") to " how much over ",
       // Tip then split, dollars and dirhams, weeks or months between dates, working days in a
       // month, a fraction as a decimal and a screen size in inches.
       Regex("(?:بقشيش|إكرامية|اكرامية|تيب|خدمة)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من|ل)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s*[,،]?\\s*(?:و\\s*)?(?:مقسم(?:ة|ه)?|مقسوم(?:ة|ه)?|نقسم(?:ها|ه)?|تقسيم(?:ها|ه)?|قسم(?:ها|ه)?|يقسم|تقسم)\\s+(?:على|بين)\\s+(\\d+)") to " split $2 between $3 with $1% tip ",
@@ -447,6 +452,19 @@ object WorkedOut {
   private val DURATION_ASK = Regex("(?i)\\bhow long\\b|\\bhow much time\\b|\\bhow many (?:hours|minutes)\\b|\\btotal\\b|\\bin all\\b|\\baltogether\\b")
   private val COUNT_THING = Regex("(?i)(?<![\\d.:])(\\d+)\\s+(?!minutes?\\b|mins?\\b|hours?\\b|hrs?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b|am\\b|pm\\b|aed\\b|km\\b)([a-z]+)")
 
+  /**
+   * "My bag is 27 kg and the limit is 23 kg, how much over?" is "27 - 23", and with "50 AED per
+   * extra kg" it is "(27 - 23) * 50". The limit may come first too.
+   */
+  private val WEIGHT = "(?:kg|kgs|kilos?|kilograms?|lbs?|pounds?)"
+  private val OVER_LIMIT =
+    Regex("(?i)\\b(?:bag|suitcase|luggage|baggage|case|parcel|box)\\b[^.?!]{0,25}?($NUM)\\s*$WEIGHT\\b[^?!]{0,50}?\\b(?:limit|allowance|allowed|max(?:imum)?)\\s*(?:is|of)?\\s*($NUM)\\s*$WEIGHT?")
+  private val LIMIT_FIRST =
+    Regex("(?i)\\b(?:limit|allowance|allowed|max(?:imum)?)\\s*(?:is|of)?\\s*($NUM)\\s*$WEIGHT?\\b[^?!]{0,50}?\\b(?:bag|suitcase|luggage|baggage|case|parcel|box)\\b[^.?!]{0,25}?($NUM)\\s*$WEIGHT\\b")
+  private val EXTRA_FEE =
+    Regex("(?i)(?:aed|dhs?|dirhams?)?\\s*($NUM)\\s*(?:aed|dhs?|dirhams?)?\\s*(?:a|per|for each|each|for every)\\s+(?:extra\\s+|excess\\s+|additional\\s+)?(?:kg|kilo|kilogram|lb|pound)\\b")
+  private val OVER_ASK = Regex("(?i)\\bhow (?:much|many (?:kg|kilos?))\\b|\\bover\\b|\\bextra\\b|\\bexcess\\b|\\bpay\\b|\\bfee\\b|\\bcost\\b")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -580,6 +598,17 @@ object WorkedOut {
         if (counts.size == 1 && !Regex("\\d\\s*[+*/×x]\\s*\\d").containsMatchIn(t)) {
           val minutes = Math.round(amount * (if (unit.startsWith("h")) 60 else 1) * counts[0].groupValues[1].toLong())
           return "$minutes minutes + 0 minutes"
+        }
+      }
+    }
+    if (OVER_ASK.containsMatchIn(t)) {
+      val over = OVER_LIMIT.find(t)?.let { it.groupValues[1] to it.groupValues[2] }
+        ?: LIMIT_FIRST.find(t)?.let { it.groupValues[2] to it.groupValues[1] }
+      if (over != null) {
+        val (weight, limit) = over.first.replace(",", "") to over.second.replace(",", "")
+        if (weight.toDouble() > limit.toDouble()) {
+          val fee = EXTRA_FEE.find(t)?.groupValues?.get(1)?.replace(",", "")
+          return if (fee != null) "($weight - $limit) * $fee" else "$weight - $limit"
         }
       }
     }
