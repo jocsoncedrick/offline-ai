@@ -1,6 +1,7 @@
 package com.offlineai.assistant
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -108,7 +109,24 @@ class OfflineAiApp : Application() {
     holdUntil = System.currentTimeMillis() + forMs
   }
 
+  /**
+   * Android asks for memory back while the app is in the background: the model is the app's
+   * biggest use of memory, so it is unloaded now rather than when [AppConfig.UNLOAD_DELAY_MS]
+   * runs out, unless an answer is still being written or a camera or file picker is open.
+   */
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (shouldUnloadOnTrim(level, inForeground, answers.running.value, holdUntil - System.currentTimeMillis())) {
+      unloadJob?.cancel()
+      unloadJob = appScope.launch { engine.unload() }
+    }
+  }
+
   companion object {
+    /** Whether a memory warning at [level] should unload the model now. */
+    fun shouldUnloadOnTrim(level: Int, inForeground: Boolean, answering: Int, heldForMs: Long): Boolean =
+      !inForeground && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && answering == 0 && heldForMs <= 0
+
     const val SHORTCUT_NEW_CHAT = "com.offlineai.assistant.NEW_CHAT"
     const val SHORTCUT_VOICE = "com.offlineai.assistant.ASK_BY_VOICE"
     const val SHORTCUT_RECORD = "com.offlineai.assistant.RECORD_VOICE_NOTE"
