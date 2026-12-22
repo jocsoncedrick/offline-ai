@@ -583,7 +583,6 @@
     <string name="new_remember">قل «تذكّر أن …» وستعرف كل محادثة بعدها ذلك. يمكنك رؤية ما يعرفه وحذفه من الإعدادات.</string>
     <string name="new_long_chats">تحتفظ المحادثات الطويلة بملخص قصير لبدايتها، فيبقى الذكاء الاصطناعي على علم بما قلته في البداية.</string>
     <string name="new_find">ابحث عن كلمة في المحادثة المفتوحة بزر البحث في الأعلى.</string>
-    <string name="new_smaller">أصبح حجم التطبيق نصف ما كان عليه، فتُنزَّل التحديثات أسرع.</string>
     <string name="new_faster">جرّب «إجابات أسرع» في إعدادات النموذج. الميزة متوقفة حتى تشغّلها.</string>
     <string name="save_answer">حفظ الإجابة</string>
     <string name="unsave_answer">إزالة من المحفوظات</string>
@@ -601,5 +600,6 @@
     <string name="read_scanned_page">اقرأ هذه الصفحة الممسوحة ضوئيًا ولخّص ما تقوله.</string>
     <string name="new_scanned_pdf">أرفق ملف PDF ممسوحًا ضوئيًا وسيقرأ الذكاء الاصطناعي صفحته الأولى كصورة.</string>
     <string name="new_undo">حذفت محادثة بالخطأ؟ اضغط تراجع مباشرة بعدها.</string>
-    <string name="new_copy_corrected">بعد تصحيح القواعد، ينسخ زر «نسخ النص المصحح» نصك المصحح فقط.</string>
+    <string name="new_backup_password">يمكن الآن قفل النسخ الاحتياطية للمحادثات بكلمة مرور، فلا يفتحها أحد غيرك.</string>
+    <string name="new_whatsapp">شارك محادثة واتساب مُصدَّرة أو ملف ترجمة واسأل عنه. صار جزء أكبر من المحادثة الطويلة يتسع الآن.</string>
 </resources>

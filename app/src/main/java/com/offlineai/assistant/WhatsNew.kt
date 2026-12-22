@@ -12,14 +12,14 @@ object WhatsNew {
 
   val ITEMS =
     listOf(
+      R.string.new_backup_password,
+      R.string.new_whatsapp,
       R.string.new_remember,
       R.string.new_long_chats,
       R.string.new_find,
       R.string.new_saved,
       R.string.new_scanned_pdf,
       R.string.new_undo,
-      R.string.new_copy_corrected,
-      R.string.new_smaller,
       R.string.new_faster,
     )
 
