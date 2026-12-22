@@ -623,6 +623,25 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             onDismiss = { heatDismissed = true },
           )
         }
+        val power by remember { com.offlineai.assistant.model.Battery.powers(context) }
+          .collectAsStateWithLifecycle(initialValue = com.offlineai.assistant.model.Battery.power(context))
+        val batteryNotice = com.offlineai.assistant.model.Battery.notice(power)
+        var batteryDismissed by remember { mutableStateOf<com.offlineai.assistant.model.Battery.Notice?>(null) }
+        LaunchedEffect(batteryNotice) {
+          if (batteryNotice != batteryDismissed) batteryDismissed = null
+        }
+        val heatShowing = com.offlineai.assistant.model.Heat.isHot(heat) && !heatDismissed
+        if (!heatShowing && batteryNotice != com.offlineai.assistant.model.Battery.Notice.NONE && batteryDismissed == null) {
+          PhoneNotice(
+            text =
+              if (batteryNotice == com.offlineai.assistant.model.Battery.Notice.LOW) {
+                stringResource(R.string.battery_low, power.percent.toString())
+              } else {
+                stringResource(R.string.battery_saver_on)
+              },
+            onDismiss = { batteryDismissed = batteryNotice },
+          )
+        }
         if (suggestNewChat) {
           LongChatNotice(onNewChat = startNewChat, onDismiss = { vm.dismissNewChatSuggestion() })
         }
