@@ -574,15 +574,15 @@
     <string name="saved_answers">Saved answers (%1$s)</string>
     <string name="saved_answers_title">Saved answers</string>
     <string name="back_to_chats">Back to chats</string>
-    <string name="new_saved">Save an answer from its ⋯ menu and find it again under Saved answers in the side menu.</string>
     <string name="copy_corrected_text">Copy corrected text</string>
     <string name="chat_deleted">Chat deleted</string>
     <string name="undo">Undo</string>
     <string name="attach_pdf_scan_page">%1$s is a scan, so the AI will look at it as a picture.</string>
     <string name="attach_pdf_scan_first_page">%1$s is a scan of %2$s pages. The AI will look at the first page as a picture. To ask about another page, take a photo of it.</string>
     <string name="read_scanned_page">Read this scanned page and sum up what it says.</string>
-    <string name="new_scanned_pdf">Attach a scanned PDF and the AI reads its first page as a picture.</string>
-    <string name="new_undo">Deleted a chat by mistake? Tap Undo straight after.</string>
     <string name="new_backup_password">Chat backups can now be locked with a password, so only you can open them.</string>
     <string name="new_whatsapp">Share an exported WhatsApp chat or a subtitle file and ask about it. More of a long chat now fits.</string>
+    <string name="new_sums">Sums in your question, like VAT, a loan, fuel for a drive or splitting a bill, are now worked out on the phone, so the figures are exact.</string>
+    <string name="new_word_count">Ask “how many words is this?” and the phone counts the words, characters and reading time exactly.</string>
+    <string name="new_mobile_data">On mobile data, the app now asks before a big download and shows its size.</string>
 </resources>
