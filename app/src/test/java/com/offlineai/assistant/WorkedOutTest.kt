@@ -386,4 +386,23 @@ class WorkedOutTest {
     assertEquals("240000", result("I walk 8000 steps a day, how many in a month?"))
     assertEquals("4000", result("Salary 9500, rent 4000, food 1500, what's left?"))
   }
+
+  @Test
+  fun decimalsPercentsDailyTotalsAndWorkingDaysWithNoYear() {
+    assertTrue(result("0.15 as a percent").startsWith("15%"))
+    assertEquals("0.15", result("what is 15% as a decimal"))
+    assertEquals("60", result("I drink 2 liters a day for 30 days, how much in total"))
+    assertEquals("2250", result("The hotel is 450 per night for 5 nights, total?"))
+    // A day and a week don't multiply: that is left to the model.
+    assertEquals(null, WorkedOut.find("450 a day for 3 weeks"))
+    assertTrue(result("how many working days in February").contains("working days in February"))
+    assertTrue(result("working days in mar").contains("working days in March"))
+  }
+
+  @Test
+  fun decimalsPercentsAndDailyTotalsInArabic() {
+    assertEquals("60", result("أشرب 2 لتر يوميا لمدة 30 يوم، كم المجموع؟"))
+    assertEquals("2250", result("الفندق 450 درهم في الليلة لمدة 5 ليال، كم المجموع؟"))
+    assertTrue(result("كم 0.15 كنسبة مئوية؟").startsWith("15%"))
+  }
 }

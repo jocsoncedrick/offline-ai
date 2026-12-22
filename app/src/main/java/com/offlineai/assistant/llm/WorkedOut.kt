@@ -18,7 +18,7 @@ object WorkedOut {
   // Helpers that need no number in the question: the time in another city, and days until a
   // named Islamic date. Anything else with no digits is left to the model.
   private val NO_NUMBER_NEEDED =
-    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$|^(?:is |was |will )?(?:this year|it) (?:be )?a leap year|^(?:what|which) week (?:number )?(?:of the year )?(?:is it|is this|are we in|is today)|^how many days (?:are |is )?(?:there )?in (?:this month|january|february|march|april|may|june|july|august|september|october|november|december)$", RegexOption.IGNORE_CASE)
+    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$|^(?:is |was |will )?(?:this year|it) (?:be )?a leap year|^(?:what|which) week (?:number )?(?:of the year )?(?:is it|is this|are we in|is today)|^(?:how many |number of )?(?:working|work|business) days (?:are )?(?:there )?in (?:this month|next month|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\??$|^how many days (?:are |is )?(?:there )?in (?:this month|january|february|march|april|may|june|july|august|september|october|november|december)$", RegexOption.IGNORE_CASE)
   private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   private val OPERATOR_WORD = Regex("(?i)[x×*/÷+\\-−^]|times|plus|minus")
@@ -123,6 +123,10 @@ object WorkedOut {
       Regex("كم\\s+(?:يوما?|أيام)\\s+(?:في|ب)\\s+(?:ال)?(?:سنة|عام)") to " how many days in a year ",
       Regex("(?:ال)?وسيط\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " median of ",
       Regex("(?:في|ب|ل)\\s*(?:ال)?ساعة(?=\\s|$|[؟?.,،])|بالساعة|للساعة") to " an hour ",
+      Regex("(\\d[\\d,.]*)\\s*(?:لتر|لترات|ليتر|ليترات|درهم|دراهم|كوب|أكواب|اكواب)\\s+(?=يوميا|يومياً|في\\s+اليوم|باليوم|في\\s+الليلة|بالليلة|لليلة)") to "$1 ",
+      Regex("لمدة\\s+(\\d+)\\s*(?:يوما?|أيام|ايام)") to " for $1 days ",
+      Regex("لمدة\\s+(\\d+)\\s*(?:ليلة|ليال|ليالي|ليلات)") to " for $1 nights ",
+      Regex("(\\d*\\.\\d+)\\s*(?:ك|إلى\\s+|الى\\s+)?(?:نسبة\\s+مئوية|النسبة\\s+المئوية)") to " $1 as a percent ",
       Regex("يوميا|يومياً|في\\s+اليوم|باليوم") to " a day ",
       Regex("(?:^|\\s)(?:أكسب|اكسب|أتقاضى|اتقاضى|أحصل\\s+على)(?=\\s)") to " I earn ",
       Regex("(?:ما\\s+(?:هي\\s+)?|كم\\s+)?(?:ال)?مساحة\\s+(?:[^\\s\\d]+\\s+){0,2}(\\d+(?:\\.\\d+)?)\\s*(?:م|متر|أمتار)?\\s*(?:في|×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:م|متر|أمتار|مترا)?(?=\\s|$|[؟?.,،])") to " area of $1 m by $2 m ",
@@ -414,6 +418,18 @@ object WorkedOut {
   private val LEFT_ASK = Regex("(?i)\\b(?:what'?s left|what is left|how much (?:is )?left|left over|remaining|how much remains|what remains)\\b")
 
   /** "3/8 as a decimal" is "3/8". */
+  /** "0.15 as a percent" is "0.15 is what percent of 1". */
+  private val DECIMAL_AS_PERCENT =
+    Regex("(?i)(?<![\\d/])(\\d*\\.\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?(?:percent|percentage)s?\\b")
+
+  /** "15% as a decimal" is "15 / 100". */
+  private val PERCENT_AS_DECIMAL =
+    Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
+
+  /** "2 liters a day for 30 days" and "450 a night for 5 nights" are "2 * 30" and "450 * 5". */
+  private val DAILY_FOR =
+    Regex("(?i)($NUM)\\s*(?:[a-z]+\\s+)?(?:a|per|each|every)\\s+(night|day|week|month|hour)\\b.{0,30}?\\bfor\\s+(\\d+)\\s+(nights?|days?|weeks?|months?|hours?)\\b")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -508,6 +524,11 @@ object WorkedOut {
     PER_ITEM.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}" }
     AFFORD_ASK.find(t)?.let { m -> return "how many at ${m.groupValues[1]} with ${m.groupValues[2]}" }
     AFFORD_ASK_FIRST.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
+    DAILY_FOR.find(t)?.let { m ->
+      val per = m.groupValues[2].lowercase().let { if (it == "night") "day" else it }
+      val over = m.groupValues[4].lowercase().removeSuffix("s").let { if (it == "night") "day" else it }
+      if (per == over) return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}"
+    }
     DAILY_TO.find(t)?.let { m ->
       val n = m.groupValues[1].replace(",", "")
       return when (m.groupValues[3].lowercase()) {
@@ -532,6 +553,8 @@ object WorkedOut {
     t = Regex("(?i)\\buntil noon\\b").replace(t, "until 12 pm")
     t = DAY_ON.replace(t, "what day is ")
     t = AS_DECIMAL.replace(t, "$1")
+    t = PERCENT_AS_DECIMAL.replace(t, "$1 / 100")
+    t = DECIMAL_AS_PERCENT.replace(t, "$1 is what percent of 1")
     t = SCREEN.replace(t, "$1 inches")
     t = DISCOUNT.replace(t, "$2% off $1")
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
