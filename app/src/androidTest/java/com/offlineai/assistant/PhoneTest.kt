@@ -78,6 +78,7 @@ class PhoneTest {
   @After fun close() {
     scenario?.close()
     com.offlineai.assistant.model.Device.mobileDataForTests = null
+    runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
     runBlocking { SEEDED.forEach { app.chats.delete(it) } }
@@ -233,6 +234,20 @@ class PhoneTest {
       .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
     assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
     compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
+  /** The faster answers switch is off at first, and turning it on is kept. */
+  @Test fun fasterAnswersSwitchIsOffUntilTurnedOn() {
+    withStandInModel()
+    useStandIn { "Noted." }
+    open()
+    waitOrFail("the model name") { shows("Gemma 4 E2B") }
+    compose.onNode(hasText("Gemma 4 E2B", substring = true) and hasClickAction()).performClick()
+    waitForText("AI model")
+    compose.onNode(hasScrollAction()).performScrollToNode(hasText("Faster answers (test)"))
+    assertFalse(app.engine.fasterAnswers)
+    compose.onNode(hasText("Faster answers (test)", substring = true) and hasClickAction()).performClick()
+    compose.waitForIdle()
+    waitOrFail("faster answers turned on") { app.engine.fasterAnswers }
+    picture("f1-faster-answers-on")
   }
 
   @Test fun chatScreenMenuThemeAndSettings() {
