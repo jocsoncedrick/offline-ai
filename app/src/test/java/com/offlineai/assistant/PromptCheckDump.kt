@@ -95,6 +95,24 @@ class PromptCheckDump {
     add("web-offline", WebPrompt.withoutWeb("What's the weather in Abu Dhabi tomorrow?", WebPrompt.OFFLINE))
     add("arabic-chat", "ما هي أفضل طريقة لتوفير المال على فاتورة الكهرباء في الصيف؟")
 
+    // Wording being tried: each is asked three times, as the small model's answers vary.
+    val todoText = "need to renew emirates id before 15 jan, car service due, pay DEWA, book dentist, buy gift for Sara birthday sat"
+    val todo = Prompts.build(QuickAction.TODO, todoText)
+    add("todo-x3", todo).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
+    add(
+      "todo-b-x3",
+      todo.replace(
+        "Turn the text below into a to-do list of the tasks it asks for or mentions.",
+        "Turn the text below into a to-do list. First split the text into its separate items at commas, \"and\" and new lines: each item is one task, also one that only says something is due.",
+      ),
+    ).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
+    add("dinner-x3", "Suggest a quick dinner I can make tonight.", withNotes).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
+    val notesB =
+      " The user's name is Mark. Use it only when it is relevant, for example when writing as them. " +
+        "Facts the user told you about themselves: \"I'm vegetarian. I drive a 2019 Suzuki Swift. I live in Dubai Marina.\" " +
+        "Every answer must fit these facts, for example food ideas must fit their diet. Don't mention the facts when they don't matter to the question."
+    add("dinner-b-x3", "Suggest a quick dinner I can make tonight.", base + notesB).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
+    add("car-b", "When is my car usually due for its next service?", base + notesB)
     File(path!!).writeText(cases.toString(1))
   }
 
