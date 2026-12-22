@@ -140,6 +140,32 @@ class PhoneTest {
     picture("p1-first-launch")
   }
 
+  /** Find in this chat counts the matches and steps between them. */
+  @Test fun findInThisChatStepsThroughMatches() {
+    withStandInModel()
+    useStandIn { prompt -> "Here is what I know about ${prompt.substringAfterLast("\n").trim()}." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    for ((n, q) in listOf("Oman visa", "Dubai metro", "Qatar visa").withIndex()) {
+      compose.onNode(box).performTextInput(q)
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitOrFail("answer ${n + 1}") {
+        val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
+        chat?.messages?.count { !it.fromUser && it.text.startsWith("Here is") } == n + 1
+      }
+    }
+    compose.onNodeWithContentDescription("Find in this chat").performClick()
+    compose.onNode(hasSetTextAction() and hasText("Find in this chat")).performTextInput("VISA")
+    waitForText("4 of 4")
+    compose.onNodeWithContentDescription("Earlier match").performClick()
+    waitForText("3 of 4")
+    picture("s1-find-in-chat")
+    compose.onNodeWithContentDescription("Close find").performClick()
+    compose.waitForIdle()
+    assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
+  }
+
   @Test fun chatScreenMenuThemeAndSettings() {
     withStandInModel()
     open()
