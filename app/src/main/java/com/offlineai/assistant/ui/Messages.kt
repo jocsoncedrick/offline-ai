@@ -907,7 +907,8 @@ fun DayHeading(text: String) {
 @Composable
 fun EventButtons(events: List<com.offlineai.assistant.chat.CalendarEvent>) {
   val context = androidx.compose.ui.platform.LocalContext.current
-  val locale = context.resources.configuration.locales[0]
+  // LocalConfiguration, so the times are written again if the phone's language changes.
+  val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
   Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     for (event in events) {
       val time = remember(event, locale) { event.whenText(locale) }

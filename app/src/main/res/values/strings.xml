@@ -474,7 +474,6 @@
     <string name="shortcut_record_long">Record a voice note for Off-Grid AI</string>
     <string name="sum_up_long_audio">Sum up what is said in this recording in a few lines. Then list any dates, times, names or tasks it mentions.</string>
     <string name="what_was_said">What was said</string>
-    <string name="add_to_calendar">Add to calendar</string>
     <string name="add_to_calendar_named">Add %1$s, %2$s, to the calendar</string>
     <string name="no_calendar_app">No calendar app was found on this phone.</string>
     <string name="start_timer_for">Start %1$s timer</string>
