@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("كم\\s+(?:خسرت|ربحت|خسارتي|ربحي)\\s+(?:بالنسبة|بالنسبه|بالمئة|بالمية|بالمائة|كنسبة)\\s+(?:إذا|اذا|لو)\\s+(?:اشتريت|شريت)\\s+(?:\\p{L}+\\s+)?(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)\\s*(?:درهم)?\\s*(?:و\\s*)?(?:بعتها|بعته|بعت|بعتهم)\\s+(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)") to " i bought it for $1 and sold it for $2, how much in percent ",
+      Regex("(?:عندي|معي|لدي)\\s+(?:كرتون|كرتونة|صندوق|علبة|باكيت)\\s+(?:فيه|فيها|به)\\s+(\\d+)\\s*(?:علبة|علب|قنينة|حبة|حبات)\\s+و\\s*(?:أشرب|اشرب|آكل|اكل|أستخدم|استخدم)\\s+(\\d+)\\s+(?:كل|في\\s+ال|ب\\s*ال)\\s*(?:يوم|اليوم)") to " a box has $1 cans and i drink $2 a day ",
+      Regex("كم\\s+(?:يوم|أيام|ايام)\\s+(?:يكفي|يكفيني|تكفي|تكفيني|يكمل|يدوم|تدوم)") to " how many days will it last ",
       Regex("(?:ال)?(?:علبة|كرتون|كرتونة|باكيت|صندوق)\\s+(?:ال)?(\\p{L}+)\\s+(\\d+)\\s*(?:حبة|حبه|حبات|علبة|قنينة|قارورة)\\s+(?:بـ|ب|بسعر)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?") to " a $2 pack is $3 aed ",
       Regex("كم\\s+(?:سعر|ثمن)\\s+(?:ال)?(?:حبة|حبه|واحدة|الوحدة|القنينة|القارورة)(?!\\p{L})") to " how much per bottle ",
       Regex("(?:أصرف|اصرف|أدفع|ادفع)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s+(?:على|في)\\s+(?:ال)?\\p{L}+\\s+(\\d)\\s*(?:أيام|ايام|يوم)\\s+(?:في|ب|كل)\\s*(?:ال)?(?:أسبوع|اسبوع)") to " i spend $1 aed on lunch $2 days a week ",
@@ -940,6 +943,18 @@ object WorkedOut {
   /** A tax on the whole bill: "and 10% tax". VAT at 5% is handled on its own. */
   private val BILL_TAX =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tax|taxes|service charge|service|municipality fee|municipality|tourism fee)\\b")
+  /** "3 meetings of 1 hour 15 minutes each, how long in total?" is 225 minutes. */
+  private val COUNT_OF_HM_EACH =
+    Regex("(?i)\\b(\\d+)\\s+[a-z]+(?:\\s+[a-z]+)?\\s+(?:of|lasting|that last|at)\\s+(\\d+)\\s*(?:hours?|hrs?|h)\\s+(?:and\\s+)?(\\d+)\\s*(?:minutes?|mins?|m)\\s+each\\b")
+  /** "A box has 24 cans and I drink 2 a day, how many days will it last?" is "floor(24 / 2)". */
+  private val HAS_USE_A_DAY =
+    Regex("(?i)\\b(?:has|holds|have|with|contains)\\s+($NUM)\\s+[a-z]+\\b[^?!\\d]{0,30}?\\b(?:drink|eat|use|take|need|smoke)\\s+($NUM)\\s+(?:[a-z]+\\s+)?(?:a|per|each|every)\\s+day\\b[^?!\\d]{0,30}?\\bhow\\s+many\\s+days\\b")
+  /** "250 g of sugar for 8 slices, how much for 20 slices?" is "250 / 8 * 20". */
+  private val AMOUNT_FOR_N_SCALE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:g|grams?|kg|ml|litres?|liters?|cups?|tbsp|tsp|spoons?|eggs?)\\s+(?:of\\s+[a-z]+\\s+)?for\\s+(\\d+)\\s+(slices|servings|portions|people|persons|cookies|pieces|cupcakes|guests)\\b[^?!\\d]{0,30}?\\bfor\\s+(\\d+)\\s+\\3\\b")
+  /** "Split 760 AED between 4 people with a 10% tip" is "round(760 * (1 + 10 / 100) / 4, 2)". */
+  private val SPLIT_WITH_TIP =
+    Regex("(?i)\\bsplit\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:between|among|by|for)\\s+(\\d+)(?:\\s+(?:people|persons|of us|friends|ways|guests))?\\s+(?:with|plus|and|\\+)\\s+(?:a\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tip|service(?: charge)?)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1439,6 +1454,10 @@ object WorkedOut {
       val hrs = h.toInt(); val mins = ((h - hrs) * 60).toInt()
       return "${m.groupValues[2].lowercase()} - $hrs hours" + (if (mins > 0) " $mins minutes" else "")
     }
+    if (numCount == 3) COUNT_OF_HM_EACH.find(t)?.let { m -> return "${m.groupValues[1].toLong() * (m.groupValues[2].toLong() * 60 + m.groupValues[3].toLong())} minutes + 0 minutes" }
+    if (numCount == 2) HAS_USE_A_DAY.find(t)?.let { m -> return "floor(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
+    if (numCount == 3) AMOUNT_FOR_N_SCALE.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]} * ${m.groupValues[4]}" }
+    if (numCount == 3) SPLIT_WITH_TIP.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]} with ${m.groupValues[3]}% tip" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
