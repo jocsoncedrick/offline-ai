@@ -15,7 +15,7 @@ class RegexPatternsTest {
   @Test
   fun writesEveryPatternForTheIcuCheck() {
     // The app's own classes, not this test's: they sit in their own folder or jar.
-    val home = File(com.offlineai.assistant.llm.WorkedOut::class.java.protectionDomain.codeSource.location.toURI())
+    val home = File(com.offlineai.assistant.llm.WorkedOut::class.java.protectionDomain!!.codeSource.location.toURI())
     val names =
       if (home.isDirectory) {
         val root = File(home, "com/offlineai/assistant")
@@ -51,7 +51,9 @@ class RegexPatternsTest {
     names.forEach { name ->
       val c = runCatching { Class.forName(name, true, javaClass.classLoader) }.getOrNull() ?: return@forEach
       val instance = runCatching { c.getDeclaredField("INSTANCE").get(null) }.getOrNull()
-      for (field in c.declaredFields) {
+      // Some classes need Android to load their fields; those keep no calculator patterns.
+      val fields = runCatching { c.declaredFields }.getOrNull() ?: return@forEach
+      for (field in fields) {
         runCatching {
           field.isAccessible = true
           val isStatic = java.lang.reflect.Modifier.isStatic(field.modifiers)
@@ -61,7 +63,7 @@ class RegexPatternsTest {
       }
     }
     val file = File("build/regex-patterns.tsv")
-    file.absoluteFile.parentFile.mkdirs()
+    file.absoluteFile.parentFile!!.mkdirs()
     file.writeText(out.toString())
     // The calculator alone keeps hundreds, so a small count means the search above broke.
     assertTrue("Found only ${seen.size} patterns in ${names.size} classes at $home", seen.size > 500)
