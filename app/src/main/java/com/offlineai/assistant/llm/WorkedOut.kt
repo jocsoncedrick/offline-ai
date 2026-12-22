@@ -1185,6 +1185,15 @@ object WorkedOut {
   /** "I bought 3 items at 45, 72.5 and 19.99" is "total of 45, 72.5 and 19.99". */
   private val N_ITEMS_AT_LIST =
     Regex("(?i)(?<![\\d.])(\\d+)\\s+(?:items|things|products|gifts)\\s+(?:at|for|costing)\\s+(?:aed\\s*)?($NUM)\\s*,\\s*($NUM)\\s*,?\\s*and\\s+($NUM)\\b")
+  /** "twice a week and spends 220 each time, how much a month?" is "round(220 * 2 * 52 / 12, 2)". */
+  private val TIMES_WEEK_EACH_TIME =
+    Regex("(?i)\\b(once|twice|three times|four times|five times|\\d+\\s+times)\\s+(?:a|per|each|every)\\s+week\\b[^?!\\d]{0,30}?(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:each time|a time|per time|every time|per visit|each visit)\\b")
+  /** "I charge my car 3 times a week at 45 AED, how much a year?" is "45 * 3 * 52". */
+  private val TIMES_WEEK_AT =
+    Regex("(?i)\\b(once|twice|three times|four times|five times|\\d+\\s+times)\\s+(?:a|per|each|every)\\s+week\\s+(?:at|for|costing)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "We split a 1450 bill 60/40" is "split 1450 in the ratio 60:40". */
+  private val SPLIT_SLASH_RATIO =
+    Regex("(?i)\\bsplit\\s+(?:a|an|the)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s*(?:[a-z]+\\s+){0,2}?(?<![\\d.])(\\d+)\\s*/\\s*(\\d+)(?![\\d.])")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1882,6 +1891,18 @@ object WorkedOut {
     }
     if (numCount == 4) N_ITEMS_AT_LIST.find(t)?.let { m ->
       if (m.groupValues[1] == "3") return "total of ${m.groupValues[2].replace(",", "")}, ${m.groupValues[3].replace(",", "")} and ${m.groupValues[4].replace(",", "")}"
+    }
+    run {
+      fun times(w: String): Int? = when (w.lowercase()) { "once" -> 1; "twice" -> 2; "three times" -> 3; "four times" -> 4; "five times" -> 5; else -> w.substringBefore(' ').toIntOrNull() }
+      val per = Regex("(?i)\\b(?:a|per|each|every|in a)\\s+(month|year)\\b").findAll(t).lastOrNull()?.groupValues?.get(1)?.lowercase()
+      if (per != null) (TIMES_WEEK_EACH_TIME.find(t) ?: TIMES_WEEK_AT.find(t))?.let { m ->
+        val n = times(m.groupValues[1]); val a = m.groupValues[2].replace(",", "")
+        val digits = Regex("(?<![\\d.])\\d").findAll(m.groupValues[1]).count()
+        if (n != null && n in 1..14 && numCount == 1 + digits + Regex("(?i)\\bfamily of \\d+|\\b\\d+ of us\\b").findAll(t).count()) return if (per == "year") "$a * $n * 52" else "round($a * $n * 52 / 12, 2)"
+      }
+    }
+    if (numCount == 3) SPLIT_SLASH_RATIO.find(t)?.let { m ->
+      if (m.groupValues[2].toInt() + m.groupValues[3].toInt() == 100) return "split ${m.groupValues[1].replace(",", "")} in the ratio ${m.groupValues[2]}:${m.groupValues[3]}"
     }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }

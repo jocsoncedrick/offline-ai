@@ -1033,4 +1033,14 @@ class WorkedOutTest {
   @Test fun threeItemPrices() {
     assertEquals("total of 45, 72.5 and 19.99", WorkedOut.find("I bought 3 items at 45, 72.5 and 19.99, how much did I spend?")?.expression)
   }
+
+  @Test fun eatingOutTwiceAWeekForAMonth() {
+    assertEquals("round(220 * 2 * 52 / 12, 2)", WorkedOut.find("A family of 4 eats out twice a week and spends 220 each time, how much a month?")?.expression)
+  }
+  @Test fun chargingThreeTimesAWeekForAYear() {
+    assertEquals("45 * 3 * 52", WorkedOut.find("I charge my car 3 times a week at 45 AED, how much a year?")?.expression)
+  }
+  @Test fun billSplitSixtyForty() {
+    assertEquals("split 1450 in the ratio 60:40", WorkedOut.find("We split a 1450 bill 60/40, how much does each pay?")?.expression)
+  }
 }
