@@ -55,4 +55,44 @@ class LongTextTest {
     assertTrue(long, long.length <= 21 && long.endsWith("…"))
     assertTrue(LongText.pastedStandIn("Hi there").contains("It begins: \"Hi there\""))
   }
+
+  @Test fun aVeryLongFileReadsThePartsAboutTheQuestion() {
+    val parts = (1..30).map { "Section $it covers general terms and nothing special." }.toMutableList()
+    parts[17] = "Section 18: the cancellation fee is 500 dirhams if you cancel late."
+    parts[24] = "Section 25: cancellation must be in writing."
+    val use = LongText.pick(parts, "What is the cancellation fee?", 5)
+    assertEquals(0, use.first())
+    assertTrue(17 in use)
+    assertTrue(24 in use)
+    assertEquals(use.sorted(), use)
+    assertTrue(use.size <= 5)
+  }
+
+  @Test fun aGeneralRequestReadsPartsFromStartToEnd() {
+    val parts = (1..30).map { "Section $it." }
+    val use = LongText.pick(parts, "Summarise this", 4)
+    assertEquals(listOf(0, 9, 19, 29), use)
+  }
+
+  @Test fun aShortFileIsReadWhole() {
+    assertEquals(listOf(0, 1, 2), LongText.pick(listOf("a", "b", "c"), "anything", 10))
+    assertTrue(LongText.pick(listOf("a", "b"), "x", 0).isEmpty())
+  }
+
+  @Test fun commonWordsDoNotCountAsKeyWords() {
+    assertEquals(setOf("cancellation", "fee"), LongText.keyWords("What is the cancellation fee in this file?"))
+    assertEquals(setOf("رسوم", "إلغاء"), LongText.keyWords("ما هي رسوم الإلغاء في الملف؟"))
+  }
+
+  @Test fun pickedNotesKeepTheirPlaceInTheFile() {
+    val p = LongText.withNotes(
+      "What is the fee?",
+      listOf(LongText.FileNotes("contract.pdf", 30, listOf(0 to "intro", 17 to "fee 500"))),
+      skipped = true,
+      picked = true,
+    )
+    assertTrue(p.contains("It has 30 parts and 2 of them were read"))
+    assertTrue(p.contains("Part 18: fee 500"))
+    assertTrue(p.contains("most related to the question"))
+  }
 }

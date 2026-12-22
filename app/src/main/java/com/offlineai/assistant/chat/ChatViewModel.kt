@@ -1060,17 +1060,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     var left = LongText.MAX_CHUNKS
     var done = 0
     var skipped = false
-    val notes = mutableListOf<Pair<String, List<String>>>()
+    val notes = mutableListOf<LongText.FileNotes>()
     for ((name, parts) in all) {
       if (left == 0) {
         skipped = true
         break
       }
-      val use = parts.take(left)
+      val use = LongText.pick(parts, request, left)
       if (use.size < parts.size) skipped = true
       left -= use.size
-      val written = mutableListOf<String>()
-      use.forEachIndexed { i, chunk ->
+      val written = mutableListOf<Pair<Int, String>>()
+      for (i in use) {
         if (stopped.get()) throw Stopped()
         done++
         if (mine == generation) _status.value = words(R.string.reading_part, name, done.toString(), total.toString())
@@ -1078,16 +1078,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         engine.generate(
           "You write short, accurate notes on documents.",
           emptyList(),
-          LongText.notesPrompt(name, i + 1, use.size, request, chunk),
+          LongText.notesPrompt(name, i + 1, parts.size, request, parts[i]),
           emptyList(),
           maxTokens = noteTokens,
         ) { piece -> synchronized(sb) { sb.append(piece) } }
-        written += synchronized(sb) { sb.toString() }
+        written += i to synchronized(sb) { sb.toString() }
       }
-      notes += name to written
+      notes += LongText.FileNotes(name, parts.size, written)
     }
     if (stopped.get()) throw Stopped()
-    return LongText.withNotes(prompt, notes, skipped)
+    return LongText.withNotes(prompt, notes, skipped, picked = true)
   }
 
   /** Stops an answer that has not started yet, such as during a web search. */
