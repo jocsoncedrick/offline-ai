@@ -242,7 +242,7 @@ object WorkedOut {
       "If it is not what was asked, ignore it." +
       (if (r.expression.any { it in '\u0600'..'\u06FF' }) {
         " The question is in Arabic, so answer in Arabic: write every word of the result in Arabic, " +
-          "such as days, months, hours, minutes and \"from today\", and keep the figures as they are. " +
+          "such as days, months, hours and minutes, and keep the figures as they are. " +
           "Answer in one short sentence and do not repeat the question."
       } else {
         ""
