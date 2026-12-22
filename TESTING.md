@@ -369,3 +369,12 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
     one, and open with the right one. Note how long saving and opening take.
 18. **Quick switch back:** while the model is loaded, switch to another app for a few seconds and
     come back. Asking again should not reload the model.
+19. **Worked-out sums:** ask "How much is 350 AED plus VAT?" (367.50), "Split a 480 AED bill
+    between 6 with a 10% tip" (88 each) and "What is the monthly payment on a 120000 AED loan at
+    3.5% for 5 years?" (2183.01). The answers should give these exact figures.
+20. **Arabic sums:** ask "كم تكلفة البنزين لرحلة 300 كم إذا كانت السيارة تستهلك 7 لتر لكل 100 كم وسعر
+    اللتر 2.85 درهم؟". The answer should be 59.85 درهم, in Arabic.
+21. **Word count:** paste a paragraph and ask "how many words is this?". Check the count.
+22. **Day of the week:** ask "What day of the week is 1 January 2031?" (Wednesday).
+23. **What's new:** after installing over the old build, the What's new card shows once, starting
+    with worked-out sums.
