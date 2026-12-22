@@ -153,4 +153,14 @@ class WorkedOutTest {
     assertEquals("187.50 AED", result("كم 15% من 1250 درهم؟"))
     assertEquals("100", result("ما هي 20% من 500؟"))
   }
+
+  @Test
+  fun anXBetweenNumbersMultiplies() {
+    assertEquals("68", result("What is 7 x 8 + 12?"))
+    assertEquals("68", result("What is 7 × 8 + 12?"))
+    assertEquals("144", result("whats 12 x 12"))
+    assertEquals("750.00 AED", result("How much is 3 x 250 AED?"))
+    // Never the end of a sum on its own.
+    assertNull(WorkedOut.find("What is 7 x 8 + 12?")?.takeIf { it.result == "20" })
+  }
 }
