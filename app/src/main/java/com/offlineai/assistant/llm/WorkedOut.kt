@@ -710,7 +710,8 @@ object WorkedOut {
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
-    if (FUEL_ASK.containsMatchIn(t)) {
+    // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
+    if (FUEL_ASK.containsMatchIn(t) && FUEL_PRICE.find(t) == null && !Regex("(?i)\\b(?:cost|costs|price|spend)\\b").containsMatchIn(t)) {
       PER_100_KM.find(t)?.let { m ->
         val trip = KM_AMOUNT.findAll(t).filter { k -> k.range.first !in m.range }.toList()
         if (trip.size == 1) return "${m.groupValues[1].replace(",", "")} * ${trip[0].groupValues[1].replace(",", "")} / 100"

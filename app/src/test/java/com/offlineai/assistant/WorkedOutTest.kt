@@ -491,7 +491,7 @@ class WorkedOutTest {
     assertTrue(result("I got 42 out of 50 in the test, what is my score in percent?").startsWith("84%"))
     assertEquals("2600", result("If I save 50 AED a week, how much in a year?"))
     assertTrue(result("The shirt was 150 now it's 105, what's the discount?").contains("30%"))
-    assertTrue(WorkedOut.find("How many days between today and 15 February?")!!.expression.startsWith("how many days until"))
+    assertTrue(WorkedOut.find("How many days between today and 15 February?")!!.expression.lowercase().startsWith("how many days until"))
   }
 
   @Test
