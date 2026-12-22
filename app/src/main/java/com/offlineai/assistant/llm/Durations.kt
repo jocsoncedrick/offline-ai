@@ -8,7 +8,8 @@ import java.math.RoundingMode
  * and 5:40 pm" gives "8 hours 25 minutes (8.42 hours)", "2 hours 45 minutes + 1 hour 30 minutes"
  * gives "4 hours 15 minutes", and "9:15 am + 3 hours 50 minutes" gives "1:05 pm". A clock time
  * needs a colon or am/pm, so "between 9 and 5" is left alone. An end time before the start time
- * is taken to be the next day (a night shift).
+ * is taken to be the next day (a night shift). "Every 8 hours from 7 am" lists the times in a day:
+ * "7:00 am, 3:00 pm and 11:00 pm".
  */
 internal object Durations {
   private const val TIME = "(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?"
@@ -25,8 +26,20 @@ internal object Durations {
   private val UNTIL =
     Regex("^how (?:long|many hours|many minutes|much time)(?: is it| is there| are there| left)? (?:until|till|to|before) $TIME(?: today| tonight)?\\??$")
 
+  // "every 8 hours starting at 7 am", "from 7 am every 8 hours". Every 2 to 12 hours, so the list stays short.
+  private val EVERY = Regex("^every (\\d{1,2}) hours?,? (?:starting |beginning |from )?(?:at |from )?$TIME(?:[,.;]? .*)?\\??$")
+  private val FROM_EVERY = Regex("^(?:starting |beginning )?(?:at |from )$TIME,? every (\\d{1,2}) hours?(?:[,.;]? .*)?\\??$")
+
   fun evaluate(text: String, now: java.time.LocalTime = java.time.LocalTime.now()): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    EVERY.matchEntire(t)?.let { m ->
+      val g = m.groupValues
+      every(g[1].toInt(), clock(g[2], g[3], g[4]) ?: return null, g[4].isEmpty())?.let { return it }
+    }
+    FROM_EVERY.matchEntire(t)?.let { m ->
+      val g = m.groupValues
+      every(g[4].toInt(), clock(g[1], g[2], g[3]) ?: return null, g[3].isEmpty())?.let { return it }
+    }
     UNTIL.matchEntire(t)?.let { m ->
       val g = m.groupValues
       if (g[2].isEmpty() && g[3].isEmpty()) return null
@@ -67,6 +80,16 @@ internal object Durations {
       return at(start + if (g[2] == "before") -n else n, g[5].isEmpty())
     }
     return null
+  }
+
+  /** The times in one day, every [hours] hours from [start]: "7:00 am, 3:00 pm and 11:00 pm (every 8 hours, 3 times a day)". */
+  private fun every(hours: Int, start: Int, twentyFour: Boolean): String? {
+    if (hours !in 2..12) return null
+    val count = (24 + hours - 1) / hours
+    val times = (0 until count).map { at(Math.floorMod(start + it * hours * 60, 24 * 60), twentyFour) }
+    val list = if (times.size == 1) times[0] else times.dropLast(1).joinToString(", ") + " and " + times.last()
+    val repeats = if (24 % hours == 0) ", then ${times[0]} again" else ""
+    return "$list$repeats (every $hours hours, $count times a day)"
   }
 
   /** Minutes after midnight, or null when it is not a clock time. */

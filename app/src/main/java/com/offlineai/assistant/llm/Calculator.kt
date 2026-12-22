@@ -53,6 +53,7 @@ object Calculator {
     Speed.evaluate(text)?.let { return it }
     Pay.evaluate(text)?.let { return it }
     Area.evaluate(text)?.let { return it }
+    Screen.evaluate(text)?.let { return it }
     Percents.evaluate(text)?.let { return it }
     Dates.evaluate(text)?.let { return it }
     Durations.evaluate(text)?.let { return it }
