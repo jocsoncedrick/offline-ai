@@ -20,7 +20,7 @@ class AttachNoticeTest {
 
   private fun arabic() =
     context.createConfigurationContext(
-      Configuration(context.resources.configuration).apply { setLocale(Locale("ar")) }
+      Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ar")) }
     ).resources
 
   @Test
