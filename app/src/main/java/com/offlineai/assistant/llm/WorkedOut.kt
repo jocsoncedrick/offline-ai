@@ -1230,7 +1230,7 @@ object WorkedOut {
   }
 
   /** The line the app adds above an answer that left out the worked-out figure. */
-  fun differsFigure(r: Result): String = shown(r)
+  fun differsFigure(r: Result): String = r.result
 
   /** A line for the system prompt with the worked-out sum. */
   fun note(r: Result): String =
