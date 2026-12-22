@@ -321,8 +321,13 @@ class PhoneTest {
   /** Backing up asks about a password and only lets a long enough, matching one through. */
   @Test fun backupAsksForAnOptionalPassword() {
     withStandInModel()
+    useStandIn { "The Louvre Abu Dhabi is closed on Mondays." }
     open()
-    waitOrFail("the message box") { compose.onAllNodes(hasTestTag(MESSAGE_BOX_TAG)).fetchSemanticsNodes().isNotEmpty() }
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    typeAndSend(box, "Is the Louvre Abu Dhabi open on Monday?")
+    waitForText("closed on Mondays")
+    waitOrFail("the answer to finish") { shows("More options") }
     compose.onNodeWithContentDescription("Chat history and settings").performClick()
     waitForText("Back up chats to a file")
     compose.onNodeWithText("Back up chats to a file").performClick()
