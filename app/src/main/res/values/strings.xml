@@ -551,4 +551,10 @@
     <string name="new_smaller">The app is half the size it was, so updates download faster.</string>
     <string name="new_faster">Try “Faster answers” in the model settings. It is off until you turn it on.</string>
     <string name="new_heat">When your phone gets very hot, the app tells you answers may be slower.</string>
+    <string name="save_answer">Save answer</string>
+    <string name="unsave_answer">Remove from saved</string>
+    <string name="answer_saved">Saved. Find it under Saved answers in the side menu.</string>
+    <string name="answer_unsaved">Removed from saved answers.</string>
+    <string name="saved_answers">Saved answers (%1$s)</string>
+    <string name="back_to_chats">Back to chats</string>
 </resources>

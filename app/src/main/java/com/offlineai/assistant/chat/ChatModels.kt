@@ -23,6 +23,8 @@ data class ChatMessage(
   val isError: Boolean = false,
   /** The person's rating of an answer: 1 for thumbs up, -1 for thumbs down, 0 for none. */
   val rating: Int = 0,
+  /** Kept under Saved answers in the side menu, so it can be found again without searching. */
+  val saved: Boolean = false,
   /** Photos and files attached to a message from the person. */
   val attachments: List<Attachment> = emptyList(),
   /** The model's reasoning, written before the answer when "Think harder" was on. */
@@ -57,6 +59,7 @@ data class ChatMessage(
       if (stopped) put("stopped", true)
       if (isError) put("isError", true)
       if (rating != 0) put("rating", rating)
+      if (saved) put("saved", true)
       if (attachments.isNotEmpty()) put("attachments", JSONArray().also { a -> attachments.forEach { a.put(it.toJson()) } })
       if (thought.isNotEmpty()) put("thought", thought)
       if (sources.isNotEmpty()) put("sources", JSONArray().also { a -> sources.forEach { a.put(it.toJson()) } })
@@ -91,6 +94,7 @@ data class ChatMessage(
         stopped = o.optBoolean("stopped", false),
         isError = o.optBoolean("isError", false),
         rating = o.optInt("rating", 0).coerceIn(-1, 1),
+        saved = o.optBoolean("saved", false),
         attachments =
           o.optJSONArray("attachments")?.let { arr ->
             (0 until arr.length()).map { Attachment.fromJson(arr.getJSONObject(it)) }
