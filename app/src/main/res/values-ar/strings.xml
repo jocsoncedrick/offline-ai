@@ -385,6 +385,7 @@
     <string name="describe_photo">صف هذه الصورة.</string>
     <string name="summarise_file">لخّص هذا الملف.</string>
     <string name="model_not_ready">لا يزال نموذج الذكاء الاصطناعي قيد التجهيز. يرجى المحاولة بعد لحظات.</string>
+    <string name="chat_not_saved">تعذّر حفظ هذه المحادثة، والسبب على الأرجح امتلاء مساحة التخزين في الهاتف. أفرغ بعض المساحة وسيتم حفظها مع رسالتك التالية.</string>
     <string name="too_long_text">هذا النص أطول من أن يقرأه الذكاء الاصطناعي دفعة واحدة. يرجى اختصاره إلى نحو %1$s كلمة.</string>
     <string name="stopped_dot">توقف.</string>
     <string name="used_room_thinking">استنفد الذكاء الاصطناعي كل مساحته في التفكير ولم يصل إلى الإجابة. يرجى المحاولة مجددًا أو طرح سؤال أقصر أو إيقاف «فكّر بعمق».</string>

@@ -134,9 +134,13 @@ class ChatRepository(context: Context) {
       }
     }
 
-  suspend fun save(chat: Chat) =
+  /**
+   * Saves [chat]. Returns false if it could not be written, such as when the phone has no free
+   * storage left; the chat list then keeps its last saved state.
+   */
+  suspend fun save(chat: Chat): Boolean =
     withContext(Dispatchers.IO) {
-      if (chat.id in deleted) return@withContext
+      if (chat.id in deleted) return@withContext true
       try {
         // Write to a temporary file first so a crash cannot leave a half-written chat.
         val tmp = File(dir, "${chat.id}.tmp")
@@ -148,12 +152,15 @@ class ChatRepository(context: Context) {
         }
       } catch (e: Exception) {
         Log.e(TAG, "Could not save chat", e)
+        File(dir, "${chat.id}.tmp").delete()
+        return@withContext false
       }
       val summary = ChatSummary(chat.id, chat.title, chat.updatedAt, chat.id in pinnedIds())
       _summaries.value =
         (listOf(summary) + _summaries.value.filter { it.id != chat.id }).sortedByDescending {
           it.updatedAt
         }
+      true
     }
 
   /**

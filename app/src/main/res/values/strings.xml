@@ -378,6 +378,7 @@
     <string name="describe_photo">Describe this photo.</string>
     <string name="summarise_file">Summarise this file.</string>
     <string name="model_not_ready">The AI model is still getting ready. Please try again in a moment.</string>
+    <string name="chat_not_saved">This chat could not be saved, most likely because the phone is out of free storage. Free up some space and it will be saved with your next message.</string>
     <string name="too_long_text">That text is too long for the AI to read in one go. Please shorten it to about %1$s words.</string>
     <string name="stopped_dot">Stopped.</string>
     <string name="used_room_thinking">The AI used all its room for thinking and did not get to the answer. Please try again, ask a shorter question, or switch off Think harder.</string>
