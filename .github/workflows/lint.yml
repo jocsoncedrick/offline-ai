@@ -1,0 +1,44 @@
+# Runs Android lint (a check for common mistakes) when asked, and prints what it finds in the
+# log. It does not block anything: run it from the Actions tab, or push to a branch named lint-check.
+name: Lint check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["lint-check"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run lint
+        run: ./gradlew --no-daemon lintDebug
+      - name: Print what lint found
+        if: always()
+        shell: bash
+        run: |
+          f=$(ls app/build/reports/lint-results-debug.xml 2>/dev/null || true)
+          if [ -z "$f" ]; then echo "No lint report"; exit 0; fi
+          python3 - "$f" <<'PY'
+          import sys, collections, xml.etree.ElementTree as ET
+          issues = ET.parse(sys.argv[1]).getroot().findall("issue")
+          count = collections.Counter((i.get("severity"), i.get("id")) for i in issues)
+          print("== Summary ==")
+          for (sev, iid), n in sorted(count.items()):
+              print(f"{sev:12} {iid:40} {n}")
+          print("== Details ==")
+          for i in issues:
+              loc = i.find("location")
+              where = f'{loc.get("file","").split("/app/")[-1]}:{loc.get("line","")}' if loc is not None else ""
+              print(f'[{i.get("severity")}] {i.get("id")} {where}\n    {i.get("message")}')
+          PY
