@@ -32,6 +32,20 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Instalments, a daily habit with a price, rent per day, weekly saving, a down payment and a
+      // speed from distance and time.
+      Regex("(?:على|في|ب)\\s*(\\d+)\\s*(?:أقساط|اقساط|دفعات|قسط)") to " in $1 instalments ",
+      Regex("كم\\s+(?:في|ب|كل)\\s*(?:ال)?شهر") to " how much a month ",
+      Regex("كم\\s+(?:في|ب|كل)\\s*(?:ال)?(?:سنة|سنه|عام)") to " how much a year ",
+      Regex("كم\\s+(?:في|ب|كل)\\s*(?:ال)?(?:أسبوع|اسبوع)") to " how much a week ",
+      Regex("كم\\s+(?:في|ب|كل)\\s*(?:ال)?يوم") to " how much a day ",
+      Regex("(?<!(?:وفرت|وفّرت|ادخرت|إدخرت)\\s{1,3})(?<![\\d,.])(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|ب|كل)\\s*(?:ال)?شهر") to " $1 a month ",
+      Regex("(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|ب|كل)\\s*(?:ال)?(?:أسبوع|اسبوع)") to " $1 a week ",
+      Regex("(\\d[\\d,.]*)\\s+(?!لتر|لترات|ليتر|ليترات|درهم|دراهم|كوب|أكواب|اكواب)[^\\s\\d]+\\s+(?:في|ب|كل)\\s*(?:ال)?يوم") to " $1 a day ",
+      Regex("بسعر\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " at $1 aed ",
+      Regex("(?:ال)?(?:دفعة|دفعه)\\s+(?:ال)?(?:أولى|اولى|مقدمة|مقدمه)\\s+(?:هي\\s+)?(\\d+(?:\\.\\d+)?)\\s*%|(?:ال)?مقدم\\s+(\\d+(?:\\.\\d+)?)\\s*%") to " $1$2% down ",
+      Regex("(\\d[\\d,.]*)\\s*(?:كيلو|كيلومتر|كيلومترات|كم)\\s+(?:في|خلال)\\s+(\\d[\\d,.]*)\\s*(?:ساعة|ساعات)") to " $1 km in $2 hours ",
+      Regex("كم\\s+سرعت(?:ه|ها|ي|ك|نا)") to " what speed ",
       // Recipes for more people, a rate the user gives ("1 dollar = 3.67 dirhams") and a price for
       // a number of kilos.
       Regex("(?<!\\p{L})(?:ل|لـ|ل\\s*ـ)\\s*(\\d+)\\s+(?:أشخاص|اشخاص|شخص|أفراد|افراد|ضيوف|حصص|أطفال|اطفال)") to " for $1 people ",

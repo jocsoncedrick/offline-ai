@@ -494,6 +494,16 @@ class WorkedOutTest {
     assertTrue(WorkedOut.find("How many days between today and 15 February?")!!.expression.startsWith("how many days until"))
   }
 
+  @Test
+  fun instalmentsHabitsRentSavingDownPaymentAndSpeedInArabic() {
+    assertEquals("583.17", result("سعر التلفزيون 3499 درهم، إذا دفعت على 6 أقساط كم القسط الشهري؟"))
+    assertEquals("1080", result("أشرب 3 قهوة في اليوم بسعر 12 درهم، كم في الشهر؟"))
+    assertEquals("246.58", result("إيجاري 7500 في الشهر، كم في اليوم؟"))
+    assertEquals("2600", result("أوفر 50 درهم في الأسبوع، كم في السنة؟"))
+    assertEquals("17000", result("سعر السيارة 85000 والدفعة الأولى 20%، كم الدفعة الأولى؟"))
+    assertTrue(result("قطار يقطع 300 كيلو في 2.5 ساعة، كم سرعته؟").startsWith("120 km/h"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test
