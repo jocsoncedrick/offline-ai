@@ -32,6 +32,28 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // A price that was cut, a commission, bottles for litres and saving up for a target.
+      Regex("(?:كم\\s+)?(?:نسبة|كم\\s+نسبة)\\s+(?:الخصم|التخفيض)") to " what percent off ",
+      Regex("كان\\s+(?:السعر|سعره|سعرها|سعر(?:\\s+(?:ال)?[^\\s\\d]+)?)?\\s*(\\d[\\d,.]*)\\s*(?:درهم)?\\s*و\\s*(?:الآن|الان|صار|أصبح|اصبح)\\s+(\\d[\\d,.]*)") to " was $1 now $2 ",
+      Regex("عمولة\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من)\\s+(?:[^\\s\\d]+\\s+){0,3}?(\\d[\\d,.]*)") to " $1% commission on $2 ",
+      Regex("كم\\s+(?:العمولة|عمولتي)") to " how much commission ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:لتر|لترات|ليتر)\\s+(?:ماء|مياه|من\\s+الماء)") to " $1 litres of water ",
+      Regex("كم\\s+(?:قارورة|قنينة|علبة|زجاجة)\\s+(\\d+)\\s*(?:مل|ملل)") to " how many $1 ml bottles ",
+      Regex("(?:قارورة|قنينة|زجاجة)\\s+(\\d+)\\s*(?:مل|ملل)") to " $1 ml bottles ",
+      Regex("(?:كم\\s+)?(?:أوفر|اوفر|أدخر|ادخر)\\s+كل\\s+(شهر|أسبوع|اسبوع)\\s+(?:عشان|حتى|لكي|علشان)\\s+(?:يكون\\s+)?(?:عندي\\s+)?(\\d[\\d,.]*)\\s+(?:بعد|خلال|في)\\s+") to " how much should i save each $1 to have $2 in ",
+      Regex("save each شهر") to "save each month",
+      Regex("save each (?:أسبوع|اسبوع)") to "save each week",
+      Regex("to have (\\d[\\d,.]*) in سنتين") to "to have $1 in 2 years",
+      Regex("to have (\\d[\\d,.]*) in سنة") to "to have $1 in 1 year",
+      Regex("to have (\\d[\\d,.]*) in (\\d+)\\s*(?:سنوات|سنة)") to "to have $1 in $2 years",
+      Regex("to have (\\d[\\d,.]*) in (\\d+)\\s*(?:أشهر|اشهر|شهور|شهر)") to "to have $1 in $2 months",
+      // Shares of a salary and what is left, how long savings last and workers on a job.
+      Regex("(?:كم\\s+)?(?:يبقى|يتبقى|يبقى\\s+لي|الباقي|المتبقي)") to " how much is left ",
+      Regex("(?:و\\s*)?(?:أصرف|اصرف|أدفع|ادفع)\\s+(\\d+(?:\\.\\d+)?)\\s*%") to " and spend $1% ",
+      Regex("و\\s*(?:أصرف|اصرف)\\s+(\\d[\\d,.]*)") to " and spend $1 ",
+      Regex("كم\\s+(?:شهر|شهرا|شهراً)\\s+(?:تكفيني|تكفي|يكفي|يكفيني|تكفيه|تكفينا)") to " how many months will it last ",
+      Regex("(\\d+)\\s+(?:عمال|عامل|أشخاص|اشخاص)\\s+(?:[^\\s\\d]+\\s+){0,3}?(?:في|خلال)\\s+(\\d+)\\s+(?:أيام|ايام|يوم)") to " $1 workers take $2 days ",
+      Regex("كم\\s+يوم\\s+(?:يحتاج|يحتاجون|ياخذ|يأخذ)\\s+(\\d+)\\s+(?:عمال|عامل)") to " how long for $1 workers ",
       // Cups a day, a break's end, school terms, a second discount, months paid for, a flat loan,
       // litres for a trip and a tip on a shared bill.
       Regex("(?:الفاتورة|فاتورة)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s+(?:مع|و)\\s+(?:بقشيش|إكرامية|اكرامية)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*[,،]?\\s*(?:مقسمة|تقسم|مقسومة|نقسمها|نقسمها)\\s+(?:على|بين)\\s+(\\d+)") to " $2% tip on $1 split between $3 ",
@@ -60,7 +82,7 @@ object WorkedOut {
       Regex("مع\\s+خصم\\s+(\\d+(?:\\.\\d+)?)\\s*%") to " and got $1% off ",
       Regex("كم\\s+(?:أدفع|ادفع|سأدفع|راح ادفع)") to " what do i pay ",
       Regex("(?:زجاجة|عبوة|علبة|قارورة|جالون)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:لتر|ليتر)\\s+(?:بسعر|ب|سعرها|تكلف|ثمنها)\\s*(\\d+(?:\\.\\d+)?)") to " a $1 litre bottle costs $2 ",
-      Regex("(?:كيس|علبة|عبوة)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كغ|كجم)\\s+(?:بسعر|ب|سعره|سعرها|يكلف|تكلف|ثمنه)\\s*(\\d+(?:\\.\\d+)?)") to " a $1 kg bag costs $2 ",
+      Regex("(?:كيس|علبة|عبوة|كرتون|شوال)\\s+(?:[^\\s\\d]+\\s+)?(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كغ|كجم)\\s+(?:بسعر|ب|سعره|سعرها|يكلف|تكلف|ثمنه)\\s*(\\d+(?:\\.\\d+)?)") to " a $1 kg bag costs $2 ",
       Regex("كم\\s+سعر\\s+(?:ال)?(?:لتر|ليتر)(?!\\s+(?:إذا|اذا|لو))") to " how much per litre ",
       Regex("كم\\s+سعر\\s+(?:ال)?(?:كيلو|كغ)(?!\\s+(?:إذا|اذا|لو))") to " how much per kg ",
       Regex("(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s+(?:في|ب|كل)\\s*(?:ال)?(?:سنة|سنه|عام)(?=\\s*[,،]|\\s+كم)") to " $1 a year ",

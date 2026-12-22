@@ -686,6 +686,15 @@ class WorkedOutTest {
     assertEquals("15", r("If 6 workers build a wall in 10 days, how long for 4 workers?"))
     assertEquals("6807.35", r("How much is 25000 AED in USD at 3.6725?"))
     assertEquals("4.75", r("A 20 kg bag of rice costs 95 AED, how much is 1 kg?"))
+    // The same sums asked in Arabic.
+    assertEquals("9000", r("راتبي 18000، أصرف 30% على الإيجار و20% على الأكل، كم يبقى؟"))
+    assertTrue(r("كان سعر القميص 199 والآن 149، كم نسبة الخصم؟").startsWith("down 25.13%"))
+    assertEquals("36000", r("عمولة 3% على بيع بقيمة 1200000 درهم، كم العمولة؟"))
+    assertEquals("4", r("أحتاج 2 لتر ماء في اليوم، كم قارورة 500 مل؟"))
+    assertEquals("15", r("6 عمال يبنون جدار في 10 أيام، كم يوم يحتاج 4 عمال؟"))
+    assertEquals("4.75", r("كيس أرز 20 كيلو بسعر 95 درهم، كم سعر الكيلو؟"))
+    assertEquals("8.33", r("عندي 15000 درهم وأصرف 1800 في الشهر، كم شهر تكفيني؟"))
+    assertEquals("2500", r("كم أوفر كل شهر عشان يكون عندي 60000 بعد سنتين؟"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }
