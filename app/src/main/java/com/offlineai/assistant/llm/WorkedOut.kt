@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("كل\\s+(?:شهرين|شهران)(?!\\p{L})") to " every 2 months ",
+      Regex("كل\\s+(?:أسبوعين|اسبوعين|أسبوعان)(?!\\p{L})") to " every 2 weeks ",
+      Regex("كل\\s+(\\d+)\\s*(?:أشهر|اشهر|شهور)(?!\\p{L})") to " every $1 months ",
       Regex("(?:أبي|ابي|أبغى|ابغى|أريد|اريد|ودي)\\s+(?:أوفر|اوفر|أدخر|ادخر|أجمع|اجمع)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s+(?:في|خلال)\\s+(?:سنتين|سنتان)") to " i want to save $1 in 2 years ",
       Regex("(?:أبي|ابي|أبغى|ابغى|أريد|اريد|ودي)\\s+(?:أوفر|اوفر|أدخر|ادخر|أجمع|اجمع)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s+(?:في|خلال)\\s+(\\d+)\\s*(?:سنوات|سنة|سنين)") to " i want to save $1 in $2 years ",
       Regex("كم\\s+(?:شهريا|شهرياً|شهري|بالشهر|في\\s+الشهر|كل\\s+شهر)(?!\\p{L})") to " how much a month ",
@@ -894,6 +897,17 @@ object WorkedOut {
   /** "My bill is 480 in summer and 220 in winter, what is the average?" is "round((480 + 220) / 2, 2)". */
   private val TWO_THEN_AVERAGE =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|kg|km|hours?)?\\s+(?:in|on|for|during)\\s+[a-z]+(?:\\s+[a-z]+)?\\s+(?:and|,)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|kg|km|hours?)?\\s+(?:in|on|for|during)\\s+[a-z]+(?:\\s+[a-z]+)?\\b[^?!\\d]{0,30}?\\b(?:average|mean)\\b")
+  /** "My water bill is 180 every 2 months, how much a year?" is "180 * 12 / 2". */
+  private val EVERY_N_MONTHS_YEAR =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+every\\s+(\\d+)\\s+(months|weeks)\\b[^?!\\d]{0,30}?\\b(?:a|per|each|in a|in one)\\s+year\\b")
+  private val EVERY_N_WEEKS_PAID =
+    Regex("(?i)\\bevery\\s+(\\d+)\\s+(weeks|months)\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:a|per|each|in a|in one)\\s+year\\b")
+  /** "20% off 349 and then 5% VAT" is "round(349 * (1 - 20/100) * (1 + 5/100), 2)". */
+  private val PCT_OFF_THEN_VAT =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s+off\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:and\\s+then|then|and|plus|with|\\+)\\s+(?:add\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:vat|tax)\\b")
+  /** "The meeting is 45 minutes, I have 4 of them a week, how many hours?" is "round(45 * 4 / 60, 2)". */
+  private val MINUTES_TIMES_HOURS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:minutes?|mins?)\\b[^?!\\d]{0,30}?\\b(\\d+)\\s+(?:of them|times|sessions|meetings|classes|calls)\\s+(?:a|per|each|every)\\s+(week|day|month)\\b[^?!\\d]{0,20}?\\bhow\\s+many\\s+hours\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1373,6 +1387,10 @@ object WorkedOut {
     if (numCount == 2) BOOK_DAYS.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]})" }
     if (numCount == 2) SALARY_RENT_LEFT.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     if (numCount == 2) TWO_THEN_AVERAGE.find(t)?.let { m -> return "round((${m.groupValues[1].replace(",", "")} + ${m.groupValues[2].replace(",", "")}) / 2, 2)" }
+    if (numCount == 2) EVERY_N_MONTHS_YEAR.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${if (m.groupValues[3].lowercase() == "months") 12 else 52} / ${m.groupValues[2]}" }
+    if (numCount == 2) EVERY_N_WEEKS_PAID.find(t)?.let { m -> return "${m.groupValues[3].replace(",", "")} * ${if (m.groupValues[2].lowercase() == "months") 12 else 52} / ${m.groupValues[1]}" }
+    if (numCount == 3) PCT_OFF_THEN_VAT.find(t)?.let { m -> return "round(${m.groupValues[2].replace(",", "")} * (1 - ${m.groupValues[1]}/100) * (1 + ${m.groupValues[3]}/100), 2)" }
+    if (numCount == 2) MINUTES_TIMES_HOURS.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} / 60, 2)" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
