@@ -560,11 +560,11 @@ object WorkedOut {
   /** "Electricity costs 0.38 per kWh, how much for 450 kWh?" is "0.38 * 450". */
   private val UNIT_PRICE =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|each|/|for (?:one|1|each|every))\\s+(kwh|units?|litres?|liters?|kg|kilos?|hours?|nights?|days?|kms?|gb|minutes?|sqm|square met(?:re|er)s?|met(?:re|er)s?|sq ?ft|square feet|kilowatt hours?)\\b")
-  private val UNIT_PRICE_ASK = Regex("(?i)\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b")
+  private val UNIT_PRICE_ASK = Regex("(?i)\\btotal\\s*\\?|\\b(?:what(?:'s| is) the total|in total)\\b|\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b")
 
   /** "The flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?" is "2:45 pm + 7 hours 20 minutes". */
   private val LEAVES_TAKES =
-    Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for)\\s+(?:about\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
+    Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:(?:work|my shift|the shift|school|class|the class|the meeting)\\s+)?(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for|work|works|study|stay|drive|sleep)\\s+(?:about\\s+|for\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
   private val ARRIVE_ASK = Regex("(?i)\\b(?:what time|when)\\b.{0,30}\\b(?:land|arrive|arrival|get there|reach|finish|end|be done|be back|over)\\b|\\b(?:arrival|landing|finish|end) time\\b")
 
   /** "Add 15% to 800" is "800 + 15%". */
@@ -836,8 +836,24 @@ object WorkedOut {
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:at|with)\\s+(?:a\\s+)?($NUM)\\s*%\\s+flat(?:\\s+(?:rate|interest))?\\s+(?:for|over)\\s+(\\d+)\\s+years?\\b")
   private val MONTHLY_ASK = Regex("(?i)\\bmonthly\\b|\\b(?:a|per|each)\\s+month\\b")
 
+  /** "My bill is 1,245.50 AED, how much with 5% VAT?" is "1245.50 + 5%". */
+  private val WITH_VAT =
+    Regex("(?i)(?<![\\d.%])($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^%\\d]{0,30}?\\b(?:with|plus|add|adding|after)\\s+($NUM)\\s*%\\s*vat\\b")
+  /** "I am 34, how old will I be in 2040?" is "34 + 2040 - 2026". */
+  private val AGE_IN_YEAR =
+    Regex("(?i)\\bi(?:'m| am)\\s+(\\d{1,3})(?:\\s+years?(?:\\s+old)?)?\\b.{0,30}?\\bhow old\\b.{0,25}?\\bin\\s+((?:19|20)\\d\\d)\\b")
+  /** "Service every 10000 km and I'm at 43500, when is the next one?" is "ceil(43500 / 10000) * 10000". */
+  private val EVERY_KM_AT =
+    Regex("(?i)\\bevery\\s+($NUM)\\s*(?:km|kms|kilomet(?:re|er)s?)\\b.{0,40}?\\b(?:at|on|done|reached|reading|shows)\\s+($NUM)\\s*(?:km|kms)?\\b")
+  private val NEXT_ASK = Regex("(?i)\\bnext\\b")
+
   internal fun everyday(text: String): String {
     var t = text
+    WITH_VAT.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} * (1 + ${m.groupValues[2]}/100), 2)" }
+    AGE_IN_YEAR.find(t)?.let { m -> return "${m.groupValues[1]} + ${m.groupValues[2]} - ${java.time.LocalDate.now().year}" }
+    if (NEXT_ASK.containsMatchIn(t)) EVERY_KM_AT.find(t)?.let { m ->
+      return "ceil(${m.groupValues[2].replace(",", "")} / ${m.groupValues[1].replace(",", "")}) * ${m.groupValues[1].replace(",", "")}"
+    }
     OFF_THEN_OFF.find(t)?.let { m ->
       return "${m.groupValues[2].replace(",", "")} * (1 - ${m.groupValues[1]}/100) * (1 - ${m.groupValues[3]}/100)"
     }
@@ -1057,7 +1073,11 @@ object WorkedOut {
           val amounts =
             Regex("(?i)(?<![\\d.])($NUM)\\s*(${unitWords(unit)})\\b").findAll(t)
               .filter { a -> prices.none { p -> a.range.first in p.range } && a.groupValues[1] != "1" }.toList()
-          if (amounts.size == 1) "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}" else null
+          // With the same unit twice ("3 kg apples at 7.5 a kg and 2 kg bananas at 6 a kg"), each
+          // price goes with the amount just before it.
+          val sameUnit = prices.count { p -> p.groupValues[2].lowercase().removeSuffix("s").take(4) == unit }
+          val amount = if (amounts.size == 1) amounts[0] else if (amounts.size != sameUnit) null else amounts.lastOrNull { a -> a.range.last < m.range.first && prices.none { p -> p !== m && p.range.first > a.range.last && p.range.first < m.range.first } }
+          if (amount != null) "${m.groupValues[1].replace(",", "")} * ${amount.groupValues[1].replace(",", "")}" else null
         }
       if (parts.isNotEmpty() && parts.size == prices.size) {
         val fees = ADDED_FEE.findAll(t).joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
