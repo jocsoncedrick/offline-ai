@@ -433,6 +433,18 @@ class WorkedOutTest {
     assertEquals("60", result("حقيبتي 31 كيلو والمسموح 30 كيلو والزيادة 60 درهم لكل كيلو، كم أدفع؟"))
   }
 
+  @Test
+  fun recipesFuelStorageAndNamedPercents() {
+    assertEquals("450", result("A recipe for 4 people needs 300 g of rice, how much for 6 people?"))
+    assertEquals("375", result("The cake for 8 servings uses 250 g sugar, how much for 12 servings?"))
+    assertEquals("28", result("The car uses 8 litres per 100 km, how much fuel for 350 km?"))
+    assertEquals("27.3", result("My car does 6.5 l/100 km, how many litres for a 420 km trip?"))
+    assertEquals("81", result("My phone has 128 GB and 47 GB is used, how much is free?"))
+    assertEquals(null, WorkedOut.find("I have 1 TB and 380 GB used, how much is left?"))
+    assertTrue(result("My salary is 12000 AED and rent is 4500, what percent of my salary is rent?").startsWith("37.5%"))
+    assertTrue(result("My budget is 3000 and food is 900, what percentage of my budget goes on food?").startsWith("30%"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test

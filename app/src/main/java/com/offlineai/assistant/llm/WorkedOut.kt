@@ -465,6 +465,29 @@ object WorkedOut {
     Regex("(?i)(?:aed|dhs?|dirhams?)?\\s*($NUM)\\s*(?:aed|dhs?|dirhams?)?\\s*(?:a|per|for each|each|for every)\\s+(?:extra\\s+|excess\\s+|additional\\s+)?(?:kg|kilo|kilogram|lb|pound)\\b")
   private val OVER_ASK = Regex("(?i)\\bhow (?:much|many (?:kg|kilos?))\\b|\\bover\\b|\\bextra\\b|\\bexcess\\b|\\bpay\\b|\\bfee\\b|\\bcost\\b")
 
+  /**
+   * "My salary is 12000 and rent is 4500, what percent of my salary is rent?" is "4500 is what
+   * percent of 12000". Both things must be named with a number earlier in the question.
+   */
+  private val NAMED_PERCENT =
+    Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%|part)\\s+of\\s+(?:my|the|our|his|her|their)?\\s*([a-z]{3,20})\\s+(?:is|are|goes (?:on|to)|do i spend on|did i spend on)\\s+(?:my|the|our|on)?\\s*([a-z]{3,20})\\b")
+
+  /** "A recipe for 4 people needs 300 g, how much for 6 people?" is "300 / 4 * 6". */
+  private val SERVES = "(?:people|persons|servings|guests|portions|kids|adults)"
+  private val RECIPE_SCALE =
+    Regex("(?i)\\bfor\\s+(\\d+)\\s+$SERVES\\b[^?!]{0,40}?\\b(?:needs?|uses?|takes?|calls for|is|requires?)\\s+($NUM)\\b[^?!]{0,40}?\\bfor\\s+(\\d+)\\s+$SERVES\\b")
+
+  /** "8 litres per 100 km, how much fuel for 350 km?" is "8 * 350 / 100". */
+  private val PER_100_KM =
+    Regex("(?i)($NUM)\\s*(?:l|litres?|liters?)\\s*(?:per|/|every|for each|a)\\s*100\\s*(?:km|kms|kilomet(?:re|er)s?)\\b")
+  private val KM_AMOUNT = Regex("(?i)(?<![\\d.])($NUM)\\s*(?:km|kms|kilomet(?:re|er)s?)\\b")
+  private val FUEL_ASK = Regex("(?i)\\bhow (?:much|many litres|many liters)\\b|\\bfuel\\b|\\bpetrol\\b|\\bneed\\b")
+
+  /** "My phone has 128 GB and 47 GB is used, how much is free?" is "128 - 47". */
+  private val STORAGE_USED =
+    Regex("(?i)($NUM)\\s*(gb|tb|mb)\\b[^?!]{0,40}?($NUM)\\s*(?:gb|tb|mb)?\\s*(?:is|are|has been|have been)?\\s*(?:used|taken|full|in use)\\b")
+  private val FREE_ASK = Regex("(?i)\\b(?:free|left|available|remaining|space)\\b")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -561,6 +584,27 @@ object WorkedOut {
     PER_ITEM.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}" }
     AFFORD_ASK.find(t)?.let { m -> return "how many at ${m.groupValues[1]} with ${m.groupValues[2]}" }
     AFFORD_ASK_FIRST.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
+    RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
+    if (FUEL_ASK.containsMatchIn(t)) {
+      PER_100_KM.find(t)?.let { m ->
+        val trip = KM_AMOUNT.findAll(t).filter { k -> k.range.first !in m.range }.toList()
+        if (trip.size == 1) return "${m.groupValues[1].replace(",", "")} * ${trip[0].groupValues[1].replace(",", "")} / 100"
+      }
+    }
+    if (FREE_ASK.containsMatchIn(t)) {
+      STORAGE_USED.find(t)?.let { m ->
+        val total = m.groupValues[1].replace(",", "")
+        val used = m.groupValues[3].replace(",", "")
+        if (total.toDouble() > used.toDouble()) return "$total - $used"
+      }
+    }
+    NAMED_PERCENT.find(t)?.let { m ->
+      fun valueOf(noun: String) =
+        Regex("(?i)\\b${Regex.escape(noun)}s?\\s+(?:is|of|=|costs?|was|are|comes to)\\s+(?:aed\\s*)?($NUM)").find(t)?.groupValues?.get(1)?.replace(",", "")
+      val whole = valueOf(m.groupValues[1])
+      val part = valueOf(m.groupValues[2])
+      if (whole != null && part != null) return "$part is what percent of $whole"
+    }
     DAILY_FOR.find(t)?.let { m ->
       val per = m.groupValues[2].lowercase().let { if (it == "night") "day" else it }
       val over = m.groupValues[4].lowercase().removeSuffix("s").let { if (it == "night") "day" else it }
