@@ -669,6 +669,15 @@ class WorkedOutTest {
     assertEquals((34 + 2040 - java.time.LocalDate.now().year).toString(), r("I am 34, how old will I be in 2040?"))
     // An allowance in kg is not a second item: only the extra kg is charged.
     assertEquals("60", r("My suitcase weighs 31 kg, the allowance is 30 kg and excess is 60 AED per kg, how much do I pay?"))
+    assertEquals("2", r("If a pizza has 8 slices and 3 people eat 2 each, how many are left?"))
+    assertEquals("10800", r("I have 2 kids and spend 450 AED each a month on school transport, how much a year?"))
+    assertEquals("2500", r("How much do I need to save each month to have 60000 in 2 years?"))
+    assertEquals("0.5", r("I want to lose 6 kg in 12 weeks, how much per week?"))
+    assertEquals("0.4", r("My electricity bill was 680 AED for 1700 kWh, what is the price per kWh?"))
+    assertEquals("195", r("If I work 5 days a week, 9 hours a day, how many hours a month?"))
+    assertEquals("8.33", r("I have 15000 AED and spend 1800 a month, how many months will it last?"))
+    assertEquals("69457.5", r("If my rent goes up 5% each year from 60000, what will it be in 3 years?"))
+    assertEquals("378", r("What is 15% of 2400 plus 5% VAT?"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }
