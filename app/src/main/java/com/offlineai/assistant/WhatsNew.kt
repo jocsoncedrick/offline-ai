@@ -8,10 +8,11 @@ import com.offlineai.assistant.R
  * new features are not missed. Raise [VERSION] and change [ITEMS] when there is something new.
  */
 object WhatsNew {
-  const val VERSION = 6
+  const val VERSION = 7
 
   val ITEMS =
     listOf(
+      R.string.new_everyday_sums,
       R.string.new_money_sums,
       R.string.new_sums,
       R.string.new_more_sums,
@@ -20,7 +21,6 @@ object WhatsNew {
       R.string.new_long_chats,
       R.string.new_faster,
       R.string.new_backup_password,
-      R.string.new_whatsapp,
     )
 
   private const val PREFS = "whats_new"
