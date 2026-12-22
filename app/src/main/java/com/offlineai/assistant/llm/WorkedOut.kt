@@ -1675,7 +1675,11 @@ object WorkedOut {
     }
     LEAVE_DRIVE_ARRIVE.find(t)?.let { m ->
       val km = m.groupValues[2].replace(",", "").toDouble(); val speed = m.groupValues[3].replace(",", "").toDouble()
-      if (speed > 0) return "${m.groupValues[1].trim()} + ${Math.round(km / speed * 60)} minutes"
+      if (speed > 0) {
+        val mins = Math.round(km / speed * 60); val h = mins / 60; val mm = mins % 60
+        val dur = when { h == 0L -> "$mm minutes"; mm == 0L -> "$h ${if (h == 1L) "hour" else "hours"}"; else -> "$h ${if (h == 1L) "hour" else "hours"} $mm minutes" }
+        return "${m.groupValues[1].trim()} + $dur"
+      }
     }
     if (numCount == 3) SAME_UNIT_SCALE.find(t)?.let { m ->
       val unit = m.groupValues[3].lowercase()
