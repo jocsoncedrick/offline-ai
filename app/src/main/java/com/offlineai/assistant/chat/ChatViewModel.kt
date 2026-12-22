@@ -1066,7 +1066,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         skipped = true
         break
       }
-      val use = LongText.pick(parts, request, left)
+      // A pasted text's "question" is only its own opening, so its parts are spread evenly instead.
+      val use = LongText.pick(parts, if (name == LongText.PASTED_NAME) "" else request, left)
       if (use.size < parts.size) skipped = true
       left -= use.size
       val written = mutableListOf<Pair<Int, String>>()
