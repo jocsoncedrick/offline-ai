@@ -43,7 +43,7 @@ class PromptCheckDump {
     fun calc(id: String, user: String) =
       add(
         id,
-        user,
+        user + com.offlineai.assistant.llm.WorkedOut.find(user)?.let { com.offlineai.assistant.llm.WorkedOut.questionHint(it) }.orEmpty(),
         base + AppConfig.CALCULATOR_PROMPT +
           com.offlineai.assistant.llm.WorkedOut.find(user)?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty(),
       ).also {

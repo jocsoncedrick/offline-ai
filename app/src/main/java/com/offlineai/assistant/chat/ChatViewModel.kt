@@ -1053,6 +1053,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             if (mine == generation) _status.value = null
           }
           if (stopped.get()) throw Stopped()
+          workedOut?.let { finalPrompt += com.offlineai.assistant.llm.WorkedOut.questionHint(it) }
           val promptTokens = Prompts.estimateTokens(finalPrompt)
           var pick = buildHistory(earlier, promptTokens)
           // A long chat's older messages no longer fit, so the model gets a summary of them.
