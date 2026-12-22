@@ -54,6 +54,9 @@ object WorkedOut {
       Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
       Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
+      Regex("(?:كم|ما)\\s+(?:هي\\s+)?(?:ال)?نسبة(?:\\s+(?:ال)?مئوية)?\\s+(\\d+(?:\\.\\d+)?)\\s+من\\s+(\\d+(?:\\.\\d+)?)") to " $1 is what percent of $2 ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s+من\\s+(\\d+(?:\\.\\d+)?)\\s*[,،]?\\s*(?:كم|ما)\\s+(?:هي\\s+)?(?:ال)?نسبة(?:\\s+(?:ال)?مئوية)?") to " $1 is what percent of $2 ",
+      Regex("(\\d+(?:\\.\\d+)?\\s*[%٪])\\s+(?:منه|منها|من\\s+ذلك|من\\s+هذا|من\\s+هذه)") to " $1 of it ",
       Regex("(?:بـ|ب|بسعر|على)\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم)?\\s*(?:للواحد|لكل\\s+واحد|للقطعة|لكل\\s+قطعة|الواحد|للحبة|الحبة|لكل\\s+حبة)") to " at $1 each ",
       Regex("كم\\s+(?:سعر|ثمن|يكلف|تكلف|تكلفة)\\s+(?=\\d)") to " how much for ",
       Regex("كم\\s+(?:هو\\s+)?(?:ال)?(?:إجمالي|اجمالي)|كم\\s+دفعت|كم\\s+(?:ال)?حساب") to " total ",
@@ -270,7 +273,14 @@ object WorkedOut {
   private val TOTAL_ASK = Regex("(?i)\\b(?:total|altogether|in all|all together|how much (?:is|did|do|will|in|for)|what did i pay)\\b")
   private val SPLIT_NOUN =
     Regex("(?i)\\bsplit\\s+(\\d[\\d,]*(?:\\.\\d+)?\\s*(?:aed|dhs|dirhams?)?)\\s+(?:(?!between|among|by|for\\b)[a-z]+\\s+){1,2}(between|among|by)\\b")
-  private val TRAILING_PURPOSE = Regex("(?i)\\s+(?:for (?:my|the|a|an|our) [a-z ]{2,20}|please|thanks|thank you)\\s*([?.!]?)\\s*$")
+  private const val NUM = "\\d+(?:,\\d{3})*(?:\\.\\d+)?"
+  private val WHAT_PERCENT = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+(?:is|are|was)\\s+($NUM)\\s+(?:of|out of|from|in)\\s+($NUM)")
+  private val WHAT_PERCENT_OF = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+of\\s+($NUM)\\s+(?:is|are|was)\\s+($NUM)")
+  private val OUT_OF_PERCENT =
+    Regex("(?i)\\b($NUM)\\s+(?:out of|of)\\s+($NUM)\\b[^?\\d]{0,25}?\\b(?:as\\s+a|in|what(?:'s| is)?(?:\\s+the)?|which)\\s+(?:percent(?:age)?|%)[^?]*")
+  private val OF_IT = Regex("(?i)($NUM\\s*%)\\s+of\\s+(?:it|that|this|them)\\b")
+  private val BARE_OF = Regex("^\\s*\\d[\\d,]*(?:\\.\\d+)?\\s+of\\s+\\d[\\d,]*(?:\\.\\d+)?\\s*$")
+  private val TRAILING_PURPOSE = Regex("(?i)(?:\\s+|,\\s*)(?:for (?:my|the|a|an|our) [a-z ]{2,20}|please|thanks|thank you|rounded(?: off)?)\\s*([?.!]?)\\s*$")
 
   /**
    * Everyday wordings rewritten into the forms the calculator knows: "I sleep at 11:30 pm and
@@ -283,6 +293,17 @@ object WorkedOut {
     val items = EACH_ITEM.findAll(t).toList()
     if (items.isNotEmpty() && (items.size > 1 || TOTAL_ASK.containsMatchIn(t))) {
       return items.joinToString(" + ") { "${it.groupValues[1]} * ${it.groupValues[2].replace(",", "")}" }
+    }
+    // "What percent is 45 of 180?", "what % of 180 is 45?" and "45 out of 60 as a percentage"
+    // are "45 is what percent of 180".
+    t = WHAT_PERCENT.replace(t, "$1 is what percent of $2")
+    t = WHAT_PERCENT_OF.replace(t, "$2 is what percent of $1")
+    t = OUT_OF_PERCENT.replace(t, "$1 is what percent of $2")
+    // "My salary is 15000, how much is 5% of it?" is "5% of 15000".
+    OF_IT.find(t)?.let { m ->
+      Regex(NUM).findAll(t.substring(0, m.range.first)).lastOrNull()?.let { n ->
+        t = t.replaceRange(m.range, "${m.groupValues[1]} of ${n.value}")
+      }
     }
     // "split 1250 rent between 3 people" is "split 1250 between 3 people".
     t = SPLIT_NOUN.replace(t, "split $1 $2")
@@ -329,6 +350,8 @@ object WorkedOut {
       if (i > 1 && words[i - 1].equals("of", true) && words[i - 2].endsWith("%")) continue
       // Starting just after a sign would drop the start of the sum: "7 x 8 + 12" is not "8 + 12".
       if (i > 1 && OPERATOR_WORD.matches(words[i - 1]) && words[i - 2].any { it.isDigit() }) continue
+      // "45 of 180" alone is not a sum: "of" means times only after a percent or a fraction.
+      if (BARE_OF.matches(part)) continue
       if (i > 0 && (words[i - 1].any { it.isDigit() } || i > 1 && words[i - 2].any { it.isDigit() } && UNIT_WORD.matches(words[i - 1]))) continue
       val result =
         try {
