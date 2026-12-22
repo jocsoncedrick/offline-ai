@@ -163,4 +163,14 @@ class WorkedOutTest {
     // Never the end of a sum on its own.
     assertNull(WorkedOut.find("What is 7 x 8 + 12?")?.takeIf { it.result == "20" })
   }
+
+  @Test
+  fun everydayWordingForTimesChangesAndSavings() {
+    assertTrue(result("What time is it in London when it's 3pm in Dubai?").let { it.startsWith("15:00 in Dubai is 1") && it.contains(" in London") })
+    assertTrue(result("If it's 9:30 am in Dubai, what time is it in Manila?").startsWith("09:30 in Dubai is 13:30 in Manila"))
+    assertTrue(result("My rent went from 60000 to 66000, how much percent is that?").startsWith("up 10%"))
+    assertTrue(result("The price went from 250 to 200, by what percent?").startsWith("down 20%"))
+    assertTrue(result("If I save 1500 a month, how long until I have 20000?").startsWith("14 months"))
+    assertNull(WorkedOut.find("I went from 80 kg to 75 kg"))
+  }
 }

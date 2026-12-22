@@ -32,6 +32,10 @@ internal object Percents {
   private val CHANGE_ASKED = Regex(
     "(?i)^\\s*(?:by\\s+)?(?:how\\s+much|what)\\s+$PCT\\s+(?:did|does|will|has|is)\\s+(?:the\\s+|my\\s+|it\\s+)?(?:\\p{L}+\\s+)?(?:go|gone|change|changed|rise|risen|fall|fallen|drop|dropped|increase|increased|decrease|decreased|grow|grown)\\s+(?:up\\s+|down\\s+)?from\\s+$NUM\\s+to\\s+$NUM\\s*\\??\\s*$"
   )
+  /** "My rent went from 60000 to 66000, how much percent is that?" */
+  private val CHANGE_WENT = Regex(
+    "(?i)^\\s*(?:(?:my|the|our|his|her|their)\\s+)?(?:\\p{L}+\\s+){0,2}(?:went|has\\s+gone|have\\s+gone|go|goes|rose|has\\s+risen|fell|has\\s+fallen|dropped|increased|decreased|changed|moved|grew)\\s+(?:up\\s+|down\\s+)?from\\s+(?:aed\\s*|\\$\\s*)?$NUM\\s*(?:aed|dhs?|dirhams?)?\\s+to\\s+(?:aed\\s*|\\$\\s*)?$NUM\\s*(?:aed|dhs?|dirhams?)?\\s*[,.]?\\s*(?:so\\s+)?(?:by\\s+)?(?:how\\s+much|how\\s+many|what)\\s+(?:is\\s+(?:that|it)\\s+in\\s+)?$PCT(?:\\s+(?:is\\s+that|is\\s+it|was\\s+that|was\\s+it|increase|decrease|change|rise|drop|did\\s+it\\s+(?:go\\s+up|go\\s+down|change|rise|drop)))?\\s*\\??\\s*$"
+  )
   private const val CUR = "(aed|dhs?|dirhams?|usd|\\$|eur|€|gbp|£|sar|riyals?)"
 
   /** "12000 with a 10% raise", "10% raise on 12000", "increase 12000 by 10%", "reduce 80 by 15%". */
@@ -106,7 +110,7 @@ internal object Percents {
       val unit = if (cur.isEmpty()) "" else " " + cur.uppercase()
       return "${money(price - off)}$unit (${show(pct)}% off ${money(price)}$unit saves ${money(off)}$unit)"
     }
-    (CHANGE.find(text) ?: CHANGE_ASKED.find(text))?.let { m ->
+    (CHANGE.find(text) ?: CHANGE_ASKED.find(text) ?: CHANGE_WENT.find(text))?.let { m ->
       val from = number(m.groupValues[1]) ?: return null
       val to = number(m.groupValues[2]) ?: return null
       if (from.signum() == 0) throw Calculator.CalcException("A change from 0 has no percentage")
