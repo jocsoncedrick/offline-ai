@@ -83,7 +83,7 @@ object EarlierChat {
   /** Tidies what the model wrote: no heading, no extra space, not too long. */
   fun clean(text: String): String {
     var t = text.trim()
-    t = t.replace(Regex("^(\\*\\*)?(summary|ملخص)(\\*\\*)?\\s*[:：]\\s*", RegexOption.IGNORE_CASE), "")
+    t = t.replace(Regex("^\\**\\s*(summary|ملخص)\\s*\\**\\s*[:：]\\s*\\**\\s*", RegexOption.IGNORE_CASE), "")
     t = t.replace(Regex("\n{3,}"), "\n\n").trim()
     return if (t.length <= MAX_CHARS) t else t.take(MAX_CHARS).substringBeforeLast(' ').trimEnd() + "…"
   }

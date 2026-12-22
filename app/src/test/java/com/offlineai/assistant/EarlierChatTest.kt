@@ -61,6 +61,7 @@ class EarlierChatTest {
   @Test
   fun cleanRemovesHeadingsAndCapsLength() {
     assertEquals("They have a cat.", EarlierChat.clean("**Summary:** They have a cat.\n\n\n"))
+    assertEquals("They have a cat.", EarlierChat.clean("**Summary**: They have a cat."))
     assertEquals("لديهم قطة.", EarlierChat.clean("ملخص: لديهم قطة."))
     val capped = EarlierChat.clean("word ".repeat(1000))
     assertTrue(capped.length <= EarlierChat.MAX_CHARS + 1)
