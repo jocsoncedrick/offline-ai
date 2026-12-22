@@ -21,8 +21,20 @@ internal object Durations {
   private val TIME_PLUS = Regex("^(?:what time (?:is it|will it be|was it) )?$TIME\\s*(\\+|plus|-|minus)\\s*$DUR\\??$")
   private val DUR_FROM = Regex("^(?:what time is it |what time will it be |what time was it )?$DUR (after|from|before) $TIME\\??$")
 
-  fun evaluate(text: String): String? {
+  // "how long until 5:30 pm" counts from the phone's clock; the time needs a colon or am/pm.
+  private val UNTIL =
+    Regex("^how (?:long|many hours|many minutes|much time)(?: is it| is there| are there| left)? (?:until|till|to|before) $TIME(?: today| tonight)?\\??$")
+
+  fun evaluate(text: String, now: java.time.LocalTime = java.time.LocalTime.now()): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    UNTIL.matchEntire(t)?.let { m ->
+      val g = m.groupValues
+      if (g[2].isEmpty() && g[3].isEmpty()) return null
+      val end = clock(g[1], g[2], g[3]) ?: return null
+      var minutes = end - (now.hour * 60 + now.minute)
+      if (minutes < 0) minutes += 24 * 60
+      return length(minutes) + " from now (" + at(now.hour * 60 + now.minute, g[3].isEmpty()) + ")"
+    }
     BETWEEN.matchEntire(t)?.let { m ->
       val g = m.groupValues
       val start = clock(g[1], g[2], g[3]) ?: return null
