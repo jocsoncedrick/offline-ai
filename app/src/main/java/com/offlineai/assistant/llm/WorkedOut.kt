@@ -819,10 +819,21 @@ object WorkedOut {
     return "$e = ${r.result}"
   }
 
+  /** The expression with helper parts taken out, so the model reads "200 / 45", not "how many at 45 with 200". */
+  private fun readable(expression: String): String =
+    Regex("^how many at (\\S+) with (\\S+)$").replace(
+      expression.replace(Regex(" \\+ 0/1$"), "").replace(Regex(" \\+ 0 minutes$"), ""),
+      "$2 / $1",
+    )
+
+  /** The result before any brackets: "76.70 each for 4" from "76.70 each for 4 (260 + 18% tip ...)". */
+  internal fun answerPart(result: String): String = result.substringBefore(" (").trim().ifEmpty { result }
+
   /** A line for the system prompt with the worked-out sum. */
   fun note(r: Result): String =
-    " The app's calculator already worked this out from the question: \"${r.expression}\" = ${r.result}. " +
-      "If this is what was asked, give this exact result and do not redo the sum yourself. " +
+    " The app's calculator already worked this out from the question: \"${readable(r.expression)}\" = ${r.result}. " +
+      "If this is what was asked, the answer is ${answerPart(r.result)}: give it first, exactly, and do not redo the " +
+      "sum yourself or call the calculator for it. Any part in brackets only shows how it was worked out. " +
       "If it is not what was asked, ignore it." +
       (if (r.expression.any { it in '\u0600'..'\u06FF' }) {
         " The question is in Arabic, so answer in Arabic: write every word of the result in Arabic, " +
