@@ -1239,7 +1239,16 @@ object WorkedOut {
       Math.round(hours * 60).toInt() + (bg[3].toIntOrNull() ?: 0)
     }
     if (span == 0 || pause <= 0 || pause >= span) return null
-    return "$span minutes - $pause minutes"
+    // Written as hours and minutes, since the small model misreads "625 minutes - 60 minutes".
+    fun spoken(total: Int): String {
+      val h = total / 60
+      val m = total % 60
+      return listOfNotNull(
+        if (h > 0) "$h ${if (h == 1) "hour" else "hours"}" else null,
+        if (m > 0) "$m ${if (m == 1) "minute" else "minutes"}" else null,
+      ).joinToString(" ")
+    }
+    return "${spoken(span)} - ${spoken(pause)}"
   }
 
   internal fun everyday(text: String): String {
