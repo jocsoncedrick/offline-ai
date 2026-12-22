@@ -112,6 +112,9 @@
     <string name="signature_hint">Best regards,\nSam</string>
     <string name="ai_should_know">Anything else the AI should know</string>
     <string name="ai_should_know_hint">I live in Dubai. Use metric units and dirhams.</string>
+    <string name="remembered">I\'ll remember that in every chat. You can change it in Settings, under Anything else the AI should know.</string>
+    <string name="already_remembered">I already remember that.</string>
+    <string name="no_room_to_remember">There\'s no room left in Anything else the AI should know. Remove something in Settings first.</string>
     <string name="count_of">%1$s / %2$s</string>
     <string name="answer_language">Language of answers</string>
     <string name="same_as_i_write">Same as I write in</string>
