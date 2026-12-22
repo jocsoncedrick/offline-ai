@@ -980,4 +980,14 @@ class WorkedOutTest {
   @Test fun arabicMonthlyRentForAYear() {
     assertEquals("4500 * 12", WorkedOut.find("كم أدفع في السنة إذا كان الإيجار 4500 درهم شهريا؟")?.expression)
   }
+
+  @Test fun taxiStartFeeWrittenAfterTheAmount() {
+    assertEquals("12 + 2.5 * 18", WorkedOut.find("A taxi charges 12 AED start plus 2.5 per km, how much for 18 km?")?.expression)
+  }
+  @Test fun courseWithStudentDiscount() {
+    assertEquals("15% off 4500", WorkedOut.find("A course costs 4500 and I get a 15% student discount, what do I pay?")?.expression)
+  }
+  @Test fun videosAtFasterSpeed() {
+    assertEquals("107 minutes + 0 minutes", WorkedOut.find("I have 2 hours 40 minutes of videos to watch at 1.5x speed, how long will it take?")?.expression)
+  }
 }

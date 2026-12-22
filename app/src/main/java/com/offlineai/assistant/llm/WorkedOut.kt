@@ -878,6 +878,9 @@ object WorkedOut {
   /** "A taxi starts at 12 AED and charges 2.2 per km" reads as "12 AED plus 2.2 per km". */
   private val STARTS_AT_CHARGES =
     Regex("(?i)\\bstarts?\\s+(?:at|from)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:and|then|plus)\\s+(?:charges?|is|costs?|adds?)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|a|an|/)\\s*(kms?|kilomet\\w*)\\b")
+  /** "A taxi charges 12 AED start plus 2.5 per km" reads as "12 AED plus 2.5 per km". */
+  private val START_FEE_PLUS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:to start|start(?:ing)?(?:\\s+(?:fare|fee|charge))?|flag ?fall|base(?:\\s+fare)?|booking fee)\\s*,?\\s*(?:and|then|plus|\\+)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|a|an|/)\\s*(kms?|kilomet\\w*)\\b")
   /** A starting charge, a price per km and a trip length: "12 AED plus 2.2 per km, how much for 15 km?". */
   private val BASE_RATE_TRIP =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:plus|\\+|and then|then|and)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|/)\\s*(?:kms?|kilomet\\w*)\\b[^?!\\d]{0,40}?\\b(?:for|of)\\s+(?:a\\s+)?($NUM)\\s*(?:kms?|kilomet\\w*)\\b")
@@ -1143,6 +1146,12 @@ object WorkedOut {
     Regex("(?i)(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم|aed)?\\s*(?:شهريا|شهرياً|في الشهر|بالشهر|كل شهر)(?!\\p{L})")
   private val AR_YEAR_ASK =
     Regex("(?i)(?:كم|how much|what do i pay)[^؟?\\d]{0,25}(?:في السنة|سنويا|سنوياً|بالسنة|في العام)(?!\\p{L})")
+  /** "A course costs 4500 and I get a 15% student discount" is "15% off 4500". */
+  private val DISCOUNT_ON_COST =
+    Regex("(?i)\\b(?:costs?|is|price is|priced at)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d%]{0,30}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:[a-z]+\\s+)?(?:discount|off)\\b")
+  /** "2 hours 40 minutes of videos at 1.5x speed" is "107 minutes + 0 minutes". */
+  private val VIDEO_AT_SPEED =
+    Regex("(?i)(?<![\\d.])(?:(\\d+)\\s*(?:hours?|hrs?|h)\\s*(?:and\\s+)?)?(?:(\\d+)\\s*(?:minutes?|mins?|m)\\b)?[^?!\\d]{0,40}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*x\\s*(?:speed)?\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1608,6 +1617,7 @@ object WorkedOut {
     t = CITY_TIME_THERE.replace(t) { m -> "${m.groupValues[1].trim()} in ${m.groupValues[2].trim()} to ${m.groupValues[3].trim()}" }
     t = IT_IS_IN_CITY.replace(t) { m -> "${m.groupValues[1].trim()} in ${m.groupValues[2].trim()} to ${m.groupValues[3].trim()}" }
     t = STARTS_AT_CHARGES.replace(t) { m -> "${m.groupValues[1]} AED plus ${m.groupValues[2]} per ${m.groupValues[3]}" }
+    t = START_FEE_PLUS.replace(t) { m -> "${m.groupValues[1]} AED plus ${m.groupValues[2]} per ${m.groupValues[3]}" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
     if (numCount == 3) BASE_RATE_TRIP.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} + ${m.groupValues[2]} * ${m.groupValues[3].replace(",", "")}" }
@@ -1804,6 +1814,11 @@ object WorkedOut {
     if (numCount == 2) PAY_MONTHLY_HOW_MANY.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
     if (numCount == 4) FUEL_PER_100_TRIP.find(t)?.let { m -> return "fuel cost for ${m.groupValues[3]} km at ${m.groupValues[1]} l/100km and ${m.groupValues[2]} per litre" }
     if (numCount == 1 && AR_YEAR_ASK.containsMatchIn(t)) AR_MONTHLY.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * 12" }
+    if (numCount == 2 && Regex("(?i)\\bwhat (?:do|will|would) (?:i|we|you) pay\\b|\\bhow much\\b|\\bfinal price\\b|\\bcost me\\b").containsMatchIn(t)) DISCOUNT_ON_COST.find(t)?.let { m -> return "${m.groupValues[2]}% off ${m.groupValues[1].replace(",", "")}" }
+    if (numCount in 2..3 && Regex("(?i)\\bspeed\\b|\\d\\s*x\\b").containsMatchIn(t) && Regex("(?i)\\bhow long\\b|\\bhow much time\\b").containsMatchIn(t)) VIDEO_AT_SPEED.find(t)?.let { m ->
+      val h = m.groupValues[1].toIntOrNull() ?: 0; val mi = m.groupValues[2].toIntOrNull() ?: 0; val sp = m.groupValues[3].toDouble()
+      if (h + mi > 0 && sp in 0.25..4.0 && sp != 1.0) return "${Math.round((h * 60 + mi) / sp)} minutes + 0 minutes"
+    }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
