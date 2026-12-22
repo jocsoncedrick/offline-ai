@@ -16,9 +16,11 @@ object WhatsNew {
       R.string.new_long_chats,
       R.string.new_find,
       R.string.new_saved,
+      R.string.new_scanned_pdf,
+      R.string.new_undo,
+      R.string.new_copy_corrected,
       R.string.new_smaller,
       R.string.new_faster,
-      R.string.new_heat,
     )
 
   private const val PREFS = "whats_new"
