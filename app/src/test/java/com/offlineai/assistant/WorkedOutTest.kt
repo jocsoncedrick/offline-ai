@@ -70,6 +70,18 @@ class WorkedOutTest {
   }
 
   @Test
+  fun timesAndIslamicDatesNeedNoNumbers() {
+    assertTrue(result("What time is it in London?").contains("in London"))
+    assertTrue(result("How many days until Ramadan?").contains("Ramadan"))
+    assertTrue(result("What is today's date in Hijri?").contains("AH"))
+    assertTrue(result("كم يوم باقي على رمضان؟").contains("Ramadan"))
+    assertTrue(result("ما هو التاريخ الهجري اليوم؟").contains("AH"))
+    assertEquals(null, WorkedOut.find("How many days until my visa expires?"))
+    assertEquals(null, WorkedOut.find("What time is the meeting?"))
+    assertEquals(null, WorkedOut.find("Tell me a joke"))
+  }
+
+  @Test
   fun aHeightInFeetAndInchesIsOneLength() {
     assertTrue(result("5 feet 8 inches in cm").startsWith("172.72 cm"))
     assertTrue(result("How tall is 5'8\" in cm?").startsWith("172.72 cm"))

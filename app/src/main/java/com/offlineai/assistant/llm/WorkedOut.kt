@@ -15,6 +15,10 @@ object WorkedOut {
   private val SENTENCE_END = Regex("[?.!؟]+$")
   private val SPACED_MINUS = Regex("\\d\\s+-\\s+\\d")
   private const val LONGEST = 400
+  // Helpers that need no number in the question: the time in another city, and days until a
+  // named Islamic date. Anything else with no digits is left to the model.
+  private val NO_NUMBER_NEEDED =
+    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date", RegexOption.IGNORE_CASE)
   private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   data class Result(val expression: String, val result: String)
@@ -52,6 +56,11 @@ object WorkedOut {
       Regex("ذهابا?\\s+و\\s*(?:إيابا?|عودة)") to " return ",
       Regex("(\\d\\s*%)\\s*من\\s*(?=\\d)") to "$1 of ",
       Regex("(?:^|\\s)كم(?=\\s)") to " how much ",
+      Regex("عيد\\s+(?:ال)?فطر") to " eid al-fitr ",
+      Regex("عيد\\s+(?:ال)?[أا]ضحى") to " eid al-adha ",
+      Regex("رمضان") to " ramadan ",
+      Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري\\s+(?:لل|ل)?(?:ال)?يوم|(?:تاريخ\\s+)?اليوم\\s+(?:بال|ب|في\\s+ال|ال)?هجري") to " hijri date today ",
+      Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري|(?:ال)?هجري") to " hijri ",
       Regex("(\\d)\\s*(?:يوما|يوم|أيام)") to "$1 days ",
       Regex("(\\d)\\s*(?:أسابيع|أسبوعا|أسبوع)") to "$1 weeks ",
       Regex("من\\s+(?:اليوم|الآن)") to " from today ",
@@ -74,13 +83,13 @@ object WorkedOut {
 
   private fun search(question: String): Result? {
     val q = NaturalDates.toIso(question.trim())
-    if (q.length > LONGEST || q.none { it.isDigit() }) return null
+    if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
       var part = words.drop(i).joinToString(" ")
       part = SENTENCE_END.replace(part, "").trim()
       part = FILLER.replace(part, "").trim()
-      if (part.none { it.isDigit() }) return null
+      if (part.none { it.isDigit() } && !NO_NUMBER_NEEDED.containsMatchIn(part)) continue
       val pure = PURE_MATH.matches(part)
       // A date or a phone number ("050-123-4567") is not a subtraction: plain minus needs spaces.
       if (pure && (DATE.containsMatchIn(part) || part.none { it in "+*/×÷^%" } && !SPACED_MINUS.containsMatchIn(part))) {
