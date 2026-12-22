@@ -372,4 +372,18 @@ class WorkedOutTest {
     assertTrue(result("What was my average speed for 300 km in 2.5 hours?").startsWith("120 km/h"))
     assertTrue(result("How many days old am I if I was born on 1995-03-10?").contains("days from 1995-03-10 to today"))
   }
+
+  @Test
+  fun moneyAndEverydayWordings() {
+    // The discount was once dropped: 157.50 instead of 126.
+    assertTrue(result("How much is 20% off 150 plus VAT?").startsWith("126"))
+    assertEquals("42000", result("I earn 12000 a month and spend 8500, how much do I save a year?"))
+    assertTrue(result("My car does 12 km per liter and petrol is 2.85, how much for 300 km?").contains("71.25"))
+    assertEquals("14", result("I need 2 eggs per cake, how many eggs for 7 cakes?"))
+    assertEquals("2", result("If 3 workers take 6 days, how long for 9 workers?"))
+    assertTrue(result("Bought a phone for 3200 and sold it for 2700, what's the loss percent?").startsWith("down 15.63%"))
+    assertTrue(result("A shirt was 150, now 120, what's the discount?").startsWith("down 20%"))
+    assertEquals("240000", result("I walk 8000 steps a day, how many in a month?"))
+    assertEquals("4000", result("Salary 9500, rent 4000, food 1500, what's left?"))
+  }
 }
