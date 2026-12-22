@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -548,7 +549,19 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   .clickable(onClickLabel = stringResource(R.string.ai_model), onClick = onOpenModel)
                   .padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
-              Text("Off-Grid AI", style = MaterialTheme.typography.titleMedium)
+              // On one line even at the largest text size: the name shrinks instead of wrapping.
+              val titleStyle = MaterialTheme.typography.titleMedium
+              androidx.compose.foundation.text.BasicText(
+                "Off-Grid AI",
+                style = titleStyle.copy(color = androidx.compose.material3.LocalContentColor.current),
+                maxLines = 1,
+                softWrap = false,
+                autoSize =
+                  androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = 12.sp,
+                    maxFontSize = titleStyle.fontSize,
+                  ),
+              )
               val model = activeModel
               if (model != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
