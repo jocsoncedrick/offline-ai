@@ -99,12 +99,17 @@ object AnswerPicture {
 }
 
 /** Shares an answer as a picture through any app the person picks. */
-fun shareAnswerPicture(context: Context, question: String?, answer: String) {
+fun shareAnswerPicture(context: Context, question: String?, answer: String, usedWeb: Boolean = false) {
   try {
     val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() }
     val bitmap =
-      AnswerPicture.draw(question?.let { plainAnswer(it) }, plainAnswer(answer), context.getString(R.string.picture_footer))
+      AnswerPicture.draw(
+        question?.let { plainAnswer(it) },
+        plainAnswer(answer),
+        // An answer that used a web search shouldn't be labelled as answered offline.
+        context.getString(if (usedWeb) R.string.picture_footer_web else R.string.picture_footer),
+      )
     val file = java.io.File(dir, "answer.png")
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     bitmap.recycle()
