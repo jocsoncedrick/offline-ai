@@ -1203,6 +1203,24 @@ object WorkedOut {
   /** "5 days of annual leave left and 8 hours a day, how many hours?" is "5 * 8". */
   private val DAYS_THEN_HOURS_A_DAY =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+days?\\b[^?!\\d]{0,30}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:a|per|each)\\s+day\\b")
+  /** "2% higher than last year's 9600" is "increase 9600 by 2%". */
+  private val PCT_HIGHER_THAN =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s+(higher|more|bigger|lower|less|cheaper|smaller)\\s+than\\s+[^?!\\d]{0,25}?(?<![\\d.])($NUM)\\b")
+  /** "15% of my 11000 salary" is "15% of 11000". */
+  private val PCT_OF_MY =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s+of\\s+(?:my|the|our|his|her|their|a|an)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "Car wash is 30 AED, I go every 10 days, how much a year?" is "round(30 * 365 / 10, 2)". */
+  private val EVERY_N_DAYS_COST =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d]{0,30}?\\bevery\\s+(\\d+)\\s+days\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
+  /** "How many hours until midnight if it's 7:20 pm?" is "how long from 7:20 pm to 12:00 am". */
+  private val UNTIL_MIDNIGHT =
+    Regex("(?i)(?<![\\d:])(\\d{1,2}(?::\\d{2})?)\\s*(am|pm)\\b")
+  /** "4 shifts of 10 hours a week, how many hours a month?" is "round(4 * 10 * 52 / 12, 2)". */
+  private val SHIFTS_OF_HOURS =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+shifts?\\s+of\\s+(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:a|per|each|every)\\s+week\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
+  /** "6 kg of rice for 39 AED, what is the price per kg?" is "round(39 / 6, 2)". */
+  private val QTY_OF_FOR_PER =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(kg|kilos?|litres?|liters?|metres?|meters?)\\s+of\\s+[a-z ]{1,20}?\\s+for\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:per|a|each|one)\\s+(kg|kilo|litre|liter|metre|meter)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1919,6 +1937,22 @@ object WorkedOut {
       if (n.toInt() * each.toDouble() > cash.toDouble()) return "$n * $each - $cash"
     }
     if (numCount == 2 && Regex("(?i)\\bhow many hours\\b").containsMatchIn(t) && !Regex("(?i)\\bdays?\\s+(?:a|per|each|every|in a)\\s+(?:week|month|year)\\b").containsMatchIn(t)) DAYS_THEN_HOURS_A_DAY.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2]}" }
+    if (numCount == 2) PCT_HIGHER_THAN.find(t)?.let { m ->
+      val down = m.groupValues[2].lowercase() in setOf("lower", "less", "cheaper", "smaller")
+      return "${if (down) "decrease" else "increase"} ${m.groupValues[3].replace(",", "")} by ${m.groupValues[1]}%"
+    }
+    if (numCount == 2) PCT_OF_MY.find(t)?.let { m -> return "${m.groupValues[1]}% of ${m.groupValues[2].replace(",", "")}" }
+    if (numCount == 2) EVERY_N_DAYS_COST.find(t)?.let { m ->
+      val d = if (m.groupValues[3].lowercase() == "year") 365 else 30
+      if (m.groupValues[2].toInt() in 2..90) return "round(${m.groupValues[1].replace(",", "")} * $d / ${m.groupValues[2]}, 2)"
+    }
+    if (numCount in 1..2 && Regex("(?i)\\b(?:until|till|to|before)\\s+midnight\\b").containsMatchIn(t)) UNTIL_MIDNIGHT.find(t)?.let { m ->
+      if (m.groupValues[2].lowercase() == "pm") return "how long from ${m.groupValues[1]} pm to 12:00 am"
+    }
+    if (numCount == 2) SHIFTS_OF_HOURS.find(t)?.let { m ->
+      return if (m.groupValues[3].lowercase() == "year") "${m.groupValues[1]} * ${m.groupValues[2]} * 52" else "round(${m.groupValues[1]} * ${m.groupValues[2]} * 52 / 12, 2)"
+    }
+    if (numCount == 2) QTY_OF_FOR_PER.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1]}, 2)" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
