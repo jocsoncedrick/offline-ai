@@ -17,7 +17,7 @@ internal object Prices {
   private const val MONEY = "(?:aed|dhs?|dirhams?|\\$|usd)?"
 
   /** "1.5 kg for 12.50" or "12.50 for 1.5 kg". */
-  private val SIZE_FIRST = Regex("(?i)^\\s*$NUM\\s*$UNIT\\s+(?:for|at|@|costs?|=)\\s*$MONEY\\s*$NUM\\s*$MONEY\\s*$")
+  private val SIZE_FIRST = Regex("(?i)^\\s*$NUM\\s*$UNIT(?:\\s+of\\s+\\p{L}+(?:\\s+\\p{L}+){0,2})?\\s+(?:for|at|@|costs?|=)\\s*$MONEY\\s*$NUM\\s*$MONEY\\s*$")
   private val PRICE_FIRST = Regex("(?i)^\\s*$MONEY\\s*$NUM\\s*$MONEY\\s+(?:for|per)\\s+$NUM\\s*$UNIT\\s*$")
   private val START = Regex("(?i)^\\s*(?:compare|which is cheaper|which one is cheaper|cheaper|price per unit|unit price)\\s*:?\\s*")
   private val SPLIT = Regex("(?i)\\s*(?:,|;|\\bvs\\.?|\\bversus\\b|\\bor\\b|\\band\\b|\\bwith\\b)\\s*")

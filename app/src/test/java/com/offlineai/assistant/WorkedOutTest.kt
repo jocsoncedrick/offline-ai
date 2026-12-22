@@ -1,0 +1,53 @@
+package com.offlineai.assistant
+
+import com.offlineai.assistant.llm.WorkedOut
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WorkedOutTest {
+  private fun result(q: String): String = WorkedOut.find(q)?.result ?: error("nothing found in: $q")
+
+  @Test
+  fun everydayQuestionsAreWorkedOut() {
+    assertTrue(result("How much is 350 AED plus VAT?").startsWith("367.50 AED"))
+    assertTrue(result("Which is cheaper: 1.5 kg of rice for 12.50 or 5 kg for 39?").startsWith("Cheapest: 5 kg for 39"))
+    assertTrue(result("What is my gratuity? Basic salary 9000 AED, I worked 4 years and 3 months.").contains("26775.00 AED"))
+    assertTrue(
+      result("Split a 480 AED dinner bill between 6 people with a 10% tip.").startsWith("88 AED each for 6")
+    )
+    assertTrue(
+      result("What is the monthly payment on a 120000 AED car loan at 3.5% for 5 years?").startsWith("2183.01 AED a month")
+    )
+    assertTrue(
+      result("How much will petrol cost for a 250 km drive? My car uses 8 litres per 100 km and petrol is 2.95 a litre.")
+        .contains("costing 59.00")
+    )
+    assertEquals(
+      "Two thousand seven hundred fifty dirhams and twenty-five fils only",
+      result("Write 2750.25 AED in words for a cheque."),
+    )
+    assertEquals("391", result("what is 23*17?"))
+    assertEquals("34.5", result("What's 15% of 230?"))
+    assertEquals("65", result("What is 100 - 35?"))
+    assertTrue(result("Convert 5 miles to km please").endsWith("km"))
+  }
+
+  @Test
+  fun numbersThatAreNotSumsAreLeftAlone() {
+    assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
+    assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
+    assertNull(WorkedOut.find("Call me at 050-123-4567"))
+    assertNull(WorkedOut.find("Is 2024-2025 a leap year?"))
+    assertNull(WorkedOut.find("days until 2027-03-20 from today 2026-12-22"))
+    assertNull(WorkedOut.find("Write a short poem about the sea"))
+  }
+
+  @Test
+  fun theNoteAsksForTheExactResult() {
+    val note = WorkedOut.note(WorkedOut.find("How much is 350 AED plus VAT?")!!)
+    assertTrue(note.contains("367.50 AED"))
+    assertTrue(note.contains("give this exact result"))
+  }
+}

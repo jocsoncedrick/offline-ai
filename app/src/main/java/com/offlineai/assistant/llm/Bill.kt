@@ -11,10 +11,10 @@ import java.math.RoundingMode
 internal object Bill {
   private const val CUR = "(aed|dhs?|dirhams?|usd|\\$|eur|€|gbp|£|sar|riyals?)"
   private const val AMOUNT = "(?:$CUR\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*$CUR?"
-  private const val TIP = "(?:\\s*(?:with|plus|and|\\+)\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%\\s*(?:tip|service(?: charge)?))?"
+  private const val TIP = "(?:\\s*(?:with|plus|and|\\+)\\s*(?:an?\\s+)?([0-9]+(?:\\.[0-9]+)?)\\s*%\\s*(?:tip|service(?: charge)?))?"
 
   private val SPLIT = Regex(
-    "(?i)^\\s*(?:split\\s+)?$AMOUNT\\s*(?:split\\s+|divided\\s+)?(?:between|among|by|in(?:to)?)?\\s*" +
+    "(?i)^\\s*(?:split\\s+)?(?:(?:a|the|our|my)\\s+)?$AMOUNT\\s*(?:(?:[a-z]+\\s+)?bill\\s*)?(?:split\\s+|divided\\s+)?(?:between|among|by|in(?:to)?)?\\s*" +
       "([0-9]+)\\s*(?:ways|people|persons|friends)?$TIP\\s*$"
   )
   private val TIP_ONLY = Regex("(?i)^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%\\s*(?:tip|service(?: charge)?)\\s+(?:on|for|of)\\s+$AMOUNT\\s*$")
