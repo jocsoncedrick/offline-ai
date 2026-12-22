@@ -430,6 +430,7 @@
     <string name="audio_cut">مدة %1$s أطول من %2$s دقائق، لذلك سيستمع الذكاء الاصطناعي إلى أول %2$s دقائق منه فقط.</string>
     <string name="describe_audio">اكتب ما يُقال في هذا التسجيل، ثم لخّصه في بضعة أسطر.</string>
     <string name="one_recording">يمكنك إرفاق تسجيل صوتي واحد في كل مرة. احذف الأول لاستخدام آخر.</string>
+    <string name="remembering_earlier">أتذكّر بداية هذه المحادثة…</string>
     <string name="getting_ready_to_listen">جارٍ الاستعداد للاستماع…</string>
     <string name="audio_not_supported">لا يستطيع نموذج الذكاء الاصطناعي هذا الاستماع إلى التسجيلات. جرّب أحد نماذج Gemma 4، أو اكتب ما قيل.</string>
     <string name="attached_recording">تسجيل صوتي مرفق</string>
