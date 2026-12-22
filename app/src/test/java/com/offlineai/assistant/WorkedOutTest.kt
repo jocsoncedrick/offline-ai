@@ -640,6 +640,24 @@ class WorkedOutTest {
   }
 
   @Test
+  fun coffeesLunchBreaksFlightsRecipesTermsDiscountsLoansAndRaises() {
+    fun r(q: String) = WorkedOut.find(q)!!.result
+    assertEquals("1350", r("I drink 3 cups of coffee a day at 15 AED each, how much a month?"))
+    assertEquals("13:35", r("I have 45 minutes for lunch starting at 12:50, when do I need to be back?"))
+    assertTrue(r("A flight is 7 hours 40 minutes and leaves at 23:15, what time does it land?").startsWith("06:55 the next day"))
+    assertEquals("1500", r("A recipe for 4 needs 600 g rice, how much for 10 people?"))
+    assertEquals("5400", r("I pay 1800 AED school fees per term, 3 terms a year, how much a year?"))
+    assertEquals("787.5", r("What is 30% off 1250 AED, and then another 10% off?"))
+    assertEquals("40", r("I paid 480 AED for 12 months of Netflix, how much a month?"))
+    assertEquals("1555.56", r("A loan of 50000 at 4% flat for 3 years, what is the monthly payment?"))
+    assertEquals("25", r("If a car does 14 km per litre, how many litres for 350 km?"))
+    assertTrue(r("What is 18% tip on a 320 AED bill split between 4?").startsWith("94.40 each"))
+    assertTrue(r("My salary went from 9000 to 10350, what percent raise is that?").startsWith("up 15%"))
+    // A fuel price still makes it a trip cost, not litres.
+    assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
+  }
+
+  @Test
   fun sizesPeopleAreasServiceYearlyRentCommutesFuelRangeAndSleep() {
     fun r(q: String) = WorkedOut.find(q)!!.result
     assertEquals("201.45", r("I bought 3 shirts at 79 each and got 15% off, what do I pay?"))
