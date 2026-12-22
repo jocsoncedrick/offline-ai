@@ -388,3 +388,10 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
     The answers should be in Arabic (84.33, and 8 hours 25 minutes).
 30. **Money:** ask "What is 15% of 1250 AED?" (187.50 AED) and "Split 1500 dhs between 3" (500 AED).
 31. **Leap year:** ask "Is 2028 a leap year?" (yes) and "هل 2028 سنة كبيسة؟".
+32. **Travel and pay:** ask "How long does it take to drive 140 km at 120 km/h?" (1 hour 10
+    minutes) and "If I earn 45 AED an hour and work 8 hours a day for 22 days, how much do I earn?"
+    (7,920 AED). Ask the pay one in Arabic too: "أكسب 45 درهم في الساعة 8 ساعات يوميا لمدة 22 يوم، كم أكسب؟".
+33. **Rooms:** ask "What is the area of a 4 m by 5 m room?" (20 m²) and "How many 60 x 60 cm tiles
+    for a 4 m by 5 m room?" (56, about 62 with spare).
+34. **Week and clock:** ask "What week number is it?" and "How long until 5:30 pm?". Check them
+    against the phone's own clock.
