@@ -69,6 +69,16 @@ object AppConfig {
   /** How many earlier question-and-answer pairs the assistant remembers. */
   const val CONTEXT_TURNS = 4
 
+  /** How freely the model picks its words in ordinary chat (Google's setting for Gemma 4). */
+  const val TEMPERATURE = 1.0
+
+  /**
+   * A steadier setting for jobs that must stay close to the text given: fixing grammar, translating,
+   * to-do lists, meeting notes, summaries, sums, and the app's own helper jobs (notes on long files,
+   * search words, the summary of a long chat, writing out a voice note).
+   */
+  const val STEADY_TEMPERATURE = 0.3
+
   /** The longest answer the assistant may write, in tokens (roughly 750 words). */
   const val MAX_ANSWER_TOKENS = 1024
 
