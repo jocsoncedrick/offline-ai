@@ -164,6 +164,15 @@ class PromptCheckDump {
     calc("calc-speed", "How long does it take to drive 140 km at 120 km/h?")
     calc("calc-pay", "If I earn 45 AED an hour and work 8 hours a day for 22 days, how much do I earn?")
     calc("calc-pay-ar", "أكسب 45 درهم في الساعة 8 ساعات يوميا لمدة 22 يوم، كم أكسب؟")
+    calc("calc-zz-shopping", "3 shirts at 89 each and 2 pants at 120 each, what's the total?")
+    calc("calc-zz-percent", "What percent is 45 of 180?")
+    calc("calc-zz-tip-split", "What's 18% tip on 260 split between 4?")
+    calc("calc-zz-dollars", "How much is 2500 USD in AED?")
+    calc("calc-zz-leave", "My flight is at 3 pm, I need 2 hours at the airport, when do I leave?")
+    calc("calc-zz-afford", "A pizza costs 45 and I have 200, how many can I buy?")
+    calc("calc-zz-weeks", "How many weeks between 2027-01-10 and 2027-03-25?")
+    calc("calc-zz-afford-ar", "معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟")
+    calc("calc-zz-dollars-ar", "كم درهم 2500 دولار؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
