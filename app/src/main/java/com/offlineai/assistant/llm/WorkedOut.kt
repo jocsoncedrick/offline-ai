@@ -127,6 +127,7 @@ object WorkedOut {
       Regex("لمدة\\s+(\\d+)\\s*(?:يوما?|أيام|ايام)") to " for $1 days ",
       Regex("لمدة\\s+(\\d+)\\s*(?:ليلة|ليال|ليالي|ليلات)") to " for $1 nights ",
       Regex("(\\d*\\.\\d+)\\s*(?:ك|إلى\\s+|الى\\s+)?(?:نسبة\\s+مئوية|النسبة\\s+المئوية)") to " $1 as a percent ",
+      Regex("(\\d*\\.\\d+)\\s*(?:ك|إلى\\s+|الى\\s+)(?:كسر|كسرا)") to " $1 as a fraction ",
       Regex("يوميا|يومياً|في\\s+اليوم|باليوم") to " a day ",
       Regex("(?:^|\\s)(?:أكسب|اكسب|أتقاضى|اتقاضى|أحصل\\s+على)(?=\\s)") to " I earn ",
       Regex("(?:ما\\s+(?:هي\\s+)?|كم\\s+)?(?:ال)?مساحة\\s+(?:[^\\s\\d]+\\s+){0,2}(\\d+(?:\\.\\d+)?)\\s*(?:م|متر|أمتار)?\\s*(?:في|×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:م|متر|أمتار|مترا)?(?=\\s|$|[؟?.,،])") to " area of $1 m by $2 m ",
@@ -430,6 +431,10 @@ object WorkedOut {
   private val DAILY_FOR =
     Regex("(?i)($NUM)\\s*(?:[a-z]+\\s+)?(?:a|per|each|every)\\s+(night|day|week|month|hour)\\b.{0,30}?\\bfor\\s+(\\d+)\\s+(nights?|days?|weeks?|months?|hours?)\\b")
 
+  /** "0.625 as a fraction" is "625/1000 + 0/1", which the calculator prints as "5/8 (0.625)". */
+  private val AS_FRACTION =
+    Regex("(?i)(?<![\\d/])(\\d*)\\.(\\d{1,6})\\s+(?:as|in|to|into)\\s+(?:a\\s+)?(?:fraction|ratio)s?\\b")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -556,6 +561,12 @@ object WorkedOut {
     t = Regex("(?i)\\buntil noon\\b").replace(t, "until 12 pm")
     t = DAY_ON.replace(t, "what day is ")
     t = AS_DECIMAL.replace(t, "$1")
+    AS_FRACTION.find(t)?.let { m ->
+      val digits = m.groupValues[2]
+      val whole = m.groupValues[1].ifEmpty { "0" }.toLong()
+      val top = whole * Math.pow(10.0, digits.length.toDouble()).toLong() + digits.toLong()
+      return "$top/1${"0".repeat(digits.length)} + 0/1"
+    }
     t = PERCENT_AS_DECIMAL.replace(t, "$1 / 100")
     t = DECIMAL_AS_PERCENT.replace(t, "$1 is what percent of 1")
     t = SCREEN.replace(t, "$1 inches")

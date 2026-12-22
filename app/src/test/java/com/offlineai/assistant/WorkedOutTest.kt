@@ -405,4 +405,11 @@ class WorkedOutTest {
     assertEquals("2250", result("الفندق 450 درهم في الليلة لمدة 5 ليال، كم المجموع؟"))
     assertTrue(result("كم 0.15 كنسبة مئوية؟").startsWith("15%"))
   }
+
+  @Test
+  fun decimalsAsFractions() {
+    assertEquals("5/8 (0.625)", result("convert 0.625 to a fraction"))
+    assertEquals("3/2 = 1 1/2 (1.5)", result("1.5 as a fraction"))
+    assertEquals("1/5 (0.2)", result("0.2 ككسر"))
+  }
 }
