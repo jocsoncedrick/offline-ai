@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(?:عندي|في|فيه)\\s+(\\d+)\\s+(?:سؤال|اسئلة|أسئلة)\\s+و\\s*(?:جاوبت|حليت|أجبت|اجبت)\\s+(?:على\\s+)?(\\d+)\\s*(?:صح|صحيح|منها)?[^؟?\\d]{0,10}?(?:كم\\s+)?(?:النسبة|نسبة|نسبتي)") to " $2 out of $1, what percentage ",
+      Regex("القسط\\s+(\\d+)\\s+(?:لمدة|ل|على)\\s+(\\d+)\\s+(?:شهر|شهور|أشهر|اشهر)[^؟?\\d]{0,10}?(?:المبلغ\\s+)?(?:الكلي|الإجمالي|الاجمالي|كله)") to " $1 a month for $2 months, what is the total ",
+      Regex("(\\d+)\\s+(?:ساعة|ساعات|ساعه)\\s+و\\s*(\\d+)\\s+(?:دقيقة|دقيقه|دقائق)[،,\\s]+(?:طلعت|خرجت|تحركت|مشيت)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?)[^؟?\\d]{0,10}?(?:متى|وين)\\s+(?:أوصل|اوصل|بوصل)") to " $3 + $1 hours $2 minutes ",
       Regex("((?:نمت|أنام|انام|نايم)[^\\d]{0,15}?)(?<![\\d:.])(\\d{1,2})\\s+(?:الليل|بالليل|في الليل)(?!\\p{L})") to "$1$2 pm",
       Regex("((?:صحيت|أصحى|اصحى|أصحو|استيقظت|قمت)[^\\d]{0,15}?)(?<![\\d:.])(\\d{1,2})\\s+(?:الصبح|في الصبح)(?!\\p{L})") to "$1$2 am",
       Regex("راتبي\\s+(\\d+)\\s+و\\s*(?:صرفت|دفعت|أنفقت|انفقت)\\s+(\\d+)") to " my salary is $1 and i spent $2 ",
@@ -631,7 +634,7 @@ object WorkedOut {
   private val WHAT_PERCENT = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+(?:is|are|was)\\s+($NUM)\\s+(?:of|out of|from|in)\\s+($NUM)")
   private val WHAT_PERCENT_OF = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+of\\s+($NUM)\\s+(?:is|are|was)\\s+($NUM)")
   private val OUT_OF_PERCENT =
-    Regex("(?i)\\b($NUM)\\s+(?:out of|of)\\s+($NUM)\\b[^?\\d]{0,40}?\\b(?:as\\s+a|in|what(?:'s| is)?(?:\\s+the)?|which)\\s+(?:percent(?:age)?|%)[^?]*")
+    Regex("(?i)\\b($NUM)\\s+(?:out of|of)\\s+($NUM)\\b[^?\\d]{0,40}?\\b(?:as\\s+a|in|what(?:'s| is)?(?:\\s+(?:the|my|your|his|her))?|which)\\s+(?:percent(?:age)?|%)[^?]*")
   private val OF_IT = Regex("(?i)($NUM\\s*%)\\s+of\\s+(?:it|that|this|them)\\b")
   private val BARE_OF = Regex("^\\s*\\d[\\d,]*(?:\\.\\d+)?\\s+of\\s+\\d[\\d,]*(?:\\.\\d+)?\\s*$")
   private val TRAILING_PURPOSE = Regex("(?i)(?:\\s+|,\\s*)(?:for (?:my|the|a|an|our) [a-z ]{2,20}|please|thanks|thank you|rounded(?: off)?)\\s*([?.!]?)\\s*$")
@@ -1009,6 +1012,21 @@ object WorkedOut {
   /** "My salary is 7000 and I spent 4350, how much is left?" is "7000 - 4350". */
   private val SALARY_SPENT_LEFT =
     Regex("(?i)\\b(?:salary|income|pay|budget)\\s+(?:is|was|of)?\\s*(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,20}?\\b(?:spent|spend|paid|used|gave)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "350 a month in summer for 5 months and 180 for the other 7, how much a year?" is "350 * 5 + 180 * 7". */
+  private val TWO_SEASONS_YEAR =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s*(?:a|per|each)\\s+month\\b[^?!\\d]{0,25}?\\bfor\\s+(\\d+)\\s+months?\\b[^?!\\d]{0,10}?\\band\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,25}?\\b(?:for\\s+)?(?:the\\s+)?(?:other|remaining|rest of the|next)\\s+(\\d+)\\b")
+  /** "I leave at 6 pm and drive 140 km at 100 km/h, when do I arrive?" is "6 pm + 84 minutes". */
+  private val LEAVE_DRIVE_ARRIVE =
+    Regex("(?i)\\b(?:leave|left|start|set off|depart)\\b[^?!\\d]{0,20}?\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b[^?!\\d]{0,25}?(?<![\\d.])($NUM)\\s*(?:km|kilometres?|kilometers?)\\s+at\\s+($NUM)\\s*(?:km/h|kmh|kph|km an hour|km per hour)\\b")
+  /** "250 g flour for 12 cookies, how much for 30 cookies?" or "15 for 2 hours, how much for 5 hours?" is "round(250 / 12 * 30, 2)". */
+  private val SAME_UNIT_SCALE =
+    Regex("(?i)(?<![\\d.])($NUM)\\b[^?!\\d]{0,30}?(?<![\\d.:])(\\d+(?:\\.\\d+)?)\\s+([a-z]{3,}?)(?:es|s)?\\b[^?!\\d]{0,40}?\\b(?:how much|how many|what)\\b[^?!\\d]{0,30}?\\bfor\\s+(\\d+(?:\\.\\d+)?)\\s+\\3(?:es|s)?\\b")
+  /** "If my rent goes up 5% from 65000, what is the new rent?" is "round(65000 * (1 + 5 / 100), 2)". */
+  private val GOES_UP_FROM =
+    Regex("(?i)\\b(goes up|went up|increases?|increased|rises?|rose|goes down|went down|decreases?|decreased|drops?|dropped|falls?|fell)\\s+(?:by\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s+from\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "Divide 1000 between Ali and Sara in the ratio 3 to 2" is "split 1000 in the ratio 3:2". */
+  private val RATIO_TO =
+    Regex("(?i)\\b(?:divide|split|share)\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,40}?\\bratio\\s+(?:of\\s+)?(\\d+)\\s*(?:to|:)\\s*(\\d+)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1551,6 +1569,26 @@ object WorkedOut {
       val a = m.groupValues[1].replace(",", ""); val b = m.groupValues[2].replace(",", "")
       if (a.toDouble() >= b.toDouble()) return "$a - $b"
     }
+    if (numCount == 4) TWO_SEASONS_YEAR.find(t)?.let { m ->
+      val g = m.groupValues
+      if (g[2].toInt() + g[4].toInt() == 12) return "${g[1].replace(",", "")} * ${g[2]} + ${g[3].replace(",", "")} * ${g[4]}"
+    }
+    LEAVE_DRIVE_ARRIVE.find(t)?.let { m ->
+      val km = m.groupValues[2].replace(",", "").toDouble(); val speed = m.groupValues[3].replace(",", "").toDouble()
+      if (speed > 0) return "${m.groupValues[1].trim()} + ${Math.round(km / speed * 60)} minutes"
+    }
+    if (numCount == 3) SAME_UNIT_SCALE.find(t)?.let { m ->
+      val unit = m.groupValues[3].lowercase()
+      if (unit !in setOf("aed", "dhs", "dirham", "fil", "percent")) {
+        val b = m.groupValues[2].toDouble()
+        if (b > 0) return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]} * ${m.groupValues[4]}, 2)"
+      }
+    }
+    if (numCount == 2) GOES_UP_FROM.find(t)?.let { m ->
+      val sign = if (Regex("(?i)up|increas|ris|rose").containsMatchIn(m.groupValues[1])) "+" else "-"
+      return "round(${m.groupValues[3].replace(",", "")} * (1 $sign ${m.groupValues[2]} / 100), 2)"
+    }
+    if (numCount == 3) RATIO_TO.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} in the ratio ${m.groupValues[2]}:${m.groupValues[3]}" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
