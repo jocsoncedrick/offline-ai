@@ -16,8 +16,9 @@ Milestone 2 are built. See below for what remains.
   "First phone test" below); everything built since then has been tested only on virtual phones
   and in desktop tests. TESTING.md lists what still needs the real phone.
 - Open to-dos are GitHub issues #1 (real support email, placeholder in
-  `AppConfig.SUPPORT_EMAIL`), #2 (the "Allow mobile data" rule, see below) and
-  #3 (the on-device test checklist). PR #25 (README and INSTALL) waits on the owner.
+  `AppConfig.SUPPORT_EMAIL`) and #3 (the on-device test checklist). #2 (mobile data) was
+  settled on 22 Dec: on mobile data the app asks before each big download. PR #25 (README and
+  INSTALL) waits on the owner.
 - A GitHub Project board could not be created (needs GraphQL). Milestones 1 to 4
   and the issues are used instead.
 
@@ -54,10 +55,10 @@ private key.
 - Chats are stored as JSON files in app-private storage; Android backup is off.
 
 ## Unfinished or unknown
-- Richard's original brief was cut off at the end of "DOWNLOAD AND UPDATE
-  RULES": `"Allow mobile data" is ...`. Ask him for the rest. Until then:
-  Wi-Fi only by default, and the app asks before each mobile-data download.
-- Quick-action prompts (`chat/QuickActions.kt`) are untested on the real model.
+- Mobile data (issue #2) is settled: the app asks before each big download on mobile data
+  and shows its size. It never starts one there by itself.
+- Quick-action prompts (`chat/QuickActions.kt`) were checked on Gemma 4 E2B through llama.cpp
+  (see "Prompt check"), not yet on the phone's LiteRT model.
 
 ## Milestone 2 status (built in PRs #4 to #8, CI green, never run on a phone)
 Done: profile screen (name, job, usual tone, signature, answer language), thumbs
@@ -336,8 +337,8 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   chat and assistant styles are now built (#44, #49).
 
 Standing rules for every milestone: the app updates only through Google Play and
-never downloads executable code; large downloads use WorkManager, Wi-Fi only by
-default, resumable, and the old model stays until the new one is verified; never
+never downloads executable code; large downloads use WorkManager, ask first on
+mobile data, resumable, and the old model stays until the new one is verified; never
 auto-download large files on mobile data.
 
 ## How fast each answer was
@@ -492,3 +493,44 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
 - Lesson: when resolving PhoneTest.kt merge conflicts by keeping both sides, check the braces; two
   tests can end up sharing one closing brace. The build doesn't compile androidTest, only the phone
   test workflow does.
+- Low battery notice (#221, `model/Battery.kt`): at 15% or below, and not charging, a notice says
+  long answers use more battery.
+- "Remember that …" keeps only the fact's first sentence (#222), and a digit can end a sentence (#230).
+- Amounts in words (#223, `llm/Words.kt`): "write 1250.50 AED in words" gives cheque wording in
+  English or Arabic; amounts under one dirham name only the fils (#230).
+- Large text (#225, #226): above font scale 1.3 the top bar title is one line, Choices become radio
+  rows, and every chip row in Settings wraps instead of being cut off.
+- Saved answers list has its own heading and a back arrow (#227).
+- Very long files (#228, `chat/LongText.kt`): when a file has more parts than `MAX_CHUNKS` (10), the
+  parts that share the most words with the question are read, plus the first part. With no useful
+  words (or a pasted text) the parts are spread evenly. The notes tell the model which parts were read.
+- Privacy note (#229) lists every time the app uses the internet. A shared answer picture says
+  "with a web search" when the answer used one.
+- Prompt fixes (checked on Gemma 4 E2B, see "Prompt check" below): to-do lists keep tasks with no
+  date and things said to be due; meeting notes keep who said what; remembered facts are followed
+  (a diet in food ideas) but not mentioned when they don't matter; metric units; Fix grammar with
+  "List the changes" now writes the list first and then "Corrected text:", which a small model
+  follows better. A **Copy corrected text** button under such an answer copies only the text
+  (`chat/CorrectedText.kt`).
+- Undo after deleting a chat: "Chat deleted · Undo" shows for a few seconds, over the side menu.
+  The chat's photos and files are only removed once Undo has gone (`ChatViewModel.forgetDeleted`).
+
+## Prompt check (manual, on GitHub)
+`.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
+llama.cpp, on the GitHub runner's CPU) and prints each answer in the log under `== id ==`. Run it
+from the Actions tab (Run workflow). The cases are in
+`app/src/test/java/com/offlineai/assistant/PromptCheckDump.kt`, which builds each prompt with the
+app's own code (QuickActions, Profile, EarlierChat, LongText, web search). Add a case there when a
+prompt changes. It checks wording, not speed, and the GGUF model is close to, not the same as, the
+LiteRT model on the phone.
+- Steadier answers (#232, `AppConfig.STEADY_TEMPERATURE` 0.3): Fix grammar, Summarise, Translate,
+  To-do list, Meeting notes, maths, and the app's own helper jobs (titles, chat summaries) use a
+  low temperature; ordinary chat keeps 1.0 (`QuickAction.temperature`).
+- To-do lists from one line (#235, `chat/TodoText.kt`): a one-line list with 3 or more parts split
+  by commas or semicolons (not inside numbers like 1,500) is given to the model as one item per
+  line, with the count, so it no longer drops items.
+- Scanned PDFs (#236): a PDF with no text is sent as a picture of its first page (PdfRenderer, 1024
+  px), with a note when it has more pages. Sent with no question, it asks the model to read the page
+  and sum it up (#239). Only one picture or recording per message, so a second is refused.
+- What's new card (#238): 9 items; the hot-phone item was swapped for scanned PDFs, Undo and Copy
+  corrected text. `WhatsNewTest` allows 3 to 9 items.
