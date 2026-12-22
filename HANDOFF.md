@@ -579,6 +579,15 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   raises by a percent.
 - The whole from a percent (#281, `Percents.kt` WHOLE and FRACTION, `Units.kt` HOW_MANY): "30 is 20%
   of what", "3/4 as a percent", "how many minutes in 3.5 hours".
+- Sums asked in Arabic (#283, `WorkedOut.ARABIC`): صباحا/مساء times, "كم ساعة من … إلى …",
+  متوسط/مجموع, الجذر التربيعي, "X هي P% من كم", زيادة and خصم are mapped to English first.
+- Tidy conversions (#284, `Calculator.formatConversion`): 4 decimals, or 4 significant figures below 1.
+- Test build notes (#285, `build.yml`): the release body gives the build time in Dubai, the commit
+  and the last 10 merged pull request titles.
+- Sums with one currency (#286, `Calculator.money`): "15% of 1250 AED", "1500 dhs / 3" give
+  "187.50 AED" and "500.00 AED"; two different currencies are left to the model. Also "how many
+  seconds in a day" needs no digits.
+- Leap years and days in a month (#287, `Dates.kt` LEAP and MONTH_DAYS), in English and Arabic.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
