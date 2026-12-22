@@ -1139,4 +1139,8 @@ class WorkedOutTest {
   @Test fun yearlyRentDifferencePerMonth() {
     assertEquals("round(25000 / 12, 2)", WorkedOut.find("A 2 bedroom flat is 95000 a year and a 1 bedroom is 70000, what's the difference per month?")?.expression)
   }
+
+  @Test fun kmADayDaysAWeekForAMonth() {
+    assertEquals("round(60 * 5 * 52 / 12, 2)", WorkedOut.find("I drive 60 km a day 5 days a week, how many km a month?")?.expression)
+  }
 }
