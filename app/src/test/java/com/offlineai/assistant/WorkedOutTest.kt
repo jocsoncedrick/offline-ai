@@ -173,4 +173,16 @@ class WorkedOutTest {
     assertTrue(result("If I save 1500 a month, how long until I have 20000?").startsWith("14 months"))
     assertNull(WorkedOut.find("I went from 80 kg to 75 kg"))
   }
+
+  @Test
+  fun millionsHalvesAndHowManyIs() {
+    assertEquals("30000", result("What is 2.5% of 1.2 million?"))
+    assertEquals("1500", result("My salary is 15k, what is 10% of 15k?"))
+    assertEquals("187.5", result("What is half of 375?"))
+    assertEquals("2500", result("What's double 1250?"))
+    assertEquals("250", result("a quarter of 1000"))
+    assertTrue(result("How many liters is 5 gallons?").startsWith("18.9271"))
+    assertEquals("30000", result("كم 2% من 1.5 مليون؟"))
+    assertNull(WorkedOut.find("The 50k run is on Saturday"))
+  }
 }

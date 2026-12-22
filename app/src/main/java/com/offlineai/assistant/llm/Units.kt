@@ -131,6 +131,10 @@ internal object Units {
   private val HOW_MANY =
     Regex("^how many ([\\p{L}/0-9 ]{1,20}?) (?:are |is )?(?:in|make up|in a|in an) (?:(an?|one|\\d+(?:\\.\\d+)?) )?([\\p{L}/0-9 ]{1,20}?)\\??$")
 
+  /** "how many liters is 5 gallons", "how many km is 10 miles". */
+  private val HOW_MANY_IS =
+    Regex("^how many ([\\p{L}/ ]{1,20}?) (?:is|are|make|makes|equals?|is there in|are there in) (\\d+(?:\\.\\d+)?) ?([\\p{L}/ ]{1,20}?)\\??$")
+
   fun parse(text: String): Triple<String, (BigDecimal) -> BigDecimal, String>? {
     val original = text.trim()
     val spelled = original.lowercase()
@@ -143,6 +147,8 @@ internal object Units {
       } ?: HOW_MANY.matchEntire(areas)?.let { m ->
         val count = m.groupValues[2].let { if (it.isEmpty() || it == "a" || it == "an" || it == "one") "1" else it }
         "$count ${m.groupValues[3]} to ${m.groupValues[1]}"
+      } ?: HOW_MANY_IS.matchEntire(areas)?.let { m ->
+        "${m.groupValues[2]} ${m.groupValues[3]} to ${m.groupValues[1]}"
       } ?: areas
     val m = CONVERSION.matchEntire(lower) ?: return null
     val (amount, fromName, toName) = m.destructured

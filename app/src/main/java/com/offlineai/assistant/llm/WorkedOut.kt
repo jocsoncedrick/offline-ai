@@ -98,6 +98,8 @@ object WorkedOut {
       Regex("عيد\\s+(?:ال)?فطر") to " eid al-fitr ",
       Regex("عيد\\s+(?:ال)?[أا]ضحى") to " eid al-adha ",
       Regex("رمضان") to " ramadan ",
+      Regex("(\\d)\\s*(?:مليون|ملايين)") to "$1 million ",
+      Regex("(\\d)\\s*(?:ألف|آلاف|الف)") to "$1 thousand ",
       Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري\\s+(?:لل|ل)?(?:ال)?يوم|(?:تاريخ\\s+)?اليوم\\s+(?:بال|ب|في\\s+ال|ال)?هجري") to " hijri date today ",
       Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري|(?:ال)?هجري") to " hijri ",
       Regex("(\\d)\\s*(?:يوما|يوم|أيام)") to "$1 days ",
@@ -120,8 +122,37 @@ object WorkedOut {
     return search(question)
   }
 
+  /** "1.2 million" is 1200000, "50k" is 50000, "half of 375" is 0.5 of 375. */
+  private val SCALE = Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(million|mln|billion|bn|thousand|k)(?![\\p{L}])")
+  private val SHARE_WORD =
+    Regex("(?i)\\b(half|a half|a quarter|quarter|a third|one third|two thirds|three quarters|double|twice|triple)\\s+(?:of\\s+)?(?=\\d)")
+
+  internal fun plainNumbers(text: String): String {
+    val scaled =
+      SCALE.replace(text) { m ->
+        val factor =
+          when (m.groupValues[2].lowercase()) {
+            "million", "mln" -> "1000000"
+            "billion", "bn" -> "1000000000"
+            else -> "1000"
+          }
+        java.math.BigDecimal(m.groupValues[1]).multiply(java.math.BigDecimal(factor)).stripTrailingZeros().toPlainString()
+      }
+    return SHARE_WORD.replace(scaled) { m ->
+      when (m.groupValues[1].lowercase()) {
+        "half", "a half" -> "1/2 of "
+        "a quarter", "quarter" -> "1/4 of "
+        "a third", "one third" -> "1/3 of "
+        "two thirds" -> "2/3 of "
+        "three quarters" -> "3/4 of "
+        "double", "twice" -> "2 * "
+        else -> "3 * "
+      }
+    }
+  }
+
   private fun search(question: String): Result? {
-    val q = NaturalDates.toIso(question.trim())
+    val q = NaturalDates.toIso(plainNumbers(question.trim()))
     if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
