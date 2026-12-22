@@ -18,7 +18,7 @@ object WorkedOut {
   // Helpers that need no number in the question: the time in another city, and days until a
   // named Islamic date. Anything else with no digits is left to the model.
   private val NO_NUMBER_NEEDED =
-    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date", RegexOption.IGNORE_CASE)
+    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$", RegexOption.IGNORE_CASE)
   private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   data class Result(val expression: String, val result: String)
