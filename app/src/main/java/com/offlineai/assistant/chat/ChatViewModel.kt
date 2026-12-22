@@ -338,10 +338,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   /** The message text with the contents of attached text files in front of it. */
   private fun withFiles(prompt: String, atts: List<Attachment>): String =
-    AttachmentStore.withFiles(
-      prompt,
-      atts.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } },
-    )
+    AttachmentStore.withFiles(prompt, textFiles(atts))
+
+  private fun textFiles(atts: List<Attachment>): List<Pair<String, String>> =
+    atts.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
+
+  /** Word and character counts worked out on the phone, when the message asks for them. */
+  private fun countNote(action: QuickAction?, text: String, atts: List<Attachment>, earlier: List<ChatMessage>): String? =
+    if (action != null || !TextCount.wanted(text)) null
+    else TextCount.note(text, textFiles(atts), earlier.lastOrNull { !it.fromUser }?.text)
 
   private fun imagesOf(atts: List<Attachment>): List<ByteArray> =
     atts.filter { it.isImage }.mapNotNull { store.imageBytes(it) }
@@ -778,6 +783,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       images = imagesOf(attached),
       audio = audioOf(attached),
       question = if (longFiles.isEmpty()) body else LongText.opening(body),
+      countNote = countNote(action, body, attached, earlier),
       webWanted = action == null && attached.isEmpty() && longFiles.isEmpty() && wantsWeb(body, earlier),
       longFiles = longFiles,
     )
@@ -875,6 +881,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       images = imagesOf(userMessage.attachments),
       audio = audioOf(userMessage.attachments),
       question = if (longFiles.isEmpty()) userMessage.text else LongText.opening(userMessage.text),
+      countNote = countNote(action, userMessage.text, userMessage.attachments, earlier),
       webWanted =
         action == null &&
           userMessage.attachments.isEmpty() &&
@@ -907,6 +914,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     webWanted: Boolean = false,
     longFiles: List<Pair<String, String>> = emptyList(),
     temperature: Double = AppConfig.TEMPERATURE,
+    countNote: String? = null,
   ) {
     val mine = ++generation
     val stopped = AtomicBoolean(false)
@@ -1095,7 +1103,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
               (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
               (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
-              (if (asksRules) AppConfig.RULES_PROMPT else "")
+              (if (asksRules) AppConfig.RULES_PROMPT else "") +
+              countNote.orEmpty()
           askedAt = System.nanoTime()
           engine.generate(
             system,
