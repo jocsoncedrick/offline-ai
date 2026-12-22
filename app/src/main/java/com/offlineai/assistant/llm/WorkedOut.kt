@@ -331,6 +331,24 @@ object WorkedOut {
   /** "What day of the week was I born on 1992-07-15?" is "what day is 1992-07-15". */
   private val DAY_ON = Regex("(?i)\\bwhat day(?: of the week)? (?:was|is|will|did|does)\\b[^?\\d]{0,40}?\\bon\\s+(?=\\d|[a-z]+ \\d)")
 
+  /** "I paid 450 for 3 tickets, how much per ticket?" is "450 / 3". */
+  private val PER_ITEM =
+    Regex("(?i)\\b(?:paid|spent|cost|costs|costing|was|were|is|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:for|on)\\s+(\\d+)\\s+[a-z]+.{0,30}?\\bhow much\\b.{0,25}?\\b(?:per|each|a piece|apiece|for one|for each|one)\\b")
+
+  /** "A pizza costs 45 and I have 200, how many can I buy?" */
+  private val AFFORD_ASK =
+    Regex("(?i)\\b(?:costs?|is|are|at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?(?:\\s+each)?\\b.{0,40}?\\bi (?:have|got|only have)\\s+(?:aed\\s*)?($NUM).{0,30}?\\bhow many\\b")
+  private val AFFORD_ASK_FIRST =
+    Regex("(?i)\\bi (?:have|got|only have)\\s+(?:aed\\s*)?($NUM)\\b.{0,60}?\\b(?:costs?|is|are|at)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?(?:\\s+each)?\\b.{0,30}?\\bhow many\\b")
+
+  /** "I sleep 7 hours a night, how many hours a week?" is "7 * 7". */
+  private val DAILY_TO =
+    Regex("(?i)($NUM)\\s*([a-z]+)?\\s+(?:a|per|each|every)\\s+(?:night|day)\\b.{0,40}?\\bhow (?:many|much)(?:\\s+[a-z]+)?\\s+(?:a|per|in a|each|every)\\s+(week|year)\\b")
+
+  /** "My flight is at 3 pm, I need 2 hours at the airport, when do I leave?" is "3 pm - 2 hours". */
+  private val LEAVE_BEFORE =
+    Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|minutes?|mins?)\\b(?:\\s+(?:and\\s+)?(\\d+)\\s*(minutes?|mins?))?.{0,50}?\\bwhen (?:do|should|must|shall|will) (?:i|we) (?:leave|go|start|set off|head out|wake up)\\b")
+
   /** "3/8 as a decimal" is "3/8". */
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
@@ -363,6 +381,18 @@ object WorkedOut {
 
   internal fun everyday(text: String): String {
     var t = text
+    PER_ITEM.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}" }
+    AFFORD_ASK.find(t)?.let { m -> return "how many at ${m.groupValues[1]} with ${m.groupValues[2]}" }
+    AFFORD_ASK_FIRST.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
+    DAILY_TO.find(t)?.let { m ->
+      val n = m.groupValues[1].replace(",", "")
+      return if (m.groupValues[3].lowercase() == "week") "$n * 7" else "$n * 365"
+    }
+    LEAVE_BEFORE.find(t)?.let { m ->
+      val extra = if (m.groupValues[4].isNotEmpty()) " ${m.groupValues[4]} minutes" else ""
+      val unit = if (m.groupValues[3].lowercase().startsWith("h")) "hours" else "minutes"
+      return "${m.groupValues[1]} - ${m.groupValues[2]} $unit$extra"
+    }
     TIP_THEN_SPLIT.find(t)?.let { m -> return "split ${m.groupValues[3]} between ${m.groupValues[4]} with ${m.groupValues[1]}% ${m.groupValues[2]}" }
     t = joinTimeParts(t)
     t = DAY_ON.replace(t, "what day is ")

@@ -328,4 +328,21 @@ class WorkedOutTest {
     assertEquals("0.375", result("3/8 كرقم عشري"))
     assertEquals("139.7 cm", result("تلفزيون 55 بوصة كم سم؟"))
   }
+
+  @Test
+  fun perItemAffordDailyLeaveByAndNumberChecks() {
+    assertEquals("150", result("I paid 450 for 3 tickets, how much per ticket?"))
+    assertTrue(result("A pizza costs 45 and I have 200, how many can I buy?").startsWith("4, with 20 left over"))
+    assertTrue(result("I have 500 and a ticket is 65, how many tickets can I get?").startsWith("7, with 45 left over"))
+    assertEquals("49", result("I sleep 7 hours a night, how many hours a week?"))
+    assertEquals("1095", result("I drink 3 coffees a day, how many a year?"))
+    assertEquals("1:00 pm", result("My flight is at 3 pm, I need 2 hours at the airport, when do I leave?"))
+    assertEquals("8:45 am", result("The meeting is at 9:30 am and it takes 45 minutes to drive, when should I leave?"))
+    assertEquals("Yes, 97 is a prime number", result("Is 97 a prime number?"))
+    assertTrue(result("Is 91 prime?").startsWith("No, 91 is not a prime number"))
+    assertTrue(result("GCD of 48 and 180").startsWith("12"))
+    assertTrue(result("LCM of 4 and 6").startsWith("12"))
+    assertEquals("9 factors: 1, 2, 3, 4, 6, 9, 12, 18, 36", result("Factors of 36"))
+    assertNull(WorkedOut.find("I have 3 kids aged 5, 8 and 12, what should I cook?"))
+  }
 }
