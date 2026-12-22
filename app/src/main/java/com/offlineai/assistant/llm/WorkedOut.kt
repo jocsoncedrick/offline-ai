@@ -161,7 +161,7 @@ object WorkedOut {
       Regex("(\\d)\\s+(?:ناقص|منها|سالب)\\s+(?=\\d)") to "$1 minus ",
       // Adding a percent, a difference, people sharing a bill, a kilo's price from grams and months of a plan.
       Regex("(?:أضف|اضف|أضيف|اضيف|زد)\\s+(\\d[\\d,.]*)\\s*%\\s*(?:إلى|الى|على|ل)\\s*(?=\\d)") to " add $1% to ",
-      Regex("(?:ال)?فرق\\s+بين\\s+(\\d[\\d,.]*)\\s*(%?)\\s*(?:درهم|دراهم)?\\s+و\\s*(\\d[\\d,.]*)") to " difference between $1$2 and $3",
+      Regex("(?:ال)?فرق\\s+بين\\s+(\\d[\\d,.]*)\\s*(%?)\\s*(?:درهم|دراهم)?\\s+و\\s*(\\d[\\d,.]*)\\s*(%?)") to " difference between $1$2 and $3$4 ",
       Regex("(\\d+)\\s+(?:أشخاص|اشخاص|أصدقاء|اصدقاء|زملاء)\\s+(?:يتقاسمون|يتشاركون|يقسمون|يتقسمون)\\s+(?:(?:ال)?(?:إيجار|ايجار|فاتورة|مبلغ|حساب)\\s+)?(\\d[\\d,.]*)") to " $1 people share $2 ",
       Regex("اشتراك\\s+(?:ب\\s*)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:لمدة|ل|على)\\s*(\\d+)\\s*(?:شهر|شهرا|أشهر|اشهر|شهور)") to " $2 months of a $1 subscription ",
       Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
@@ -269,8 +269,17 @@ object WorkedOut {
     run {
       // A flight's landing time is by the clock where it left; the local time there may differ.
       val sum = Regex("(?i)\\b\\d{1,2}(?::\\d{2})?(?: [ap]m)? \\+ ").containsMatchIn(r.expression) || Regex("(?i)\\bleaves at\\b").containsMatchIn(english)
+      val plain = Regex("^-?\\d+(?:\\.\\d+)?$").matches(r.result)
+      val points = PERCENT_POINTS.find(english)
+      val part = if (WHOLE_ASK.containsMatchIn(english)) PART_PRICE.find(english) else null
       if (FLIGHT.containsMatchIn(question) && sum && Regex("(?i)\\b[ap]m\\b|:\\d{2}").containsMatchIn(r.result)) {
         r.copy(result = "${r.result} by the clock where it left (the local time where it lands may differ)")
+      } else if (points != null && plain) {
+        // "5" alone reads as 5%, which is not what the gap between two percents is.
+        r.copy(result = "${r.result} percentage points (from ${points.groupValues[1]}% to ${points.groupValues[2]}%)")
+      } else if (part != null && plain) {
+        val whole = if (part.groupValues[2].lowercase().startsWith("g")) "kg" else "litre"
+        r.copy(result = "${r.result} a $whole (${part.groupValues[3]} for ${part.groupValues[1]} ${part.groupValues[2]})")
       } else {
         r
       }
@@ -441,7 +450,7 @@ object WorkedOut {
 
   /** "3499 AED in 6 instalments, how much each month?" is "3499 / 6". */
   private val INSTALMENTS =
-    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(?:in|over|into)\\s+(\\d+)\\s+(?:equal\\s+)?(?:instal?lments?|monthly payments|payments)\\b")
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(?:in|over|into|by|with)\\s+(\\d+)\\s+(?:equal\\s+)?(?:instal?lments?|monthly payments|payments|cheques|checks|post-dated cheques)\\b")
 
   /** "28 students and 4 groups, how many in each group?" is 28 shared into 4. */
   private val INTO_GROUPS =
@@ -562,6 +571,23 @@ object WorkedOut {
   private const val DUR = "\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?)(?:\\s*(?:and\\s*)?\\d+\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?)"
   private val LASTS_USED =
     Regex("(?i)\\b(?:lasts?|takes?|is|runs? for|have|has)\\s+(?:about\\s+)?($DUR)\\b.{0,40}?\\b(?:used|done|spent|watched|been|gone|finished|driven|worked)\\s+(?:for\\s+)?($DUR)\\b.{0,30}?\\b(?:left|remaining|to go|remain)\\b")
+
+  /** "3 coffees at 18 and 2 cakes at 22" is "3 * 18 + 2 * 22" (two or more items). */
+  private val ITEM_AT = Regex("(?i)(?<![\\d.])(\\d+)\\s+([a-z]+?s)\\s+(?:at|for|@)\\s*(?:aed\\s*)?($NUM)\\b(?!\\s*(?:%|each|apiece|per|a\\s|an\\s))")
+  /** "My flight is at 2:45 am, I need to be there 3 hours early" is "3 hours before 2:45 am". */
+  private val EARLY =
+    Regex("(?i)\\b(?:at|is|leaves|starts|boards)\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b.{0,50}?\\b(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|minutes?|mins?)(?:\\s*(?:and\\s*)?\\d+\\s*(?:minutes?|mins?))?)\\s+(?:early|earlier|before|ahead)\\b")
+  private val WHEN_ASK = Regex("(?i)\\b(?:when|what time)\\b")
+  /** Fees added to a price per day or night: "plus 200 insurance". */
+  private val ADDED_FEE =
+    Regex("(?i)\\b(?:plus|\\+|and|with)\\s+(?:a\\s+|an\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:for\\s+)?(?:the\\s+)?(?:insurance|fee|fees|deposit|delivery|service charge|service|cleaning|parking|booking fee|admin fee|tip)\\b")
+  /** "How many 330 ml cans make 2 litres?" is "ceil(2000 / 330)". */
+  private val CANS_MAKE =
+    Regex("(?i)\\bhow many\\s+($NUM)\\s*(ml|g)\\s+[a-z]+\\s+(?:make|makes|fill|fills|for|to make|in)\\s+(?:a\\s+)?($NUM)\\s*(l|litres?|liters?|kg|kilos?)\\b")
+
+  /** "150 a day for 5 days" with a fee after it: "150 * 5 + 200". */
+  private val RATE_FOR =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|an)\\s+(day|night|hour|week|month)\\s+for\\s+($NUM)\\s+\\2s?\\b")
 
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
@@ -799,6 +825,16 @@ object WorkedOut {
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
+    ADDED_FEE.findAll(t).toList().takeIf { it.isNotEmpty() }?.let { fees ->
+      RATE_FOR.find(t)?.let { m ->
+        return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}" + fees.joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
+      }
+    }
+    if (WHEN_ASK.containsMatchIn(t)) EARLY.find(t)?.let { m -> return "${m.groupValues[2]} before ${m.groupValues[1]}" }
+    CANS_MAKE.find(t)?.let { m -> return "ceil(${m.groupValues[3]} * 1000 / ${m.groupValues[1]})" }
+    ITEM_AT.findAll(t).toList().takeIf { it.size >= 2 }?.let { items ->
+      return items.joinToString(" + ") { "${it.groupValues[1]} * ${it.groupValues[3].replace(",", "")}" }
+    }
     LASTS_USED.find(t)?.let { m -> return "${m.groupValues[1]} - ${m.groupValues[2]}" }
     PERCENT_POINTS.find(t)?.let { m ->
       val a = m.groupValues[1].replace(",", "")
@@ -846,7 +882,10 @@ object WorkedOut {
               .filter { a -> prices.none { p -> a.range.first in p.range } && a.groupValues[1] != "1" }.toList()
           if (amounts.size == 1) "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}" else null
         }
-      if (parts.isNotEmpty() && parts.size == prices.size) return parts.joinToString(" + ")
+      if (parts.isNotEmpty() && parts.size == prices.size) {
+        val fees = ADDED_FEE.findAll(t).joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
+        return parts.joinToString(" + ") + fees
+      }
     }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
