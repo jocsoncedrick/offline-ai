@@ -200,7 +200,7 @@
     <string name="delete_bigger">Delete the bigger model</string>
     <string name="about">About</string>
     <string name="about_wrong">AI answers can be wrong or out of date. Check anything important with a trusted source.</string>
-    <string name="about_private">Your chats are stored only on this phone and are not included in backups. The internet is used only to download the AI model and, if you switch it on, to check for updates.</string>
+    <string name="about_private">Your chats are stored only on this phone and are not included in phone backups. The internet is used to download the AI model, to check for updates if you switch that on, and, when web search is on, to send a few search words or open a link you pasted. Your chats themselves are never sent.</string>
     <string name="version">Version %1$s</string>
     <string name="delete_bigger_title">Delete the bigger model?</string>
     <string name="delete_bigger_text">This frees up storage. You can download it again later.</string>
@@ -502,6 +502,7 @@
     <string name="you_pick_who">You pick who gets it and send it yourself</string>
     <string name="share_as_picture">Share as picture</string>
     <string name="picture_footer">Answered offline by Off-Grid AI</string>
+    <string name="picture_footer_web">Answered by Off-Grid AI with a web search</string>
     <string name="picture_failed">Couldn\'t make the picture. Try sharing as text.</string>
     <string name="phone_assistant">Phone assistant</string>
     <string name="phone_assistant_detail">Pick Off-Grid AI as your digital assistant app, so pressing and holding the side button opens a new chat. On Samsung, set the side button to Digital assistant too.</string>

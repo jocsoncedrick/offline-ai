@@ -284,6 +284,7 @@ object Prompts {
         wrap(
           listOf(
             "Turn the text below into a to-do list of the tasks it asks for or mentions.",
+            "Include every task the text mentions, also ones with no date or person, and leave none out.",
             "Give a numbered list. Start each task with a verb, keep it to one short line, and add any date, time or person the text gives for it.",
             "Put tasks with the nearest dates first. Use only what is in the text and do not invent tasks, dates or names.",
             "If the text has no tasks, say so in one sentence.",
@@ -300,6 +301,7 @@ object Prompts {
             "Decisions: what was agreed, as a list.",
             "Action items: who does what, and by when, as a list. Write \"not given\" where the notes name no person or date.",
             "Open questions: anything left unanswered, as a list.",
+            "Keep who said what as the notes give it. A view someone gave is not a task for them.",
             "Leave out a part the notes have nothing for. Use only what is in the notes and do not invent names, dates or decisions.",
             "Write in the same language as the notes.",
           ),

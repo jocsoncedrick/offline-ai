@@ -24,6 +24,7 @@ object AppConfig {
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
       "Reply in the same language the user writes in. " +
+      "Use metric units (km, kg, litres, degrees Celsius) unless the user uses other units. " +
       "Write plain text only: never use LaTeX or dollar signs for maths, write 3 x 4 or 3 * 4 instead."
 
   /** Added to the instructions when the calculator is available. */

@@ -56,4 +56,9 @@ class RememberThisTest {
     val text = Profile(notes = "I'm vegetarian\nMy car is a Swift.").systemAddition()
     assertTrue(text.contains("\"I'm vegetarian. My car is a Swift.\""))
   }
+
+  @Test fun aSentenceEndingInADigitStillEnds() {
+    assertEquals("My locker is number 5.", RememberThis.fact("Remember that my locker is number 5. Where is the gym?"))
+    assertEquals("My doctor is J. Smith.", RememberThis.fact("Remember that my doctor is J. Smith."))
+  }
 }
