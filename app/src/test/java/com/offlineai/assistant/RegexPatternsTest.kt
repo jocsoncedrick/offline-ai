@@ -14,7 +14,20 @@ import org.junit.Test
 class RegexPatternsTest {
   @Test
   fun writesEveryPatternForTheIcuCheck() {
-    val root = File(javaClass.classLoader!!.getResource("com/offlineai/assistant")!!.toURI())
+    // The app's own classes, not this test's: they sit in their own folder or jar.
+    val home = File(com.offlineai.assistant.llm.WorkedOut::class.java.protectionDomain.codeSource.location.toURI())
+    val names =
+      if (home.isDirectory) {
+        val root = File(home, "com/offlineai/assistant")
+        root.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }
+          .map { "com.offlineai.assistant." + it.relativeTo(root).path.removeSuffix(".class").replace(File.separatorChar, '.') }.toList()
+      } else {
+        java.util.zip.ZipFile(home).use { zip ->
+          zip.entries().asSequence().map { it.name }
+            .filter { it.startsWith("com/offlineai/assistant/") && it.endsWith(".class") }
+            .map { it.removeSuffix(".class").replace('/', '.') }.toList()
+        }
+      }
     val out = StringBuilder()
     val seen = HashSet<String>()
     fun add(where: String, value: Any?, depth: Int = 0) {
@@ -35,8 +48,7 @@ class RegexPatternsTest {
         is Triple<*, *, *> -> { add("$where.first", value.first, depth + 1); add("$where.second", value.second, depth + 1); add("$where.third", value.third, depth + 1) }
       }
     }
-    root.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.forEach { f ->
-      val name = "com.offlineai.assistant." + f.relativeTo(root).path.removeSuffix(".class").replace(File.separatorChar, '.')
+    names.forEach { name ->
       val c = runCatching { Class.forName(name, true, javaClass.classLoader) }.getOrNull() ?: return@forEach
       val instance = runCatching { c.getDeclaredField("INSTANCE").get(null) }.getOrNull()
       for (field in c.declaredFields) {
@@ -49,9 +61,9 @@ class RegexPatternsTest {
       }
     }
     val file = File("build/regex-patterns.tsv")
-    file.parentFile.mkdirs()
+    file.absoluteFile.parentFile.mkdirs()
     file.writeText(out.toString())
     // The calculator alone keeps hundreds, so a small count means the search above broke.
-    assertTrue("Found only ${seen.size} patterns", seen.size > 500)
+    assertTrue("Found only ${seen.size} patterns in ${names.size} classes at $home", seen.size > 500)
   }
 }
