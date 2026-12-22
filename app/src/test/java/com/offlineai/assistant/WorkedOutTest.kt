@@ -258,4 +258,15 @@ class WorkedOutTest {
     assertTrue(WorkedOut.find("ما تاريخ الجمعة القادمة؟")!!.result.startsWith("Friday"))
     assertTrue(WorkedOut.find("ما التاريخ بعد 3 أسابيع؟")!!.result.startsWith(java.time.LocalDate.now().plusDays(21).toString()))
   }
+
+  @Test
+  fun shoppingListsSplitsWithANounAndTrailingWords() {
+    assertEquals("507", WorkedOut.find("I bought 3 shirts at 89 each and 2 pants at 120 each, what's the total?")?.result)
+    assertEquals("72", WorkedOut.find("How much for 4 coffees at 18 AED each?")?.result)
+    assertTrue(WorkedOut.find("Split 1250 rent between 3 people")!!.result.startsWith("416.67 each for 3"))
+    assertEquals("356 F", WorkedOut.find("Convert 180 C to F for my oven")?.result)
+    assertEquals(null, WorkedOut.find("I have 2 kids at school each day, how many trips?"))
+    assertEquals("507", WorkedOut.find("اشتريت 3 قمصان بـ 89 درهم للواحد و 2 بنطلون بـ 120 درهم للواحد، كم المجموع؟")?.result)
+    assertEquals("72", WorkedOut.find("كم سعر 4 قهوة بـ 18 درهم للواحد؟")?.result)
+  }
 }

@@ -54,6 +54,9 @@ object WorkedOut {
       Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
       Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
+      Regex("(?:بـ|ب|بسعر|على)\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم)?\\s*(?:للواحد|لكل\\s+واحد|للقطعة|لكل\\s+قطعة|الواحد|للحبة|الحبة|لكل\\s+حبة)") to " at $1 each ",
+      Regex("كم\\s+(?:سعر|ثمن|يكلف|تكلف|تكلفة)\\s+(?=\\d)") to " how much for ",
+      Regex("كم\\s+(?:هو\\s+)?(?:ال)?(?:إجمالي|اجمالي)|كم\\s+دفعت|كم\\s+(?:ال)?حساب") to " total ",
       Regex("(?:أنام|نمت|أبدأ|ابدأ|بدأت|أخرج|خرجت|أغادر|غادرت|أطلع|طلعت)(?:\\s+(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " start at ",
       Regex("(?:أستيقظ|استيقظ|استيقظت|أصحو|اصحى|صحيت|أنتهي|انتهي|انتهيت|أخلص|خلصت|أصل|وصلت|أرجع|رجعت)(?:\\s+(?:من\\s+)?(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " finish at ",
       Regex("كم\\s+ساعة(?!\\s+(?:من|بين|في|ب)\\s)") to " how many hours ",
@@ -262,6 +265,13 @@ object WorkedOut {
     Regex("(?i)\\b(average|mean|total|sum) (?:age|ages|score|scores|mark|marks|grade|grades|price|prices|cost|costs|height|weight|time|times|speed|temperature) of\\b")
   private val WORD_SIGN = Regex("(?i)(?<=\\d)\\s+(plus|minus|divided by)\\s+(?=\\d)")
 
+  private val EACH_ITEM =
+    Regex("(?i)\\b(\\d+)\\s+(?:[^\\s\\d,]+\\s+){1,3}?(?:at|for|@)\\s*(?:aed\\s*|dhs\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|dhs|dirhams?)?\\s+(?:each|apiece|a piece|per piece)\\b")
+  private val TOTAL_ASK = Regex("(?i)\\b(?:total|altogether|in all|all together|how much (?:is|did|do|will|in|for)|what did i pay)\\b")
+  private val SPLIT_NOUN =
+    Regex("(?i)\\bsplit\\s+(\\d[\\d,]*(?:\\.\\d+)?\\s*(?:aed|dhs|dirhams?)?)\\s+(?:(?!between|among|by|for\\b)[a-z]+\\s+){1,2}(between|among|by)\\b")
+  private val TRAILING_PURPOSE = Regex("(?i)\\s+(?:for (?:my|the|a|an|our) [a-z ]{2,20}|please|thanks|thank you)\\s*([?.!]?)\\s*$")
+
   /**
    * Everyday wordings rewritten into the forms the calculator knows: "I sleep at 11:30 pm and
    * wake up at 6:15 am, how long" is "how long from 11:30 pm to 6:15 am"; "my kids are 4, 7 and
@@ -269,6 +279,15 @@ object WorkedOut {
    */
   internal fun everyday(text: String): String {
     var t = text
+    // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
+    val items = EACH_ITEM.findAll(t).toList()
+    if (items.isNotEmpty() && (items.size > 1 || TOTAL_ASK.containsMatchIn(t))) {
+      return items.joinToString(" + ") { "${it.groupValues[1]} * ${it.groupValues[2].replace(",", "")}" }
+    }
+    // "split 1250 rent between 3 people" is "split 1250 between 3 people".
+    t = SPLIT_NOUN.replace(t, "split $1 $2")
+    // "convert 180 C to F for my oven" is "convert 180 C to F".
+    t = TRAILING_PURPOSE.replace(t, "")
     if (HOW_LONG.containsMatchIn(t)) {
       SLEEP_WAKE.find(t)?.let { m -> return "how long from ${m.groupValues[1].trim()} to ${m.groupValues[2].trim()}" }
     }
