@@ -33,6 +33,8 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(\\d+)\\s*(?:يوم|أيام|ايام)\\s+(?:في|ب)\\s*(?:ال)?شهر(?!\\p{L})") to " $1 days a month ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة|ساعه)\\s+(?:يوميا|يومياً|باليوم|في اليوم)(?!\\p{L})") to " $1 hours a day, ",
       Regex("كم\\s+(?:يطلع|يصير|يكون)\\s+(?:ال)?راتب(?:ي)?\\s+(?:ال)?سنوي\\s+(?:إذا|اذا|لو)\\s+راتبي\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم\\s+)?(?:بالشهر|في الشهر|شهريا|شهرياً)") to " my salary is $1 a month, how much a year ",
       Regex("عندي\\s+(\\d+)\\s+(?:أولاد|اولاد|عيال|بنات|أطفال|اطفال)\\s+كل\\s+(?:واحد|وحدة|واحدة)\\s+(?:مصروفه|مصروفها|ياخذ|تاخذ)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم\\s+)?(?:باليوم|في اليوم|يوميا|يومياً)") to " i have $1 kids, each gets $2 a day ",
       Regex("وزني\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كغ|كجم)?\\s+و\\s*(?:أبي|ابي|أبغى|ابغى|أريد|اريد|بدي|ودي)\\s+(?:أوصل|اوصل|أصير|اصير|أنزل|انزل)\\s+(?:ل|إلى|الى)?\\s*(\\d+(?:\\.\\d+)?)") to " i weigh $1 kg and want to get to $2 kg ",
@@ -1091,6 +1093,39 @@ object WorkedOut {
   /** "I have 3 kids, each gets 15 a day, how much a week?" is "3 * 15 * 7". */
   private val KIDS_EACH_A_DAY =
     Regex("(?i)\\bhave\\s+(\\d+)\\s+(?:kids|children|sons|daughters|workers|staff|people)\\b[^?!\\d]{0,20}?\\beach\\s+(?:gets?|costs?|needs?|earns?|is)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s+(?:a|per|each)\\s+day\\b[^?!\\d]{0,25}?\\b(?:a|per|each|in a)\\s+(week|month|year)\\b")
+  /** "85 per delivery, 14 deliveries a day, 6 days a week, how much a week?" is "85 * 14 * 6". */
+  private val PER_JOB_DAY_WEEK =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:per|a|each|for each)\\s+[a-z]+\\b[^?!\\d]{0,20}?(?<![\\d.])(\\d+)\\s*[a-z]*\\s+(?:a|per|each)\\s+day\\b[^?!\\d]{0,10}?(?<![\\d.])(\\d)\\s+days?\\s+(?:a|per|each)\\s+week\\b[^?!\\d]{0,25}?\\b(?:a|per|each|in a)\\s+(week|month|year)\\b")
+  /** "Fuel went from 2.58 to 2.91 a litre, how much more for a 60 litre tank?" is "round((2.91 - 2.58) * 60, 2)". */
+  private val PRICE_ROSE_FOR_N =
+    Regex("(?i)\\bfrom\\s+(?:aed\\s*)?($NUM)\\s+to\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:more|extra|less|cheaper|difference)\\b[^?!\\d]{0,10}?\\bfor\\s+(?:a\\s+|an\\s+)?($NUM)\\b")
+  /** "My EMI is 2450 for 60 months, how much will I pay in total?" is "2450 * 60". */
+  private val MONTHLY_FOR_N_TOTAL =
+    Regex("(?i)\\b(?:emi|instalment|installment|payment|repayment|premium|loan)\\s+(?:is|of)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s*(?:a month\\s+)?for\\s+(\\d+)\\s+months\\b[^?!\\d]{0,30}?\\b(?:total|altogether|in all)\\b")
+  /** "If the meeting is at 10:30 Dubai time, what time is it in Manila?" is "10:30 in Dubai to Manila". */
+  private val CITY_TIME_THERE =
+    Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+([a-z]+(?:\\s[a-z]+)?)\\s+time\\b[^?!\\d]{0,30}?\\btime\\s+(?:is it|will it be|would it be)\\s+in\\s+([a-z]+(?:\\s[a-z]+)?)\\s*\\??\\s*$")
+  /** "A course has 48 lessons, I do 3 a week, how many weeks?" is "ceil(48 / 3)". */
+  private val HAS_N_DO_PER =
+    Regex("(?i)\\bhas\\s+(\\d+)\\s+(lessons|chapters|episodes|videos|modules|units|levels|pages|questions)\\b[^?!\\d]{0,20}?(?<![\\d.])(\\d+)\\s*(?:\\2)?\\s+(?:a|per|each|every)\\s+(day|week|month)\\b[^?!\\d]{0,20}?\\bhow many\\s+\\4s\\b")
+  /** "I got a 7% raise on 14500, what is my new salary?" is "round(14500 * (1 + 7 / 100), 2)". */
+  private val RAISE_ON =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s+(raise|increase|increment|hike|cut|pay cut|decrease)\\s+(?:on|from|to)\\s+(?:my\\s+)?(?:aed\\s*)?($NUM)\\b")
+  /** "The rent is 72000 and the agency fee is 5%, how much is the fee?" is "72000 * 5 / 100". */
+  private val AMOUNT_AND_FEE_PCT =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d%]{0,15}?\\b(?:and|with|plus)\\s+(?:the|a|an)?\\s*(?:[a-z]+\\s+)?(?:fee|commission|deposit|charge)\\s+(?:is|of)\\s+(\\d+(?:\\.\\d+)?)\\s*%[^?!\\d]{0,30}?\\bhow much is the\\s+(?:fee|commission|deposit|charge)\\b")
+  /** "How long is 10000 seconds in hours and minutes?" is "167 minutes + 0 minutes". */
+  private val SECONDS_HM =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:seconds|secs?)\\b[^?!\\d]{0,20}?\\bhours?\\s+and\\s+minutes\\b")
+  /** "I have 320 for groceries for 4 weeks, how much per week?" is "round(320 / 4, 2)". */
+  private val BUDGET_FOR_N_PER =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:for\\s+[a-z ]{2,20}?\\s+)?(?:for|over|to last)\\s+(\\d+)\\s+(days|weeks|months)\\b[^?!\\d]{0,25}?\\b(?:a|per|each)\\s+(day|week|month)\\b")
+  /** "How much is 1 kg if 3 kg cost 27?" is "round(27 / 3, 2)". */
+  private val ONE_IF_N_COST =
+    Regex("(?i)\\b(?:1|one|a)\\s+(kg|kilo|litre|liter|piece|metre|meter|box|dozen)\\s+(?:if|when|إذا|اذا|لو)\\s+(\\d+(?:\\.\\d+)?)\\s+\\1s?\\s+(?:cost|costs|is|are|for)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "8 hours a day, 22 days a month, how many hours?" is "8 * 22". */
+  private val HOURS_DAY_DAYS =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:a|per|each)\\s+day\\b[,\\s]+(?:and\\s+|for\\s+)?(\\d+)\\s+days\\s+(?:a|per|each|in a)\\s+(?:month|week)\\b[^?!\\d]{0,20}?\\bhow many hours\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1553,6 +1588,7 @@ object WorkedOut {
     var t = text
     t = RATE_THEN_BASE.replace(t) { m -> "${m.groupValues[3]} AED plus ${m.groupValues[1]} per ${m.groupValues[2]}" }
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
+    t = CITY_TIME_THERE.replace(t) { m -> "${m.groupValues[1].trim()} in ${m.groupValues[2].trim()} to ${m.groupValues[3].trim()}" }
     t = IT_IS_IN_CITY.replace(t) { m -> "${m.groupValues[1].trim()} in ${m.groupValues[2].trim()} to ${m.groupValues[3].trim()}" }
     t = STARTS_AT_CHARGES.replace(t) { m -> "${m.groupValues[1]} AED plus ${m.groupValues[2]} per ${m.groupValues[3]}" }
     t = VAT_RATE_FIVE.replace(t, "")
@@ -1714,6 +1750,28 @@ object WorkedOut {
       val per = when (m.groupValues[3].lowercase()) { "week" -> " * 7"; "month" -> " * 30"; else -> " * 365" }
       return "${m.groupValues[1]} * ${m.groupValues[2].replace(",", "")}$per"
     }
+    if (numCount == 3) PER_JOB_DAY_WEEK.find(t)?.let { m ->
+      val per = when (m.groupValues[4].lowercase()) { "month" -> " * 52 / 12"; "year" -> " * 52"; else -> "" }
+      return "round(${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} * ${m.groupValues[3]}$per, 2)"
+    }
+    if (numCount == 3) PRICE_ROSE_FOR_N.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", ""); val b = m.groupValues[2].replace(",", "")
+      val (hi, lo) = if (b.toDouble() >= a.toDouble()) b to a else a to b
+      return "round(($hi - $lo) * ${m.groupValues[3].replace(",", "")}, 2)"
+    }
+    if (numCount == 2) MONTHLY_FOR_N_TOTAL.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]}" }
+    if (numCount == 2) HAS_N_DO_PER.find(t)?.let { m -> return "ceil(${m.groupValues[1]} / ${m.groupValues[3]})" }
+    if (numCount == 2) RAISE_ON.find(t)?.let { m ->
+      val verb = if (Regex("(?i)cut|decrease").containsMatchIn(m.groupValues[2])) "decrease" else "increase"
+      return "$verb ${m.groupValues[3].replace(",", "")} by ${m.groupValues[1]}%"
+    }
+    if (numCount == 2) AMOUNT_AND_FEE_PCT.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} / 100" }
+    if (numCount == 1) SECONDS_HM.find(t)?.let { m -> return "${Math.round(m.groupValues[1].replace(",", "").toDouble() / 60)} minutes + 0 minutes" }
+    if (numCount == 2) BUDGET_FOR_N_PER.find(t)?.let { m ->
+      if (m.groupValues[3].lowercase().trimEnd('s') == m.groupValues[4].lowercase()) return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)"
+    }
+    if (numCount in 2..3) ONE_IF_N_COST.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[2]}, 2)" }
+    if (numCount == 2) HOURS_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2]}" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
