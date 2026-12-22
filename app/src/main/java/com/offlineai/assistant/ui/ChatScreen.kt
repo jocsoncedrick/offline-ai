@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -130,6 +132,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
   val drawerState = rememberDrawerState(DrawerValue.Closed)
   val snackbar = remember { SnackbarHostState() }
+  val undoSnackbar = remember { SnackbarHostState() }
   val listState = rememberLazyListState()
   // A search result to show once its chat is open: the chat's id and the message's id.
   var jumpTo by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -463,6 +466,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
   BackHandler(enabled = finding && !drawerState.isOpen) { closeFind() }
 
+  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
   ModalNavigationDrawer(
     drawerState = drawerState,
     drawerContent = {
@@ -866,6 +870,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       }
     }
   }
+  // Drawn over the side menu too, so Undo after deleting a chat shows while the menu is open.
+  androidx.compose.material3.SnackbarHost(
+    undoSnackbar,
+    androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().imePadding(),
+  )
+  }
 
   if (showRecord) {
     RecordDialog(
@@ -1044,6 +1054,15 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           onClick = {
             vm.deleteChat(deleting.id)
             chatToDelete = null
+            scope.launch {
+              val result =
+                undoSnackbar.showSnackbar(
+                  message = context.getString(R.string.chat_deleted),
+                  actionLabel = context.getString(R.string.undo),
+                  duration = androidx.compose.material3.SnackbarDuration.Short,
+                )
+              if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.forgetDeleted()
+            }
           }
         ) {
           Text(stringResource(R.string.delete))

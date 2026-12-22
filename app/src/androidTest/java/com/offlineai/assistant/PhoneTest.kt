@@ -472,6 +472,13 @@ class PhoneTest {
     compose.waitUntil(10_000) { runBlocking { app.chats.load(SEEDED[1]) } == null }
     assertNull(runBlocking { app.chats.load(SEEDED[1]) })
     assertNotNull(runBlocking { app.chats.load(SEEDED[0]) })
+
+    // Undo puts the deleted chat back.
+    waitForText("Chat deleted")
+    picture("p67-chat-deleted-undo")
+    compose.onNodeWithText("Undo").performClick()
+    compose.waitUntil(10_000) { runBlocking { app.chats.load(SEEDED[1]) } != null }
+    waitForText("Trip to Oman")
   }
 
   @Test fun askingShowsTheAnswerAndClosesTheKeyboard() {

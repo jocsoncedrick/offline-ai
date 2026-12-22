@@ -466,21 +466,42 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   fun setPinned(id: String, on: Boolean) = repository.setPinned(id, on)
 
+  /**
+   * The chat deleted last, kept for a few seconds so Undo can put it back. Its photos and files
+   * are only removed once Undo is no longer offered (see [forgetDeleted]).
+   */
+  private var lastDeleted: Pair<Chat, Boolean>? = null
+
   fun deleteChat(id: String) {
-    if (id == chatId) {
-      val running = job
-      newChat()
-      viewModelScope.launch {
-        running?.join()
-        removeFilesOf(repository.load(id))
-        repository.delete(id)
-      }
-    } else {
-      viewModelScope.launch {
-        removeFilesOf(repository.load(id))
-        repository.delete(id)
-      }
+    forgetDeleted()
+    val pinned = repository.summaries.value.firstOrNull { it.id == id }?.pinned == true
+    val running = if (id == chatId) job else null
+    if (id == chatId) newChat()
+    viewModelScope.launch {
+      running?.join()
+      val chat = repository.load(id)
+      repository.delete(id)
+      if (chat != null) lastDeleted = chat to pinned
     }
+  }
+
+  /** Puts back the chat deleted last. */
+  fun undoDelete() {
+    val (chat, pinned) = lastDeleted ?: return
+    lastDeleted = null
+    viewModelScope.launch { repository.restore(chat, pinned) }
+  }
+
+  /** Undo is no longer offered: removes the deleted chat's photos and files for good. */
+  fun forgetDeleted() {
+    val gone = lastDeleted ?: return
+    lastDeleted = null
+    removeFilesOf(gone.first)
+  }
+
+  override fun onCleared() {
+    forgetDeleted()
+    super.onCleared()
   }
 
   /** Saves every chat to the file the person picked, then says how it went. */

@@ -91,7 +91,7 @@
     <string name="search">Search</string>
     <string name="not_now">Not now</string>
     <string name="delete_chat_title">Delete this chat?</string>
-    <string name="delete_chat_text">“%1$s” will be removed from this phone. This cannot be undone.</string>
+    <string name="delete_chat_text">“%1$s” will be removed from this phone.</string>
     <string name="delete_all_title">Delete all chats?</string>
     <string name="delete_all_text">Every saved chat will be removed from this phone. This cannot be undone.</string>
     <string name="delete_all">Delete all</string>
@@ -562,4 +562,6 @@
     <string name="saved_answers_title">Saved answers</string>
     <string name="back_to_chats">Back to chats</string>
     <string name="new_saved">Save an answer from its ⋯ menu and find it again under Saved answers in the side menu.</string>
+    <string name="chat_deleted">Chat deleted</string>
+    <string name="undo">Undo</string>
 </resources>
