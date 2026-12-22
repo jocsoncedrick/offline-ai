@@ -70,8 +70,12 @@ internal object Words {
     val whole = cents.toBigInteger().toLong()
     val sub = cents.remainder(BigDecimal.ONE).movePointRight(2).toInt()
     val parts = StringBuilder()
-    parts.append(of(whole)).append(' ').append(if (whole == 1L) money.main else money.mains)
-    if (sub > 0) parts.append(" and ").append(of(sub.toLong())).append(' ').append(if (sub == 1) money.sub else money.subs)
+    // Under one whole unit, a cheque reads "Fifty fils only", not "Zero dirhams and fifty fils".
+    if (whole > 0 || sub == 0) parts.append(of(whole)).append(' ').append(if (whole == 1L) money.main else money.mains)
+    if (sub > 0) {
+      if (parts.isNotEmpty()) parts.append(" and ")
+      parts.append(of(sub.toLong())).append(' ').append(if (sub == 1) money.sub else money.subs)
+    }
     return capital(parts.toString()) + " only"
   }
 

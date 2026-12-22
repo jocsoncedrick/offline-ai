@@ -46,7 +46,8 @@ object RememberThis {
       // A question ends the sentence too, and stays a question so it isn't kept.
       if (text[m.range.first] == '?' || text[m.range.first] == '؟') return before + text[m.range.first]
       val word = before.substringAfterLast(' ').lowercase()
-      if (word.length <= 1 || word in abbreviations) continue
+      // A single letter, as in "J. Smith", is an initial; a single digit ends a sentence.
+      if (word.isEmpty() || (word.length == 1 && word[0].isLetter()) || word in abbreviations) continue
       return before
     }
     return text
