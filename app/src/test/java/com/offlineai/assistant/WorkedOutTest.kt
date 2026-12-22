@@ -978,7 +978,7 @@ class WorkedOutTest {
     assertEquals("2500 as a percent of 9000", WorkedOut.find("I earn 9000 a month and spend 6500, what percent do I save?")?.expression)
   }
   @Test fun arabicMonthlyRentForAYear() {
-    assertEquals("4500 * 12", WorkedOut.find("كم أدفع في السنة إذا كان الإيجار 4500 درهم شهريا؟")?.expression)
+    assertEquals("54000", result("كم أدفع في السنة إذا كان الإيجار 4500 درهم شهريا؟"))
   }
 
   @Test fun taxiStartFeeWrittenAfterTheAmount() {
@@ -1002,6 +1002,6 @@ class WorkedOutTest {
   }
 
   @Test fun arabicPricePerTin() {
-    assertEquals("50", WorkedOut.find("كم أدفع إذا اشتريت 4 علب بسعر 12.5 درهم للعلبة؟")?.result?.substringBefore(" "))
+    assertEquals("50", result("كم أدفع إذا اشتريت 4 علب بسعر 12.5 درهم للعلبة؟"))
   }
 }
