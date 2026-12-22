@@ -172,6 +172,10 @@ class PhoneTest {
       waitForText("Theme")
       checkLabels("settings")
       picture("a4-settings-largest-text")
+      // With text this large the theme choices are a list of radio buttons, so no word breaks.
+      compose.onNode(hasText("System") and androidx.compose.ui.test.isSelectable()).assertExists()
+      compose.onNode(hasText("Light") and androidx.compose.ui.test.isSelectable()).performClick()
+      assertEquals(ThemeMode.LIGHT, app.theme.mode.value)
       compose.onNode(hasScrollAction()).performScrollToNode(hasText("Web search"))
       checkLabels("settings, further down")
     } finally {
