@@ -243,4 +243,19 @@ class WorkedOutTest {
     assertEquals("12.5", WorkedOut.find("كم 100 مقسوم على 8؟")?.result)
     assertEquals("175", WorkedOut.find("كم 250 ناقص 75؟")?.result)
   }
+
+  @Test
+  fun weekdaysAndWeeksAheadBecomeDates() {
+    val tue = java.time.LocalDate.of(2026, 12, 22)
+    assertEquals("what day is 2026-12-25?", WorkedOut.namedDays("What date is next Friday?", tue))
+    assertEquals("How many days until 2026-12-25?", WorkedOut.namedDays("How many days until Friday?", tue))
+    assertEquals("what day is 2026-12-29?", WorkedOut.namedDays("What date is next Tuesday?", tue))
+    assertEquals("what day is 2026-12-22?", WorkedOut.namedDays("What date is this Tuesday?", tue))
+    assertEquals("what day is 2027-01-12?", WorkedOut.namedDays("What date will it be in 3 weeks?", tue))
+    assertEquals("what day is 2026-12-25?", WorkedOut.namedDays("What day is Christmas?", tue))
+    // Not a question about dates: left as it is.
+    assertEquals("My meeting is on Friday at 3 pm", WorkedOut.namedDays("My meeting is on Friday at 3 pm", tue))
+    assertTrue(WorkedOut.find("ما تاريخ الجمعة القادمة؟")!!.result.startsWith("Friday"))
+    assertTrue(WorkedOut.find("ما التاريخ بعد 3 أسابيع؟")!!.result.contains("21 days from today"))
+  }
 }

@@ -41,6 +41,16 @@ object WorkedOut {
       Regex("(?:ال)?كريسماس|عيد\\s+(?:ال)?ميلاد\\s+(?:ال)?مجيد") to " christmas ",
       Regex("(?:ال)?يوم\\s+(?:ال)?وطني(?:\\s+(?:ال)?إماراتي)?") to " national day ",
       Regex("نهاية\\s+(?:ال)?(?:سنة|عام)") to " the end of the year ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ\\s+(?:بعد|خلال)\\s+(\\d+)\\s+(?:أسابيع|اسابيع|أسبوع|اسبوع)(?:\\s+من\\s+(?:ال)?يوم)?") to " what date will it be in $1 weeks ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ\\s+(?:بعد|خلال)\\s+(\\d+)\\s+(?:أيام|ايام|يوم|يوما)(?:\\s+من\\s+(?:ال)?يوم)?") to " what date will it be in $1 days ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ(?:\\s+(?:يوم|في))?(?=\\s+(?:يوم\\s+)?(?:ال)?(?:جمعة|سبت|أحد|احد|إثنين|اثنين|ثلاثاء|أربعاء|اربعاء|خميس))") to " what date is ",
+      Regex("(?:ال)?(?:إثنين|اثنين|أثنين)(?:\\s+(?:ال)?(?:قادم|جاي))?") to " monday ",
+      Regex("(?:ال)?ثلاثاء(?:\\s+(?:ال)?(?:قادم|جاي))?") to " tuesday ",
+      Regex("(?:ال)?(?:أربعاء|اربعاء)(?:\\s+(?:ال)?(?:قادم|جاي))?") to " wednesday ",
+      Regex("(?:ال)?خميس(?:\\s+(?:ال)?(?:قادم|جاي))?") to " thursday ",
+      Regex("(?:ال)?جمعة(?:\\s+(?:ال)?(?:قادمة|جاية))?") to " friday ",
+      Regex("(?:ال)?سبت(?:\\s+(?:ال)?(?:قادم|جاي))?") to " saturday ",
+      Regex("(?:الأحد|الاحد)(?:\\s+(?:ال)?(?:قادم|جاي))?(?=\\s|$|[؟?.,،])") to " sunday ",
       Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
       Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
@@ -204,6 +214,34 @@ object WorkedOut {
     t = Regex("(?i)\\bdays\\s+(?:are\\s+)?left\\s+until\\b").replace(t, "days until")
     t = Regex("(?i)\\bhow many weeks (until|till|to|before)\\b").replace(t, "how many days $1")
     t = Regex("(?i)\\b((?:working|work|business) days)\\s+(?:are\\s+)?(?:left\\s+)?(?:until|till|to|before)\\s+").replace(t, "$1 between ${today} and ")
+    // "What date is next Friday?", "how many days until Friday?": the coming one, a week on if
+    // today is that day and it says "next". Only in a question about dates, so "my meeting on
+    // Friday at 3 …" is left alone.
+    if (Regex("(?i)\\b(?:what(?:'s| is)? (?:the )?date|what day|which date|how many days|days (?:until|till|left|to)|date (?:is|will))").containsMatchIn(t)) {
+      t = Regex("(?i)\\b(?:(this|next|coming|on|until|till|by|to)\\s+)?(?:the\\s+)?(?:coming\\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b").replace(t) { m ->
+        val day = java.time.DayOfWeek.valueOf(m.groupValues[2].uppercase())
+        var d = today.with(java.time.temporal.TemporalAdjusters.nextOrSame(day))
+        if (d == today && m.groupValues[1].lowercase() != "this") d = d.plusWeeks(1)
+        val lead = m.groupValues[1].lowercase().let { if (it in setOf("until", "till", "by", "to")) "$it " else "" }
+        lead + d.toString()
+      }
+      t = Regex("(?i)^\\s*(?:what|which)(?:'s| is)?\\s+(?:the\\s+)?date\\s+(?:is\\s+(?:it\\s+)?)?(?:on\\s+)?(?=\\d{4}-)").replace(t, "what day is ")
+    }
+    t = Regex("(?i)\\b(?:what|which)\\s+day\\s+(?:is|does)\\s+(?:the\\s+)?(christmas(?:\\s+day)?|new year'?s?\\s+eve|new year'?s?(?:\\s+day)?|(?:uae\\s+)?national day)(?:\\s+(?:fall\\s+)?on)?(?:\\s+this\\s+year)?").replace(t) { m ->
+      val name = m.groupValues[1].lowercase()
+      val d = when {
+        name.startsWith("christmas") -> next(12, 25)
+        name.contains("eve") -> next(12, 31)
+        name.startsWith("new year") -> next(1, 1)
+        else -> next(12, 2)
+      }
+      "what day is $d"
+    }
+    // "What date will it be in 3 weeks?": that many days from today.
+    t = Regex("(?i)^\\s*what\\s+(?:date|day)\\s+(?:will\\s+it\\s+be|is\\s+it)\\s+in\\s+(\\d+)\\s+(day|week)s?\\b").replace(t) { m ->
+      val n = m.groupValues[1].toLong() * (if (m.groupValues[2].lowercase() == "week") 7 else 1)
+      "what day is ${today.plusDays(n)}"
+    }
     t = Regex("(?i)^\\s*(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:date|day)\\s+(?:is\\s+it\\s+)?today|^\\s*what\\s+day\\s+is\\s+(?:it\\s+)?today|^\\s*(?:what(?:'s| is)\\s+)?today'?s\\s+date|^\\s*what\\s+day\\s+is\\s+it(?=\\s*\\??\\s*$)").replace(t, "what day is $today")
     return t
   }
