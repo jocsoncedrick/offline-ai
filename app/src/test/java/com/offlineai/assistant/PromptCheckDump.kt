@@ -97,6 +97,16 @@ class PromptCheckDump {
     add("web-offline", WebPrompt.withoutWeb("What's the weather in Abu Dhabi tomorrow?", WebPrompt.OFFLINE))
     add("arabic-chat", "ما هي أفضل طريقة لتوفير المال على فاتورة الكهرباء في الصيف؟")
 
+    // Arabic: the quick actions should answer in Arabic and keep every item.
+    steady("todo-ar", Prompts.build(QuickAction.TODO, "تجديد الهوية قبل 15 يناير، دفع فاتورة ديوا، حجز موعد طبيب الأسنان، شراء هدية لسارة يوم السبت"))
+    steady("grammar-ar", Prompts.build(QuickAction.GRAMMAR, "انا ذهبت الى السوق امس و اشتريت ثلاثة قميص", mapOf(QuickOptions.GRAMMAR_CHANGES to QuickOptions.GRAMMAR_CHANGES_LIST)))
+    steady("translate-en", Prompts.build(QuickAction.TRANSLATE, "يرجى إحضار الهوية الإماراتية الأصلية عند الموعد.", mapOf(QuickOptions.LANGUAGE to "English")))
+    add("email-ar", Prompts.build(QuickAction.EMAIL, "اخبر المدير اني مريض اليوم ولن احضر، سأرسل الشهادة الطبية غدا", emptyMap(), null, me))
+    steady("summarise-ar", Prompts.build(QuickAction.SUMMARISE, "أعلنت هيئة الطرق والمواصلات في دبي عن خطوط حافلات جديدة تبدأ الشهر المقبل. سيربط الخط X28 دبي مارينا بمدينة دبي للإنترنت كل 15 دقيقة في أوقات الذروة. وستبقى الأجرة كما هي وتدفع ببطاقة نول. وسيتوقف الخطان 84 و85 عن العمل.", mapOf(QuickOptions.SUMMARY to QuickOptions.SUMMARY_POINTS)))
+    // Everyday UAE questions in plain chat.
+    add("uae-visa", "How many days do I have to leave the UAE after my visa is cancelled?")
+    add("uae-salik", "How much is a Salik toll gate charge?")
+
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
     add("dinner-x3", "Suggest a quick dinner I can make tonight.", withNotes).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
