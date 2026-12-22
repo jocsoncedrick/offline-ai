@@ -158,11 +158,11 @@ class CalculatorEdgeCaseTest {
   }
 
   @Test fun unitConversions() {
-    assertEquals("3.10685596118667 mi", Calculator.evaluate("5 km to mi"))
+    assertEquals("3.1069 mi", Calculator.evaluate("5 km to mi"))
     assertEquals("86 F", Calculator.evaluate("30 C to F"))
     assertEquals("100 °C", Calculator.evaluate("212 °F in °C"))
     assertEquals("30.48 cm", Calculator.evaluate("12 in in cm"))
-    assertEquals("5.51155655462194 lb", Calculator.evaluate("2.5kg to lb"))
+    assertEquals("5.5116 lb", Calculator.evaluate("2.5kg to lb"))
     assertEquals("100 km/h", Calculator.evaluate("(50 + 50) km/h to km/h"))
     assertEquals("2000 ml", Calculator.evaluate("2 litres in ml"))
     assertEquals("27 km/h", Calculator.evaluate("7.5 m/s to km/h"))
@@ -177,10 +177,10 @@ class CalculatorEdgeCaseTest {
   }
 
   @Test fun areaAndFileSizeConversions() {
-    assertEquals("111.483648 m2", Calculator.evaluate("1,200 sqft to m2"))
-    assertEquals("111.483648 m²", Calculator.evaluate("1200 square feet in square metres"))
-    assertEquals("10.7639104167097 sq ft", Calculator.evaluate("1 sq m to sq ft"))
-    assertEquals("2.47105381467165 acres", Calculator.evaluate("1 ha to acres"))
+    assertEquals("111.4836 m2", Calculator.evaluate("1,200 sqft to m2"))
+    assertEquals("111.4836 m²", Calculator.evaluate("1200 square feet in square metres"))
+    assertEquals("10.7639 sq ft", Calculator.evaluate("1 sq m to sq ft"))
+    assertEquals("2.4711 acres", Calculator.evaluate("1 ha to acres"))
     assertEquals("1500 MB", Calculator.evaluate("1.5 GB to MB"))
     try {
       Calculator.evaluate("5 GB to m2")
