@@ -39,6 +39,11 @@ object WorkedOut {
       Regex("قبل(?:ها)?\\s+(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة|ساعه)(?!\\p{L})") to " $1 hours before ",
       Regex("قبل(?:ها)?\\s+(\\d+)\\s*(?:دقيقة|دقائق|دقيقه)(?!\\p{L})") to " $1 minutes before ",
       Regex("كل\\s+(?:واحد|واحدة|وحدة|طفل|ولد|بنت|شخص)\\s+(?:منهم\\s+)?(?:يحتاج|تحتاج|يبي|تبي|يبغى|يريد|تريد|ياخذ|يأخذ|يبغي)\\s+(\\d+)") to " each needs $1 ",
+      Regex("كم\\s+(?:أسبوع|اسبوع|أسابيع|اسابيع)\\s+في(?=\\s*\\d)") to " how many weeks in ",
+      Regex("(?:على|في|ب|بـ)\\s+(\\d+)\\s+(?:شيكات|شيك|دفعات|دفعة)(?!\\p{L})") to " paid in $1 cheques ",
+      Regex("كم\\s+(?:قيمة\\s+)?(?:الشيك|كل\\s+شيك|الدفعة|كل\\s+دفعة)(?!\\p{L})") to " how much is each cheque ",
+      Regex("(?<!\\p{L})(?:حبتين|حبتان)(?!\\p{L})") to " 2 tablets ",
+      Regex("(\\d+)\\s*(?:حبات|حبة|حبوب|قرص|أقراص|اقراص)(?!\\p{L})") to " $1 tablets ",
       // Dates with Arabic month names, days left, age from a birth date, time in a job, BMI, pages a day and a bus every few minutes.
       Regex("(\\d{1,2})\\s*(?:يناير)(?!\\p{L})") to "$1 january ",
       Regex("(\\d{1,2})\\s*(?:فبراير)(?!\\p{L})") to "$1 february ",
@@ -823,7 +828,7 @@ object WorkedOut {
     Regex("(?i)\\b(?:from|worked|work|working|shift(?:\\s+is|\\s+was)?)\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)\\s*(?:to|until|till|-)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)")
   /** A break taken off the hours worked: "with a 1 hour break", "minus a 45 minute lunch break". */
   private val BREAK =
-    Regex("(?i)\\b(?:with|minus|less|including|and|excluding)\\s+(?:a\\s+|an\\s+)?(?:(half an|an|\\d+(?:\\.\\d+)?)[\\s-]*(hours?|hrs?|h)(?:\\s*(?:and\\s+)?(\\d{1,2})[\\s-]*(?:minutes?|mins?))?|(\\d{1,3})[\\s-]*(?:minutes?|mins?))[\\s-]+(?:lunch\\s+|tea\\s+|prayer\\s+|unpaid\\s+)?break\\b")
+    Regex("(?i)\\b(?:with|minus|less|including|and|excluding)\\s+(?:a\\s+|an\\s+)?(?:(half an|an|\\d+(?:\\.\\d+)?)[\\s-]*(hours?|hrs?|h)(?:\\s*(?:and\\s+)?(\\d{1,2})[\\s-]*(?:minutes?|mins?))?|(\\d{1,3})[\\s-]*(?:minutes?|mins?))[\\s-]+(?:(?:lunch\\s+|tea\\s+|prayer\\s+|unpaid\\s+)?break|lunch)\\b")
 
   /** Several monthly costs added up: "Netflix 39 a month, Spotify 22 a month, total a year?". */
   private val MONTHLY_ITEM =
@@ -836,6 +841,15 @@ object WorkedOut {
 
   /** "I want 6000 in 6 months, how much should I save every week?" reads as "save every week to have 6000 in 6 months". */
   /** A date written as "15 March 2027", "March 15, 2027" or "2027-03-15". */
+  /** "I have 450 AED and spend 35 a day, how many full days?" rounds down: 12. */
+  private val FULL_DAYS_LAST =
+    Regex("(?i)\\bhave\\s+(?:aed\\s*)?($NUM)\\b.{0,30}?\\b(?:spend|use|eat|drink|need)s?\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|[\\p{L}]+)?\\s+(?:a|per|each|every)\\s+day\\b(?=.*\\b(?:full|whole|complete)\\s+days\\b)")
+  /** "0.03 AED per litre, I use 400 litres a day, monthly cost?" is 0.03 * 400 * 30. */
+  private val DAILY_USE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:litres?|liters?|kwh|units?|kgs?|gallons?)\\s+(?:a|per|each|every)\\s+day\\b")
+  /** "Save 20% of 12000 every month, how much in 2 years?" is 12000 * 20 / 100 * 24, not interest. */
+  private val SAVE_PERCENT_OF =
+    Regex("(?i)\\bsav(?:e|ing)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+of\\s+(?:my\\s+)?(?:salary\\s+(?:of\\s+)?|pay\\s+(?:of\\s+)?|income\\s+(?:of\\s+)?)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:salary\\s+)?(?:a|per|each|every)\\s+month\\b.*?\\b(?:in|after|for|over)\\s+(\\d+)\\s+(years?|months?)\\b")
   /** "My flight is at 14:30 and I need to be at the airport 3 hours before" is "14:30 - 3 hours". */
   private val BE_THERE_BEFORE =
     Regex("(?i)\\b(?:flight|train|bus|meeting|appointment|interview|exam|class|show|movie|match|event|wedding|party|check-?in)\\s+(?:is\\s+|starts\\s+|leaves\\s+|departs\\s+)?at\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(minutes?|mins?|hours?|hrs?)\\s+(?:before|early|earlier|ahead)\\b")
@@ -1234,6 +1248,23 @@ object WorkedOut {
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
+    SAVE_PERCENT_OF.find(t)?.let { m ->
+      val months = if (m.groupValues[4].lowercase().startsWith("y")) "${m.groupValues[3]} * 12" else m.groupValues[3]
+      return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]} / 100 * $months"
+    }
+    if (numCount == 2) FULL_DAYS_LAST.find(t)?.let { m -> return "floor(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
+    if (numCount == 2) DAILY_USE.find(t)?.let { d ->
+      PER_UNIT_PRICE.find(t)?.let { p ->
+        val rest = t.substring(maxOf(d.range.last, p.range.last) + 1)
+        val days = when {
+          MONTH_WORD.containsMatchIn(rest) -> "30"
+          Regex("(?i)\\b(?:week|weekly)\\b").containsMatchIn(rest) -> "7"
+          YEAR_WORD.containsMatchIn(rest) -> "365"
+          else -> null
+        }
+        if (days != null) return "round(${p.groupValues[1].replace(",", "")} * ${d.groupValues[1].replace(",", "")} * $days, 2)"
+      }
+    }
     BE_THERE_BEFORE.find(t)?.let { m ->
       val unit = if (m.groupValues[3].lowercase().startsWith("h")) "hours" else "minutes"
       return "${m.groupValues[1].trim()} - ${m.groupValues[2]} $unit"
