@@ -235,6 +235,8 @@ class PhoneTest {
     compose.onNodeWithContentDescription("Close find").performClick()
     compose.waitForIdle()
     assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
+  }
+
   /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
