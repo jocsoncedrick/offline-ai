@@ -1072,4 +1072,55 @@ class WorkedOutTest {
   @Test fun ricePricePerKg() {
     assertEquals("round(39 / 6, 2)", WorkedOut.find("I bought 6 kg of rice for 39 AED, what is the price per kg?")?.expression)
   }
+
+  @Test fun ticketAndPopcornForThree() {
+    assertEquals("(45 + 25) * 3", WorkedOut.find("A movie ticket is 45 and popcorn is 25, how much for 3 people?")?.expression)
+  }
+  @Test fun discountWrittenWithThenVat() {
+    assertEquals("round(299 * (1 - 20 / 100) * (1 + 5 / 100), 2)", WorkedOut.find("Shoes cost 299 with 20% off and then 5% VAT, what do I pay?")?.expression)
+  }
+  @Test fun everyFewHoursInADay() {
+    assertEquals("round(2 * 24 / 3, 2)", WorkedOut.find("My kid needs 2 diapers every 3 hours, how many a day?")?.expression)
+  }
+  @Test fun bottleLastsDaysForAMonth() {
+    assertEquals("round(1.5 * 30 / 2, 2)", WorkedOut.find("A 1.5 liter bottle lasts me 2 days, how many liters a month?")?.expression)
+  }
+
+  @Test fun monthlyIncomeOverMonths() {
+    assertEquals("4500 * 6", WorkedOut.find("I make 4500 a month from a side job, how much in 6 months?")?.expression)
+  }
+  @Test fun riceBagPerWeek() {
+    assertEquals("round(20 / 5, 2)", WorkedOut.find("A 20 kg bag of rice lasts us 5 weeks, how much rice a week?")?.expression)
+  }
+  @Test fun hotelNightsWithTwoRooms() {
+    assertEquals("3 * 420 * 2", WorkedOut.find("How much is 3 nights at 420 a night with 2 rooms?")?.expression)
+  }
+  @Test fun carValueLostPercent() {
+    assertEquals("percent change from 72000 to 51000", WorkedOut.find("I bought a car for 72000 and it's worth 51000 now, how much value did it lose in percent?")?.expression)
+  }
+  @Test fun billWithVoucherThenVat() {
+    assertEquals("round((680 - 100) * (1 + 5 / 100), 2)", WorkedOut.find("The bill is 680 and I have a 100 AED voucher, what do I pay with 5% VAT?")?.expression)
+  }
+  @Test fun typingTime() {
+    assertEquals("27 minutes + 0 minutes", WorkedOut.find("I can type 45 words a minute, how long for a 1200 word essay?")?.expression)
+  }
+  @Test fun arabicWeeklySavingForAYear() {
+    assertEquals("10400", result("كم أوفر إذا وفرت 200 درهم كل أسبوع لمدة سنة؟"))
+  }
+
+  @Test fun weeklyParkingForAMonth() {
+    assertEquals("round(85 * 52 / 12, 2)", WorkedOut.find("I pay 85 for parking every week, how much a month?")?.expression)
+  }
+  @Test fun applesScaled() {
+    assertEquals("round(6 / 4 * 10, 2)", WorkedOut.find("If 4 apples cost 6 AED, how much for 10 apples?")?.expression)
+  }
+  @Test fun dinnerForFourPlusService() {
+    assertEquals("split 520 between 4 with 10% tip", WorkedOut.find("Our dinner was 520 for 4 people plus 10% service, how much each?")?.expression)
+  }
+  @Test fun cashbackOnSpending() {
+    assertEquals("2.5% of 3800", WorkedOut.find("I get 2.5% cashback on 3800 spending, how much cashback?")?.expression)
+  }
+  @Test fun amountSixTimesADay() {
+    assertEquals("150 * 6", WorkedOut.find("My baby drinks 150 ml 6 times a day, how many ml a day?")?.expression)
+  }
 }
