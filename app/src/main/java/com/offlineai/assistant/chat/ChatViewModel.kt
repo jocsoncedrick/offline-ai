@@ -938,8 +938,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
         // The sum in the question, worked out before the model answers (see WorkedOut).
+        // A word count question is about the text, not a sum inside it.
         val workedOut =
-          if (usesCalculator && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
+          if (usesCalculator && countNote == null && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
             com.offlineai.assistant.llm.WorkedOut.find(question)
           } else {
             null
