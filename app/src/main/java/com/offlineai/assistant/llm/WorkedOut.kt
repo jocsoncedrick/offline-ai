@@ -32,6 +32,41 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Dates with Arabic month names, days left, age from a birth date, time in a job, BMI, pages a day and a bus every few minutes.
+      Regex("(\\d{1,2})\\s*(?:يناير)(?!\\p{L})") to "$1 january ",
+      Regex("(\\d{1,2})\\s*(?:فبراير)(?!\\p{L})") to "$1 february ",
+      Regex("(\\d{1,2})\\s*(?:مارس)(?!\\p{L})") to "$1 march ",
+      Regex("(\\d{1,2})\\s*(?:أبريل|ابريل|إبريل)(?!\\p{L})") to "$1 april ",
+      Regex("(\\d{1,2})\\s*(?:مايو)(?!\\p{L})") to "$1 may ",
+      Regex("(\\d{1,2})\\s*(?:يونيو)(?!\\p{L})") to "$1 june ",
+      Regex("(\\d{1,2})\\s*(?:يوليو)(?!\\p{L})") to "$1 july ",
+      Regex("(\\d{1,2})\\s*(?:أغسطس|اغسطس)(?!\\p{L})") to "$1 august ",
+      Regex("(\\d{1,2})\\s*(?:سبتمبر)(?!\\p{L})") to "$1 september ",
+      Regex("(\\d{1,2})\\s*(?:أكتوبر|اكتوبر)(?!\\p{L})") to "$1 october ",
+      Regex("(\\d{1,2})\\s*(?:نوفمبر)(?!\\p{L})") to "$1 november ",
+      Regex("(\\d{1,2})\\s*(?:ديسمبر)(?!\\p{L})") to "$1 december ",
+      Regex("(?:تنتهي|ينتهي|تخلص|يخلص|ينتهى)\\s+(?:\\p{L}+\\s+){0,2}?(?:في|يوم|بتاريخ)(?=\\s*\\d)") to " expires on ",
+      Regex("(?:كم|كام)\\s+(?:يوم|أيام|ايام|يوما)\\s+(?:باقي|باقية|متبقي|متبقية|بقي|ظل|يبقى|باقين)(?!\\s*(?:على|حتى|لغاية|إلى|الى|ل|عن))") to " how many days left ",
+      Regex("(?:أنا\\s+|انا\\s+)?(?:مولود|مولودة|انولدت|ولدت|تولدت|مواليد)\\s+(?:في|يوم|بتاريخ)?(?=\\s*\\d)") to " born on ",
+      Regex("(?:كم|قديش)\\s+(?:عمري|سني)") to " how old am i ",
+      Regex("(?:بدأت|بديت|بلشت|باشرت)\\s+(?:ال)?(?:عمل|شغل|دوام|وظيفة)\\s+(?:في|يوم|بتاريخ)(?=\\s*\\d)") to " started work on ",
+      Regex("(?:كم|قديش)\\s+(?:صار\\s+لي|صارلي|لي|مدة)(?=\\s*[؟?،,]|\\s*$)") to " how long ",
+      Regex("(\\d[\\d.]*)\\s*(?:كيلوغرام|كيلوجرام|كيلو|كجم|كغ)(?=.*(?:مؤشر\\s+كتلة\\s+الجسم|bmi))") to "$1 kg ",
+      Regex("(\\d+)\\s*(?:صفحة|صفحات)\\s+(?:في|كل|ب)\\s*(?:ال)?يوم") to " $1 pages a day ",
+      Regex("(\\d+)\\s*(?:صفحة|صفحات)") to " $1 pages ",
+      Regex("كم\\s+(?:يوم|أيام|ايام)(?=.*pages)") to " how many days ",
+      Regex("كل\\s+(\\d+)\\s*(?:دقيقة|دقايق|دقائق)\\s+(?:من|ابتداء\\s+من|ابتداءً\\s+من|بداية\\s+من)\\s+(?:ال)?(?:ساعة|الساعة)?\\s*(\\d{1,2}(?::\\d{2})?)\\s*(?:الصبح|الصباح|صباحا|صباحاً|ص)(?!\\p{L})") to " every $1 minutes from $2 am ",
+      Regex("كل\\s+(\\d+)\\s*(?:دقيقة|دقايق|دقائق)\\s+(?:من|ابتداء\\s+من|ابتداءً\\s+من|بداية\\s+من)\\s+(?:ال)?(?:ساعة|الساعة)?\\s*(\\d{1,2}(?::\\d{2})?)\\s*(?:المساء|مساء|مساءً|الليل|العصر|م)(?!\\p{L})") to " every $1 minutes from $2 pm ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الأول|الاول|أول|اول)(?!\\p{L})") to " 1st bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الثاني|ثاني)(?!\\p{L})") to " 2nd bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الثالث|ثالث)(?!\\p{L})") to " 3rd bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الرابع|رابع)(?!\\p{L})") to " 4th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الخامس|خامس)(?!\\p{L})") to " 5th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:السادس|سادس)(?!\\p{L})") to " 6th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:السابع|سابع)(?!\\p{L})") to " 7th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:الثامن|ثامن)(?!\\p{L})") to " 8th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:التاسع|تاسع)(?!\\p{L})") to " 9th bus ",
+      Regex("(?:ال)?(?:باص|حافلة|مترو|قطار|ترام)\\s+(?:العاشر|عاشر)(?!\\p{L})") to " 10th bus ",
       // Boxes needed, glasses a day, a tip on a bill, ages, a price per can, when to leave and monthly bills added up.
       Regex("(?:ال)?(?:كرتون|كرتونة|صندوق|كيس|باكيت|باكت)\\s+(?:فيه|فيها|يحتوي\\s+على|يحتوي|يسع|ياخذ|يأخذ)\\s+(\\d+)") to " box has $1 ",
       Regex("(?:كم|كام)\\s+(?:كرتون|كرتونة|صندوق|كيس|باكيت|باكت)(?:\\s+(?:أحتاج|احتاج|لازم))?") to " how many boxes ",
@@ -793,6 +828,31 @@ object WorkedOut {
   private val CHEAPER_ASK = Regex("(?i)\\b(?:cheaper|better value|better deal|best value|best deal|which is better|which one is better|good deal)\\b")
 
   /** "I want 6000 in 6 months, how much should I save every week?" reads as "save every week to have 6000 in 6 months". */
+  /** A date written as "15 March 2027", "March 15, 2027" or "2027-03-15". */
+  private const val DATE_TEXT =
+    "(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?[a-z]{3,9}\\.?(?:,?\\s+\\d{4})?|[a-z]{3,9}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{4}-\\d{1,2}-\\d{1,2})"
+  /** "My visa expires on 15 March 2027, how many days left?" is "days until 15 March 2027". */
+  private val DATE_LEFT =
+    Regex("(?i)\\b(?:on|is|by|until|till|expires|ends|due)\\s+($DATE_TEXT)(?![\\p{L}\\d]).*\\bhow many (?:days|weeks)\\s+(?:are\\s+|do i have\\s+)?(?:left|remaining|to go|more|away)\\b")
+  /** "I was born on 3 June 1992, how old am I?" is "age of someone born 3 June 1992". */
+  private val BORN_ON_AGE = Regex("(?i)\\bborn\\s+(?:on\\s+)?($DATE_TEXT)(?![\\p{L}\\d]).*\\bhow old\\b(?!.*\\b(?:weeks|days|months) old\\b)")
+  /** "Started work on 1 September 2021, how long have I worked here?" and "born on 10 October 2026, how many weeks old" count the days since. */
+  private val SINCE_DATE =
+    Regex("(?i)\\b(?:started|joined|began|moved|married|born|bought|opened|since)\\b.{0,25}?\\b(?:on|in|since)?\\s*($DATE_TEXT)(?![\\p{L}\\d]).*\\b(?:how long|how many (?:days|weeks)(?: old)?)\\b")
+  /** "My weight is 82 kg and height 1.78 m, what is my BMI?" */
+  private val BMI_ASK = Regex("(?i)\\bbmi\\b|body mass index|مؤشر كتلة الجسم")
+  /** "25 pages a day, how many days for a 380 page book?" rounds up. */
+  private val PAGES_A_DAY =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+(pages|chapters|km|kilometres|lessons|videos|episodes)\\s+(?:a|per|each|every)\\s+day\\b.*?\\bhow many days\\b.*?(?<![\\d.])(\\d+)[\\s-]*(?:page|chapter|km|kilometre|lesson|video|episode)s?\\b")
+  /** "2 hours 15 minutes and 1 hour 50 minutes, total?" */
+  private val TWO_DURATIONS =
+    Regex("(?i)(?<![\\d.:])(\\d+)\\s*(?:hours?|hrs?|h)\\s*(?:and\\s+)?(\\d+)\\s*(?:minutes?|mins?|m)\\b\\s*(?:,|and|plus|\\+)\\s*(\\d+)\\s*(?:hours?|hrs?|h)\\s*(?:and\\s+)?(\\d+)\\s*(?:minutes?|mins?|m)\\b")
+  /** "The bus comes every 12 minutes from 6 am, when is the 5th bus?" is 6 am + 48 minutes. */
+  private val BUS_EVERY =
+    Regex("(?i)\\bevery\\s+(\\d+)\\s*(?:minutes?|mins?)\\s+(?:from|starting at|starting from|after)\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\b.*?\\b(\\d+)(?:st|nd|rd|th)\\s+(?:bus|train|metro|tram|one|ferry|shuttle)\\b")
+  /** "How many months between January 2025 and December 2026?" */
+  private val MONTHS_BETWEEN =
+    Regex("(?i)\\bhow many months\\s+(?:are\\s+there\\s+)?(?:between|from)\\s+([a-z]{3,9})\\s+(\\d{4})\\s+(?:and|to|till|until)\\s+([a-z]{3,9})\\s+(\\d{4})\\b")
   /** "My bill is 312, I want to leave a 10% tip" is "10% tip on 312". */
   private val BILL_TIP =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,40}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tip|gratuity|service)\\b")
@@ -1149,6 +1209,30 @@ object WorkedOut {
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
+    DATE_LEFT.find(t)?.let { m -> return "days until ${m.groupValues[1]}" }
+    BORN_ON_AGE.find(t)?.let { m -> return "age of someone born ${m.groupValues[1]}" }
+    SINCE_DATE.find(t)?.let { m -> return "days since ${m.groupValues[1]}" }
+    if (BMI_ASK.containsMatchIn(t)) {
+      val kg = Regex("(?i)(?<![\\d.])($NUM)\\s*(?:kg|kgs|kilos?|kilograms?|كيلو|كغ|كجم)(?!\\p{L})").find(t)?.groupValues?.get(1)
+      val m = Regex("(?i)(?<![\\d.])(\\d(?:\\.\\d+)?)\\s*(?:m|metres?|meters?|متر)(?!\\p{L})").find(t)?.groupValues?.get(1)
+      val cm = Regex("(?i)(?<![\\d.])(\\d{3}(?:\\.\\d+)?)\\s*(?:cm|centimet(?:re|er)s?|سم)(?!\\p{L})").find(t)?.groupValues?.get(1)
+      val metres = m ?: cm?.let { "($it / 100)" }
+      if (kg != null && metres != null) return "round($kg / $metres ^ 2, 1)"
+    }
+    PAGES_A_DAY.find(t)?.let { m -> if (numCount == 2) return "ceil(${m.groupValues[3]} / ${m.groupValues[1]})" }
+    TWO_DURATIONS.find(t)?.let { m ->
+      if (numCount == 4) return "${m.groupValues[1]} hours ${m.groupValues[2]} minutes + ${m.groupValues[3]} hours ${m.groupValues[4]} minutes"
+    }
+    BUS_EVERY.find(t)?.let { m ->
+      val n = m.groupValues[3].toInt()
+      if (n >= 1) return "${m.groupValues[2].trim()} + ${(n - 1) * m.groupValues[1].toInt()} minutes"
+    }
+    MONTHS_BETWEEN.find(t)?.let { m ->
+      val names = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+      val a = names.indexOf(m.groupValues[1].lowercase().take(3))
+      val b = names.indexOf(m.groupValues[3].lowercase().take(3))
+      if (a >= 0 && b >= 0) return "(${m.groupValues[4]} - ${m.groupValues[2]}) * 12 + ${b - a}"
+    }
     if (numCount == 2 && TOTAL_ASK.containsMatchIn(t) || numCount == 2 && Regex("(?i)\\btotal\\b").containsMatchIn(t)) BILL_TIP.find(t)?.let { m ->
       return "${m.groupValues[2]}% tip on ${m.groupValues[1].replace(",", "")}"
     }
