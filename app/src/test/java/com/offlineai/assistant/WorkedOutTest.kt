@@ -471,6 +471,19 @@ class WorkedOutTest {
     assertTrue(result("كم دولار في 500 درهم").startsWith("136.15 USD"))
   }
 
+  @Test
+  fun aDailyHabitWithAPriceInstalmentsGroupsMeetingsAndBattery() {
+    assertEquals("1080", result("I drink 3 coffees a day at 12 AED each, how much a month?"))
+    assertEquals("49", result("I sleep 7 hours a night, how many hours a week?"))
+    assertEquals("583.17", result("The TV is 3499 AED, if I pay in 6 instalments how much each month?"))
+    assertEquals("246.58", result("My rent is 7500 a month, how much is that per day?"))
+    assertTrue(result("There are 28 students and 4 groups, how many in each group?").startsWith("7"))
+    assertTrue(result("I have 3 meetings of 45 minutes and 2 of 30 minutes, how long in total?").startsWith("3 hours 15 minutes"))
+    assertTrue(result("My battery is at 35% and drops 10% an hour, how long until it is empty?").startsWith("3 hours 30 minutes"))
+    assertEquals("2032", result("I was born in 1992, when do I turn 40?"))
+    assertEquals("3499 / 6 = 583.17", shown("The TV is 3499 AED, if I pay in 6 instalments how much each month?"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test

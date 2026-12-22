@@ -382,6 +382,33 @@ object WorkedOut {
   private val DAILY_TO =
     Regex("(?i)($NUM)\\s*([a-z]+)?\\s+(?:a|per|each|every)\\s+(?:night|day)\\b.{0,40}?\\bhow (?:many|much)(?:\\s+[a-z]+)?\\s+(?:a|per|in a|each|every)\\s+(week|month|year)\\b")
 
+  private val DAILY_PRICE =
+    Regex("(?i)\\b(?:at|for|@|costs?|is)\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:each|apiece|a piece|a cup|a time)?\\b")
+
+  /** "My rent is 7500 a month, how much is that per day?" is "7500 * 12 / 365". */
+  private val MONTH_TO_DAY =
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+month\\b.{0,40}?\\b(?:a|per|each|every)\\s+day\\b")
+
+  /** "3499 AED in 6 instalments, how much each month?" is "3499 / 6". */
+  private val INSTALMENTS =
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(?:in|over|into)\\s+(\\d+)\\s+(?:equal\\s+)?(?:instal?lments?|monthly payments|payments)\\b")
+
+  /** "28 students and 4 groups, how many in each group?" is 28 shared into 4. */
+  private val INTO_GROUPS =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+(?:students|people|kids|children|players|guests|employees|staff|workers)\\b[^?!\\d]{0,30}?(\\d+)\\s+(groups|teams|tables|cars|rooms|buses|classes)\\b[^?!]{0,20}?\\bhow many\\b[^?!]{0,20}?\\b(?:each|every|per|a)\\s+(?:group|team|table|car|room|bus|class)\\b")
+
+  /** "3 meetings of 45 minutes and 2 of 30 minutes" is 3 * 45 + 2 * 30 minutes. */
+  private val BATCH_DURATION =
+    Regex("(?i)(?<![\\d.:])(\\d+)\\s+(?:[a-z]+\\s+)?(?:of|lasting|at)\\s+(\\d+(?:\\.\\d+)?)\\s*(minutes?|mins?|hours?|hrs?)\\b")
+
+  /** "My battery is at 35% and drops 10% an hour, how long until it is empty?" */
+  private val BATTERY =
+    Regex("(?i)\\bbattery\\b[^?!\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*%[^?!\\d]{0,30}?\\b(?:drops?|goes down|loses?|uses?|drains?|falls?)\\s+(?:by\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:an|a|per|every|each)\\s+hour\\b")
+
+  /** "I was born in 1992, when do I turn 40?" is "1992 + 40". */
+  private val TURN_AGE =
+    Regex("(?i)\\bborn in\\s+((?:19|20)\\d\\d)\\b[^?!\\d]{0,30}?\\b(?:when|what year|which year)\\b[^?!\\d]{0,20}?\\b(?:turn|be|reach)\\s+(\\d{1,3})\\b")
+
   /** "My flight is at 3 pm, I need 2 hours at the airport, when do I leave?" is "3 pm - 2 hours". */
   private val LEAVE_BEFORE =
     Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|minutes?|mins?)\\b(?:\\s+(?:and\\s+)?(\\d+)\\s*(minutes?|mins?))?.{0,50}?\\bwhen (?:do|should|must|shall|will) (?:i|we) (?:leave|go|start|set off|head out|wake up)\\b")
@@ -685,12 +712,37 @@ object WorkedOut {
     }
     DAILY_TO.find(t)?.let { m ->
       val n = m.groupValues[1].replace(",", "")
-      return when (m.groupValues[3].lowercase()) {
-        "week" -> "$n * 7"
-        "month" -> "$n * 30"
-        else -> "$n * 365"
+      val days = when (m.groupValues[3].lowercase()) {
+        "week" -> "7"
+        "month" -> "30"
+        else -> "365"
+      }
+      // "3 coffees a day at 12 AED each, how much a month?" is "3 * 12 * 30", not "3 * 30".
+      val others = Regex(NUM).findAll(t).filter { o -> o.range.first !in m.groups[1]!!.range }.toList()
+      if (others.isEmpty()) return "$n * $days"
+      val price = DAILY_PRICE.find(t)
+      if (others.size == 1 && price != null && price.groups[1]!!.range.first == others[0].range.first) {
+        return "$n * ${price.groupValues[1].replace(",", "")} * $days"
       }
     }
+    MONTH_TO_DAY.find(t)?.let { m ->
+      if (Regex(NUM).findAll(t).count() == 1) return "round(${m.groupValues[1].replace(",", "")} * 12 / 365, 2)"
+    }
+    INSTALMENTS.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
+    INTO_GROUPS.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
+    if (DURATION_ASK.containsMatchIn(t)) {
+      val parts = BATCH_DURATION.findAll(t).toList()
+      if (parts.size >= 2 && Regex(NUM).findAll(t).count() == parts.size * 2) {
+        val minutes = parts.sumOf { p -> p.groupValues[1].toDouble() * p.groupValues[2].toDouble() * (if (p.groupValues[3].lowercase().startsWith("h")) 60 else 1) }
+        return "${Math.round(minutes)} minutes + 0 minutes"
+      }
+    }
+    BATTERY.find(t)?.let { m ->
+      val left = m.groupValues[1].toDouble()
+      val drop = m.groupValues[2].toDouble()
+      if (drop > 0 && left <= 100) return "${Math.round(left / drop * 60)} minutes + 0 minutes"
+    }
+    TURN_AGE.find(t)?.let { m -> return "${m.groupValues[1]} + ${m.groupValues[2]}" }
     LEAVE_BEFORE.find(t)?.let { m ->
       val extra = if (m.groupValues[4].isNotEmpty()) " ${m.groupValues[4]} minutes" else ""
       val unit = if (m.groupValues[3].lowercase().startsWith("h")) "hours" else "minutes"
@@ -825,6 +877,7 @@ object WorkedOut {
     var e = r.expression.trim().removeSuffix("?").trim()
     e = e.replace(Regex(" \\+ 0/1$"), "").replace(Regex(" \\+ 0 minutes$"), "")
     e = Regex("^how many at (\\S+) with (\\S+)$").replace(e, "$2 / $1")
+    e = Regex("^round\\((.+), 2\\)$").replace(e, "$1")
     e = Regex("(?i)^(?:how much is|what is|what's|whats|convert|calculate|work out)\\s+").replace(e, "")
     // A long result already says what was worked out.
     if (Regex("\\p{IsArabic}").containsMatchIn(e) || e.length > 60 || r.result.length > 60 || e.equals(r.result, true)) {
@@ -836,7 +889,7 @@ object WorkedOut {
   /** The expression with helper parts taken out, so the model reads "200 / 45", not "how many at 45 with 200". */
   private fun readable(expression: String): String =
     Regex("^how many at (\\S+) with (\\S+)$").replace(
-      expression.replace(Regex(" \\+ 0/1$"), "").replace(Regex(" \\+ 0 minutes$"), ""),
+      expression.replace(Regex(" \\+ 0/1$"), "").replace(Regex(" \\+ 0 minutes$"), "").replace(Regex("^round\\((.+), 2\\)$"), "$1"),
       "$2 / $1",
     )
 
