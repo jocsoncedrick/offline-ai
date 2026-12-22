@@ -9,9 +9,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.app.Application
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class SavedAnswersTest {
   private fun msg(id: String, fromUser: Boolean, text: String, saved: Boolean = false) =
     ChatMessage(id = id, fromUser = fromUser, text = text, time = 1L, saved = saved)
