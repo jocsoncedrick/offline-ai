@@ -422,4 +422,25 @@ class WorkedOutTest {
     assertEquals("45 minutes", result("كل مهمة تستغرق 15 دقيقة، كم من الوقت لـ 3 مهام؟"))
     assertEquals("6 hours 40 minutes (6.67 hours)", result("كل حلقة مدتها 50 دقيقة، كم أحتاج من الوقت لـ 8 حلقات؟"))
   }
+
+  @Test
+  fun overweightLuggage() {
+    assertEquals("4", result("My bag is 27 kg and the limit is 23 kg, how much over am I?"))
+    assertEquals("60", result("My suitcase weighs 31 kg, the allowance is 30 kg and excess is 60 AED per kg, how much will I pay?"))
+    assertEquals("3.5", result("The baggage limit is 23 kg and my bag is 26.5 kg, how much extra?"))
+    assertEquals(null, WorkedOut.find("My bag is 20 kg and the limit is 23 kg, how much over?"))
+    assertEquals("4", result("وزن شنطتي 27 كيلو والحد المسموح 23 كيلو، كم الزيادة؟"))
+    assertEquals("60", result("حقيبتي 31 كيلو والمسموح 30 كيلو والزيادة 60 درهم لكل كيلو، كم أدفع؟"))
+  }
+
+  private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
+
+  @Test
+  fun theLineUnderTheAnswerIsTidy() {
+    assertEquals("625/1000 = 5/8 (0.625)", shown("convert 0.625 to a fraction"))
+    assertEquals("45 minutes", shown("Each task takes 15 minutes, how long for 3 tasks?"))
+    assertEquals("200 / 45 = 4, with 20 left over (4 × 45 = 180)", shown("I have 200 AED, tickets are 45 each, how many can I buy?"))
+    // A whole question in Arabic shows only the result.
+    assertEquals("4", shown("وزن شنطتي 27 كيلو والحد المسموح 23 كيلو، كم الزيادة؟"))
+  }
 }

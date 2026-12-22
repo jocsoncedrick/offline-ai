@@ -945,7 +945,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           } else {
             null
           }
-        workedOut?.let { calculations.add("${it.expression} = ${it.result}") }
+        workedOut?.let { calculations.add(com.offlineai.assistant.llm.WorkedOut.shown(it)) }
         val workedOutNote = workedOut?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)

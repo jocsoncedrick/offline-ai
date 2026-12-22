@@ -530,6 +530,45 @@ class ScreenshotTest {
     save("65-travel-time-and-hourly-pay-dark")
   }
 
+  /** The calculator line comes from the app's own worked-out sums, tidied for reading. */
+  @Test fun shoppingAndFractionSums() {
+    fun line(q: String) = com.offlineai.assistant.llm.WorkedOut.shown(com.offlineai.assistant.llm.WorkedOut.find(q)!!)
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, "I have 200 AED and tickets are 45 each, how many can I buy? Also, what is 0.625 as a fraction?", now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "- **Tickets:** you can buy **4**, with 20 AED left over\n" +
+              "- **0.625:** that is **5/8**",
+            now,
+            calculations =
+              listOf(
+                line("I have 200 AED, tickets are 45 each, how many can I buy?"),
+                line("what is 0.625 as a fraction"),
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("66-shopping-and-fraction-sums")
+  }
+
   @Test fun oldOfficeFilesWithChequeSplit() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
