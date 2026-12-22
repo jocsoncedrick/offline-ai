@@ -445,6 +445,20 @@ class WorkedOutTest {
     assertTrue(result("My budget is 3000 and food is 900, what percentage of my budget goes on food?").startsWith("30%"))
   }
 
+  @Test
+  fun changesTotalsOriginalPricesRatesAndExchange() {
+    assertEquals("120000", result("I pay 2500 AED a month for my car loan for 4 years, how much in total?"))
+    assertTrue(result("My electricity bill went from 420 to 510, what is the percentage increase?").startsWith("up 21.43%"))
+    assertTrue(result("My weight dropped from 92 kg to 84 kg, what percentage decrease?").startsWith("down 8.7%"))
+    assertEquals("1500", result("The price is 1200 after 20% discount, what was the original price?"))
+    assertEquals("400", result("I paid 340 after a 15% discount, what was the full price?"))
+    assertEquals("35", result("If 3 kg of apples cost 21 AED, how much do 5 kg cost?"))
+    assertEquals("31.5", result("2 litres cost 9 AED, how much for 7 litres?"))
+    assertEquals("40", result("I need to read 320 pages in 8 days, how many pages a day?"))
+    assertEquals("917.5", result("1 USD is 3.67 AED, how much is 250 USD?"))
+    assertEquals("2460", result("If 1 euro is 4.1 AED how much is 600 euro?"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test

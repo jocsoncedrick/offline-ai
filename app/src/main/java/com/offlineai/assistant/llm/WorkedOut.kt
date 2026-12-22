@@ -488,6 +488,33 @@ object WorkedOut {
     Regex("(?i)($NUM)\\s*(gb|tb|mb)\\b[^?!]{0,40}?($NUM)\\s*(?:gb|tb|mb)?\\s*(?:is|are|has been|have been)?\\s*(?:used|taken|full|in use)\\b")
   private val FREE_ASK = Regex("(?i)\\b(?:free|left|available|remaining|space)\\b")
 
+  /** "My bill went from 420 to 510, what is the percentage increase?" is "percent change from 420 to 510". */
+  private val FROM_TO = Regex("(?i)\\bfrom\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|kg|%)?\\s+to\\s+(?:aed\\s*)?($NUM)")
+  private val CHANGE_ASK =
+    Regex("(?i)\\b(?:percent(?:age)?|%)\\s*(?:increase|decrease|change|rise|drop|difference|jump|fall|up|down)\\b|\\bby (?:what|how many) (?:percent|%)|\\bhow much (?:percent|%)")
+
+  /** "2500 a month for 4 years" is "2500 * 12 * 4". */
+  private val MONTHLY_YEARS =
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+month\\b.{0,30}?\\bfor\\s+(\\d+(?:\\.\\d+)?)\\s+years?\\b")
+
+  /** "1200 after a 20% discount, what was the original price?" is "1200 / 0.8". */
+  private val AFTER_DISCOUNT =
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:after|with)\\s+(?:a\\s+|the\\s+)?($NUM)\\s*%\\s*(?:discount|off)\\b")
+  private val ORIGINAL_ASK = Regex("(?i)\\b(?:original|before the discount|before discount|full price|normal price|old price|usual price|was it)\\b")
+
+  /** "3 kg of apples cost 21, how much do 5 kg cost?" is "21 / 3 * 5". */
+  private val SAME_RATE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(kg|kilos?|g|grams?|litres?|liters?|l|metres?|meters?|m|pieces?|items?|boxes|box|packs?|bottles?|cans?|bags?)\\b(?:\\s+of\\s+[a-z]+)?\\s+(?:costs?|is|are|for|=)\\s+(?:aed\\s*)?($NUM)\\b[^?!]{0,40}?\\b(?:how much|what)\\b[^?!\\d]{0,20}($NUM)\\s*([a-z]+)\\b")
+
+  /** "320 pages in 8 days, how many pages a day?" is "320 / 8". */
+  private val AMOUNT_IN =
+    Regex("(?i)(?<![\\d.])($NUM)\\s+([a-z]{3,15})\\s+in\\s+(\\d+)\\s+(days?|weeks?|months?|hours?)\\b")
+  private val RATE_ASK = Regex("(?i)\\bhow many\\b[^?!]{0,20}?\\b(?:a|per|each|every)\\s+(day|week|month|hour)\\b")
+
+  /** "1 USD is 3.67 AED, how much is 250 USD?" is "250 * 3.67". */
+  private val GIVEN_RATE =
+    Regex("(?i)\\b1\\s+([a-z]{3,8})\\s+(?:is|=|equals|is worth|gets)\\s+($NUM)\\s+([a-z]{3,8})\\b")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -584,6 +611,37 @@ object WorkedOut {
     PER_ITEM.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}" }
     AFFORD_ASK.find(t)?.let { m -> return "how many at ${m.groupValues[1]} with ${m.groupValues[2]}" }
     AFFORD_ASK_FIRST.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
+    if (CHANGE_ASK.containsMatchIn(t)) {
+      FROM_TO.find(t)?.let { m -> return "percent change from ${m.groupValues[1].replace(",", "")} to ${m.groupValues[2].replace(",", "")}" }
+    }
+    MONTHLY_YEARS.find(t)?.let { m ->
+      if (t.substring(0, m.range.first).none { it.isDigit() }) return "${m.groupValues[1].replace(",", "")} * 12 * ${m.groupValues[2]}"
+    }
+    if (ORIGINAL_ASK.containsMatchIn(t)) {
+      AFTER_DISCOUNT.find(t)?.let { m ->
+        val off = java.math.BigDecimal(m.groupValues[2].replace(",", ""))
+        if (off > java.math.BigDecimal.ZERO && off < java.math.BigDecimal(100)) {
+          val keep = (java.math.BigDecimal(100) - off).divide(java.math.BigDecimal(100)).stripTrailingZeros().toPlainString()
+          return "${m.groupValues[1].replace(",", "")} / $keep"
+        }
+      }
+    }
+    SAME_RATE.find(t)?.let { m ->
+      fun unit(u: String) = u.lowercase().removeSuffix("s").let { if (it == "kilo") "kg" else if (it == "liter" || it == "litre") "l" else if (it == "gram") "g" else if (it == "meter" || it == "metre") "m" else if (it == "boxe") "box" else it }
+      if (unit(m.groupValues[2]) == unit(m.groupValues[5])) {
+        return "${m.groupValues[3].replace(",", "")} / ${m.groupValues[1].replace(",", "")} * ${m.groupValues[4].replace(",", "")}"
+      }
+    }
+    RATE_ASK.find(t)?.let { ask ->
+      AMOUNT_IN.find(t)?.let { m ->
+        if (m.groupValues[4].lowercase().removeSuffix("s") == ask.groupValues[1].lowercase()) return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[3]}"
+      }
+    }
+    GIVEN_RATE.find(t)?.let { m ->
+      val from = Regex.escape(m.groupValues[1])
+      val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
+      if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
+    }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     if (FUEL_ASK.containsMatchIn(t)) {
       PER_100_KM.find(t)?.let { m ->
