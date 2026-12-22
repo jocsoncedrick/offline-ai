@@ -1935,6 +1935,13 @@ object WorkedOut {
   /** The line the app adds above an answer that left out the worked-out figure. */
   fun differsFigure(r: Result): String = r.result
 
+  /**
+   * A short line added under the question itself. Small models read the question more closely than the
+   * system prompt, so the figure is repeated where they look last.
+   */
+  fun questionHint(r: Result): String =
+    "\n\n(Calculator: ${readable(r.expression)} = ${answerPart(r.result)})"
+
   /** A line for the system prompt with the worked-out sum. */
   fun note(r: Result): String =
     " The app's calculator already worked this out from the question: \"${readable(r.expression)}\" = ${r.result}. " +
