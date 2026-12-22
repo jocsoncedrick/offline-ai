@@ -1,11 +1,11 @@
 # Runs Android lint (a check for common mistakes) when asked, and prints what it finds in the
-# log. It does not block anything: run it from the Actions tab, or push to a branch named lint-check.
+# log. It does not block anything: run it from the Actions tab, or push to a branch named lint-run.
 name: Lint check
 
 on:
   workflow_dispatch:
   push:
-    branches: ["lint-check"]
+    branches: ["lint-run"]
 
 permissions:
   contents: read
