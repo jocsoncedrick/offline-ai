@@ -514,4 +514,21 @@ class WorkedOutTest {
     // A whole question in Arabic shows only the result.
     assertEquals("4", shown("وزن شنطتي 27 كيلو والحد المسموح 23 كيلو، كم الزيادة؟"))
   }
+
+  @Test
+  fun timesEveryFewHoursAndScreenSizes() {
+    assertEquals(
+      "7:00 am, 3:00 pm and 11:00 pm, then 7:00 am again (every 8 hours, 3 times a day)",
+      result("I need to take a pill every 8 hours starting at 7 am, what times?"),
+    )
+    assertTrue(result("From 8 am every 5 hours").startsWith("8:00 am, 1:00 pm, 6:00 pm, 11:00 pm and 4:00 am"))
+    assertTrue(result("Every 6 hours from 22:00").startsWith("22:00, 04:00, 10:00 and 16:00"))
+    assertTrue(result("How wide is a 55 inch TV?").startsWith("121.8 cm wide and 68.5 cm high"))
+    assertTrue(result("What size is a 43 inch monitor?").startsWith("95.2 cm wide"))
+    // A screen size in cm is still the diagonal, and a TV that is only mentioned is left alone.
+    assertEquals("139.7 cm", result("55 inch TV in cm"))
+    assertEquals(null, WorkedOut.find("I bought a 75 inch TV for 4500"))
+    assertTrue(result("كم عرض تلفزيون 55 بوصة؟").startsWith("121.8 cm wide"))
+    assertTrue(result("آخذ الدواء كل 8 ساعات من الساعة 7 صباحاً، ما هي الأوقات؟").startsWith("7:00 am, 3:00 pm and 11:00 pm"))
+  }
 }

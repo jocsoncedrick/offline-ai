@@ -60,6 +60,9 @@ object WorkedOut {
       Regex("(?<=1 gbp is [^\\n]{0,80})(\\d[\\d,.]*)\\s*(?:جنيه|جنيهات)") to " $1 gbp ",
       Regex("(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)\\s+(?:[^\\s\\d]+\\s+)?(?:بـ|ب|ب\\s*ـ|سعرها|سعره|بسعر|ثمنها|تكلف)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " $1 kg cost $2 aed ",
       Regex("(?<=kg cost [^\\n]{0,60})كم\\s+(?:سعر|ثمن|تكلفة)?\\s*(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)") to " how much $1 kg ",
+      // A screen's width and height, and times every few hours.
+      Regex("(?:كم\\s+)?(?:عرض|طول|ارتفاع|مقاس|أبعاد|ابعاد|حجم)\\s+(?:ال)?(?:شاشة|تلفزيون|تلفاز|تلفزيونه|شاشتي|تلفزيوني)\\s+(?:ال)?(\\d{2,3})\\s*(?:بوصة|إنش|انش)") to " how big is a $1 inch tv ",
+      Regex("كل\\s+(\\d{1,2})\\s*(?:ساعات|ساعة)\\s+(?:بدءاً|بدءا|ابتداءً|ابتداء|بداية)?\\s*(?:من\\s+)?(?:ال)?(?:الساعة\\s+|ساعة\\s+)?") to " every $1 hours from ",
       // Overweight luggage: "كيلو" here is kilograms, not kilometres.
       Regex("(?:وزن\\s+)?(?:شنطتي|حقيبتي|الشنطة|الحقيبة|شنطة|حقيبة)\\s+(?:وزنها\\s+)?(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم|كيلوغرام|كيلوجرام)") to " bag is $1 kg ",
       Regex("(?:و)?(?:ال)?(?:حد\\s+)?(?:المسموح|مسموح|الأقصى)(?:\\s+به)?\\s+(?:هو\\s+)?(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)?") to " limit is $1 kg ",
@@ -585,6 +588,8 @@ object WorkedOut {
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
+  private val SCREEN_SIZE_ASK =
+    Regex("(?i)\\b(?:how (?:big|wide|tall|high)|width|height|dimensions|measure(?:ments)?|(?:what|which) size)\\b")
   private val SCREEN = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:inch(?:es)?|in|\"|'')\\s+(?:tv|television|screen|monitor|laptop|tablet|phone|display)s?\\b")
 
   /** "240 minus 20% discount", "399 with 25% off" are "20% off 240". */
@@ -825,6 +830,12 @@ object WorkedOut {
     }
     t = PERCENT_AS_DECIMAL.replace(t, "$1 / 100")
     t = DECIMAL_AS_PERCENT.replace(t, "$1 is what percent of 1")
+    // "How wide is a 55 inch TV?" keeps the TV, so the calculator gives its width and height.
+    SCREEN.find(t)?.let { m ->
+      if (SCREEN_SIZE_ASK.containsMatchIn(t)) {
+        return "how big is a ${m.groupValues[1]} inch tv"
+      }
+    }
     t = SCREEN.replace(t, "$1 inches")
     t = DISCOUNT.replace(t, "$2% off $1")
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
