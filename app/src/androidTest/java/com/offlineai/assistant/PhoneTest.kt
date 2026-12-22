@@ -340,6 +340,36 @@ class PhoneTest {
     assertFalse(keyboardShowing())
   }
 
+  @Test fun aLongChatRemembersHowItStarted() {
+    withStandInModel()
+    useStandIn { prompt ->
+      if (prompt.startsWith("Below is the earlier part")) "They are planning a trip to Oman in March."
+      else "Noted."
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    // The model sees the last four questions and answers; the sixth question pushes the first out.
+    for (n in 1..6) {
+      compose.onNode(box).performTextInput(if (n == 1) "I'm going to Oman in March" else "Question $n")
+      compose.onNodeWithContentDescription("Send").performClick()
+      // Older answers scroll out of sight, so count the answers in the saved chat.
+      waitOrFail("answer $n") {
+        val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
+        chat?.messages?.count { it.text == "Noted." } == n && compose.onAllNodes(hasText("Noted.")).fetchSemanticsNodes().isNotEmpty()
+      }
+    }
+    val id = app.chats.summaries.value.first().id
+    val saved = runBlocking { app.chats.load(id) }!!
+    val earlier = runBlocking { app.chats.loadEarlier(id) }
+    assertNotNull("A summary of the start of the chat should be kept", earlier)
+    assertEquals(saved.messages[1].id, earlier!!.coversId)
+    assertTrue(app.engine.standInSystemForTests.orEmpty().contains("trip to Oman in March"))
+    // Deleting the chat deletes its summary too.
+    runBlocking { app.chats.delete(id) }
+    assertNull(runBlocking { app.chats.loadEarlier(id) })
+  }
+
   @Test fun answerKeepsGoingWhileTheAppIsInTheBackground() {
     withStandInModel()
     val long = (1..40).joinToString(" ") { "word$it" } + " finished."
