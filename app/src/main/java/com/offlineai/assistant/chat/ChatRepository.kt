@@ -201,6 +201,13 @@ class ChatRepository(context: Context) {
       _summaries.value = _summaries.value.filter { it.id != id }
     }
 
+  /** Puts back a chat that was just deleted, with its pin, when the person taps Undo. */
+  suspend fun restore(chat: Chat, pinned: Boolean) {
+    deleted.remove(chat.id)
+    save(chat)
+    if (pinned) setPinned(chat.id, true)
+  }
+
   suspend fun deleteAll() =
     withContext(Dispatchers.IO) {
       _summaries.value.forEach { deleted.add(it.id) }
