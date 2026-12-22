@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenu
@@ -86,7 +87,11 @@ fun HistoryDrawer(
   /** True when the app shows dark colours now; the moon or sun button switches. */
   darkNow: Boolean = false,
   onToggleTheme: (() -> Unit)? = null,
+  /** Answers the person saved; a link above the chats opens them. */
+  savedAnswers: List<ChatMatch> = emptyList(),
 ) {
+  var showSaved by remember { mutableStateOf(false) }
+  val showingSaved = showSaved && savedAnswers.isNotEmpty()
   ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
       Text(
@@ -165,8 +170,53 @@ fun HistoryDrawer(
               )
             }
           }
+        showingSaved ->
+          LazyColumn(modifier = Modifier.weight(1f)) {
+            item(key = "back") { DrawerLink(stringResource(R.string.back_to_chats)) { showSaved = false } }
+            items(savedAnswers, key = { "saved-" + it.messageId }) { match ->
+              ChatRow(
+                summary = match.summary,
+                snippet = match.snippet,
+                selected = false,
+                onOpen = { onOpenMatch(match) },
+                onDelete = onDelete,
+                onShare = onShare,
+                onRename = onRename,
+                onPin = onPin,
+                onSavePdf = onSavePdf,
+                onSaveWord = onSaveWord,
+              )
+            }
+          }
         else ->
           LazyColumn(modifier = Modifier.weight(1f)) {
+            if (savedAnswers.isNotEmpty()) {
+              item(key = "saved") {
+                Surface(
+                  onClick = { showSaved = true },
+                  shape = RoundedCornerShape(12.dp),
+                  color = Color.Transparent,
+                  modifier = Modifier.fillMaxWidth(),
+                ) {
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                  ) {
+                    Icon(
+                      Icons.Filled.Bookmark,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    Text(
+                      stringResource(R.string.saved_answers, savedAnswers.size.toString()),
+                      style = MaterialTheme.typography.titleSmall,
+                    )
+                  }
+                }
+              }
+            }
             groupedChats(summaries, openChatId, onOpen, onDelete, onShare, onRename, onPin, onSavePdf, onSaveWord)
             item(key = "backup") {
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {

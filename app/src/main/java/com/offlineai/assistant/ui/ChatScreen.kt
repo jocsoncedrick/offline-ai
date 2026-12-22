@@ -108,6 +108,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val darkNow = MaterialTheme.colorScheme.background.luminance() < 0.5f
   val summaries by vm.summaries.collectAsStateWithLifecycle()
   val searchResults by vm.searchResults.collectAsStateWithLifecycle()
+  val savedAnswers by vm.savedAnswers.collectAsStateWithLifecycle()
   val notice by vm.notice.collectAsStateWithLifecycle()
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
@@ -467,6 +468,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       HistoryDrawer(
         summaries = summaries,
         searchResults = searchResults,
+        savedAnswers = savedAnswers,
         query = historyQuery,
         onQueryChange = {
           historyQuery = it
@@ -730,6 +732,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
+                    onToggleSaved = { vm.toggleSaved(message.id) },
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = {
                       hideKeyboard()

@@ -570,4 +570,10 @@
     <string name="new_smaller">أصبح حجم التطبيق نصف ما كان عليه، فتُنزَّل التحديثات أسرع.</string>
     <string name="new_faster">جرّب «إجابات أسرع» في إعدادات النموذج. الميزة متوقفة حتى تشغّلها.</string>
     <string name="new_heat">عندما يسخن هاتفك كثيرًا، يخبرك التطبيق أن الإجابات قد تكون أبطأ.</string>
+    <string name="save_answer">حفظ الإجابة</string>
+    <string name="unsave_answer">إزالة من المحفوظات</string>
+    <string name="answer_saved">تم الحفظ. ستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
+    <string name="answer_unsaved">أُزيلت من الإجابات المحفوظة.</string>
+    <string name="saved_answers">الإجابات المحفوظة (%1$s)</string>
+    <string name="back_to_chats">العودة إلى المحادثات</string>
 </resources>
