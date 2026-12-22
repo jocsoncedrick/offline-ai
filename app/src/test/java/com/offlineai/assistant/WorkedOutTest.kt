@@ -33,6 +33,11 @@ class WorkedOutTest {
     assertEquals("65", result("What is 100 - 35?"))
     assertTrue(result("Convert 5 miles to km please").endsWith("km"))
     assertTrue(result("How old am I if I was born on 1990-05-14?").contains("years"))
+    assertTrue(result("How old am I if I was born on 14 May 1990?").contains("years"))
+    assertTrue(result("How many days until 20 March 2030?").contains("2030-03-20"))
+    assertEquals("73 days", result("How many days between 1 January 2027 and 15 March 2027?"))
+    assertTrue(result("What is 20% off 350 AED?").startsWith("280.00 AED"))
+    assertTrue(result("350 AED with 25% off").startsWith("262.50 AED"))
   }
 
   @Test
@@ -43,6 +48,7 @@ class WorkedOutTest {
     assertNull(WorkedOut.find("Is 2024-2025 a leap year?"))
     assertNull(WorkedOut.find("days until 2027-03-20 from today 2026-12-22"))
     assertNull(WorkedOut.find("Write a short poem about the sea"))
+    assertNull(WorkedOut.find("Can 5 people come in May?"))
   }
 
   @Test
@@ -63,6 +69,7 @@ class WorkedOutTest {
     assertEquals("كم سعر 350 درهم مع ضريبة القيمة المضافة", WorkedOut.find("كم سعر 350 درهم مع ضريبة القيمة المضافة؟")!!.expression)
     assertTrue(result("كم القسط الشهري لقرض 120000 درهم بفائدة 3.5% لمدة 5 سنوات؟").startsWith("2183.01 AED a month"))
     assertTrue(result("كم مكافأة نهاية الخدمة؟ راتبي الأساسي 9000 درهم وعملت 4 سنوات و3 أشهر").contains("26775.00 AED"))
+    assertTrue(result("كم يوم حتى 20 مارس 2030؟").contains("2030-03-20"))
     assertNull(WorkedOut.find("كم عمرك؟"))
     assertNull(WorkedOut.find("أريد السفر 300 كم غدا"))
   }

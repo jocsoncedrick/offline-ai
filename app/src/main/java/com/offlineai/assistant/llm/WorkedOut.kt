@@ -38,6 +38,8 @@ object WorkedOut {
       Regex("(\\d)\\s*(?:سنوات|سنين|سنة|أعوام|عام)") to "$1 years ",
       Regex("(\\d)\\s*(?:أشهر|شهور|شهرا|شهر)") to "$1 months ",
       Regex("و(?=\\d)") to " and ",
+      Regex("(?:يوما?|أيام)\\s+(?:باقية?\\s+)?(?:حتى|لغاية|على|إلى)") to " days until ",
+      Regex("(?:باقي|بقي)\\s+على") to " days until ",
       Regex("ضريبة\\s+القيمة\\s+المضافة|الضريبة|ضريبة") to " VAT ",
       Regex("(?:^|\\s)(?:مع|زائد|شامل)(?=\\s)") to " plus ",
       Regex("دراهم|درهم") to " AED ",
@@ -63,7 +65,7 @@ object WorkedOut {
   }
 
   private fun search(question: String): Result? {
-    val q = question.trim()
+    val q = NaturalDates.toIso(question.trim())
     if (q.length > LONGEST || q.none { it.isDigit() }) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
