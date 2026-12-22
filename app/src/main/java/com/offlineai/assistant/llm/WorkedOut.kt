@@ -783,7 +783,7 @@ object WorkedOut {
       LEAVES_TAKES.find(t)?.let { m -> return "${m.groupValues[1].trim()} + ${m.groupValues[2].trim()}" }
     }
     // Pay and spending with something taken off ("how much is left") is more than one price times an amount.
-    if (UNIT_PRICE_ASK.containsMatchIn(t) && !Regex("(?i)\\b(?:left|remain|remaining|save|saving|spend|spent|earn|earned|salary|minus)\\b").containsMatchIn(t)) {
+    if (UNIT_PRICE_ASK.containsMatchIn(t) && !Regex("(?i)\\b(?:left|remain|remaining|save|saving|spend|spent|earn|earned|salary|minus|per\\s+100\\s*km|drive|trip|journey)\\b").containsMatchIn(t)) {
       UNIT_PRICE.find(t)?.let { m ->
         val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
         val amounts =
