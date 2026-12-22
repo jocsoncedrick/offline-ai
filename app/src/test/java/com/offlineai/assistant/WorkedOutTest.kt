@@ -579,4 +579,14 @@ class WorkedOutTest {
     assertTrue(result("كم سعر الكيلو إذا كان 250 غرام بـ 6 دراهم؟").startsWith("24"))
     assertTrue(result("اشتراك 49 درهم لمدة 12 شهر، كم المجموع؟").startsWith("588"))
   }
+
+  @Test
+  fun discountsOnItemsMixedUnitPricesAndTimeLeft() {
+    assertTrue(result("I bought 4 shirts at 79 each and got 10% off, total?").startsWith("284.4"))
+    assertTrue(result("3 shirts at 89 each and 2 pants at 120 each with 15% discount, what's the total?").startsWith("430.95"))
+    assertTrue(result("5 notebooks at 12 each plus VAT, total?").startsWith("63"))
+    assertTrue(result("How much is 2 kg of rice at 8.50 per kg plus 3 litres of milk at 6 per litre?").startsWith("35"))
+    assertTrue(result("My phone battery lasts 14 hours, I've used 5 hours 20 minutes, how long left?").startsWith("8 hours 40 minutes"))
+    assertTrue(result("The movie is 2 hours 15 minutes and I've watched 50 minutes, how much is left?").startsWith("1 hour 25 minutes"))
+  }
 }

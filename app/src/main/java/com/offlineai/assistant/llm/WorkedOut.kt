@@ -558,6 +558,11 @@ object WorkedOut {
     else -> "${Regex.escape(unit)}[a-z]*"
   }
 
+  /** "My battery lasts 14 hours, I've used 5 hours 20 minutes, how long left?" is "14 hours - 5 hours 20 minutes". */
+  private const val DUR = "\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?)(?:\\s*(?:and\\s*)?\\d+\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?)"
+  private val LASTS_USED =
+    Regex("(?i)\\b(?:lasts?|takes?|is|runs? for|have|has)\\s+(?:about\\s+)?($DUR)\\b.{0,40}?\\b(?:used|done|spent|watched|been|gone|finished|driven|worked)\\s+(?:for\\s+)?($DUR)\\b.{0,30}?\\b(?:left|remaining|to go|remain)\\b")
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -794,6 +799,7 @@ object WorkedOut {
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
+    LASTS_USED.find(t)?.let { m -> return "${m.groupValues[1]} - ${m.groupValues[2]}" }
     PERCENT_POINTS.find(t)?.let { m ->
       val a = m.groupValues[1].replace(",", "")
       val b = m.groupValues[2].replace(",", "")
@@ -829,13 +835,18 @@ object WorkedOut {
     }
     // Pay and spending with something taken off ("how much is left") is more than one price times an amount.
     if (UNIT_PRICE_ASK.containsMatchIn(t) && !Regex("(?i)\\b(?:left|remain|remaining|save|saving|spend|spent|earn|earned|salary|minus|per\\s+100\\s*km|drive|trip|journey)\\b").containsMatchIn(t)) {
-      UNIT_PRICE.find(t)?.let { m ->
-        val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
-        val amounts =
-          Regex("(?i)(?<![\\d.])($NUM)\\s*(${unitWords(unit)})\\b").findAll(t)
-            .filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
-        if (amounts.size == 1) return "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}"
-      }
+      // Each price per unit goes with the one amount in that unit, so "2 kg of rice at 8.50 per kg
+      // and 3 litres of milk at 6 per litre" is 8.50 * 2 + 6 * 3.
+      val prices = UNIT_PRICE.findAll(t).toList()
+      val parts =
+        prices.mapNotNull { m ->
+          val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
+          val amounts =
+            Regex("(?i)(?<![\\d.])($NUM)\\s*(${unitWords(unit)})\\b").findAll(t)
+              .filter { a -> prices.none { p -> a.range.first in p.range } && a.groupValues[1] != "1" }.toList()
+          if (amounts.size == 1) "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}" else null
+        }
+      if (parts.isNotEmpty() && parts.size == prices.size) return parts.joinToString(" + ")
     }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
@@ -964,7 +975,14 @@ object WorkedOut {
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
     val items = EACH_ITEM.findAll(t).toList()
     if (items.isNotEmpty() && (items.size > 1 || TOTAL_ASK.containsMatchIn(t))) {
-      return items.joinToString(" + ") { "${it.groupValues[1]} * ${it.groupValues[2].replace(",", "")}" }
+      val sum = items.joinToString(" + ") { "${it.groupValues[1]} * ${it.groupValues[2].replace(",", "")}" }
+      // "...and got 10% off" or "plus 5% VAT" after the items is taken off or added to the whole total.
+      val after = t.substring(items.last().range.last + 1)
+      val off = Regex("(?i)(?<![\\d.])($NUM)\\s*%\\s*(?:off|discount)\\b|\\b(?:discount|off)\\s+of\\s+($NUM)\\s*%").find(after)
+      val vat = Regex("(?i)(?<![\\d.])($NUM)\\s*%\\s*(?:vat|tax)\\b|\\b(?:vat|tax)\\b").find(after)
+      var total = if (off != null) "($sum) - ${off.groupValues[1].ifEmpty { off.groupValues[2] }}%" else sum
+      if (vat != null) total = "($total) + ${vat.groupValues[1].ifEmpty { "5" }}%"
+      return total
     }
     // "What percent is 45 of 180?", "what % of 180 is 45?" and "45 out of 60 as a percentage"
     // are "45 is what percent of 180".
