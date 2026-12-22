@@ -36,7 +36,7 @@ object AppConfig {
   const val CALCULATOR_PROMPT =
     " For any arithmetic, unit conversion, counting of days between dates, the time in another " +
       "city, a Hijri date, an age, days until a date, VAT, splitting a bill, a percentage change, a loan " +
-      "payment, a savings goal, interest on savings, which pack or size is cheaper, sunrise or sunset times, the Qibla direction or an end-of-service " +
+      "payment, a savings goal, interest on savings, which pack or size is cheaper, fuel for a drive and what it costs, sunrise or sunset times, the Qibla direction or an end-of-service " +
       "gratuity, always call the " +
       "calculate tool and use its result. Never work out numbers yourself."
 
