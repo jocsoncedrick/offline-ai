@@ -106,6 +106,7 @@ class PromptCheckDump {
     // Everyday UAE questions in plain chat.
     add("uae-visa", "How many days do I have to leave the UAE after my visa is cancelled?")
     add("uae-salik", "How much is a Salik toll gate charge?")
+    add("uae-fine", "What is the fine for using my phone while driving?")
 
     // A WhatsApp chat export, made shorter the way the app reads it, then summed up.
     val whatsapp =

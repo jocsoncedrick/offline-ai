@@ -183,9 +183,10 @@ object Prompts {
             "Tone: $tone.",
             "Length: $length.",
             "Start with a line that begins \"Subject:\", then write the email with a greeting and a sign-off.",
+            "Put the greeting, each paragraph and the sign-off on lines of their own, with an empty line between them.",
             *signOffInstructions(me),
             "Use only the facts in the notes. Do not invent names, dates, prices or other details. Where something needed is missing, put a placeholder in square brackets such as [Name].",
-            if (TextLanguage.isArabic(body)) "The notes are in Arabic, so write the subject and the whole email in Arabic, starting with \"الموضوع:\"."
+            if (TextLanguage.isArabic(body)) "The notes are in Arabic, so write the subject and the whole email in Arabic, starting with \"الموضوع:\". Write any placeholder in Arabic too, such as [الاسم]."
             else "Write the email in the same language as the notes.",
             "Give only the email, with no explanation before or after it.",
           ),
