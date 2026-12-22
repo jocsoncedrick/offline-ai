@@ -18,8 +18,42 @@ object WorkedOut {
 
   data class Result(val expression: String, val result: String)
 
+  /**
+   * Arabic words the calculator's helpers know in English, so "كم تكلفة البنزين لرحلة 300 كم …"
+   * and "350 درهم مع ضريبة القيمة المضافة" are worked out too. "كم" is "how much" on its own
+   * and "km" after a number.
+   */
+  private val ARABIC =
+    listOf(
+      Regex("لتر\\s*(?:لكل|في|/)\\s*(?:ال)?100\\s*(?:كم|كيلو(?:متر)?)") to " l/100km ",
+      Regex("(?:كم|كيلو(?:متر)?)\\s*(?:لكل|/)\\s*(?:ال)?لتر") to " km/l ",
+      Regex("(\\d)\\s*(?:كم|كيلو(?:متر|مترات)?)(?=\\s|$|[؟?.,،])") to "$1 km ",
+      Regex("و?سعر\\s+(?:ال)?لتر") to " price ",
+      Regex("ضريبة\\s+القيمة\\s+المضافة|الضريبة|ضريبة") to " VAT ",
+      Regex("(?:^|\\s)(?:مع|زائد|شامل)(?=\\s)") to " plus ",
+      Regex("دراهم|درهم") to " AED ",
+      Regex("(?:ال)?بنزين|(?:ال)?وقود|(?:ال)?ديزل") to " petrol ",
+      Regex("تكلفة|كلفة|يكلف|تكلف") to " cost ",
+      Regex("(?:ل|ال)?رحلة|(?:ال)?مشوار") to " trip ",
+      Regex("ذهابا?\\s+و\\s*(?:إيابا?|عودة)") to " return ",
+      Regex("(\\d\\s*%)\\s*من\\s*(?=\\d)") to "$1 of ",
+      Regex("(?:^|\\s)كم(?=\\s)") to " how much ",
+    )
+
+  private fun english(text: String): String =
+    ARABIC.fold(Calculator.westernDigits(text)) { t, (r, w) -> r.replace(t, w) }
+      .replace('،', ',').replace('٫', '.').replace(Regex("\\s+"), " ").trim()
+
   /** The first sum found in [question], or null. */
   fun find(question: String): Result? {
+    if (question.any { it in '\u0600'..'\u06FF' }) {
+      // The note quotes the question as asked, not the English it was read as.
+      return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))
+    }
+    return search(question)
+  }
+
+  private fun search(question: String): Result? {
     val q = question.trim()
     if (q.length > LONGEST || q.none { it.isDigit() }) return null
     val words = q.split(Regex("\\s+"))

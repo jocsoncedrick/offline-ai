@@ -50,4 +50,17 @@ class WorkedOutTest {
     assertTrue(note.contains("367.50 AED"))
     assertTrue(note.contains("give this exact result"))
   }
+
+  @Test
+  fun arabicQuestionsAreWorkedOutToo() {
+    assertTrue(
+      result("كم تكلفة البنزين لرحلة 300 كم إذا كانت السيارة تستهلك 7 لتر لكل 100 كم وسعر اللتر 2.85 درهم؟")
+        .contains("costing 59.85")
+    )
+    assertTrue(result("كم سعر 350 درهم مع ضريبة القيمة المضافة؟").startsWith("367.50 AED"))
+    assertEquals("34.5", result("كم ١٥% من ٢٣٠؟"))
+    assertEquals("كم سعر 350 درهم مع ضريبة القيمة المضافة", WorkedOut.find("كم سعر 350 درهم مع ضريبة القيمة المضافة؟")!!.expression)
+    assertNull(WorkedOut.find("كم عمرك؟"))
+    assertNull(WorkedOut.find("أريد السفر 300 كم غدا"))
+  }
 }
