@@ -123,4 +123,18 @@ class WorkedOutTest {
     assertNull(WorkedOut.find("كم عمرك؟"))
     assertNull(WorkedOut.find("أريد السفر 300 كم غدا"))
   }
+
+  @Test
+  fun theNewSumsAreWorkedOutInArabicToo() {
+    assertTrue(result("ما هو متوسط 85 و 90 و 78؟").startsWith("84.33"))
+    assertTrue(result("كم مجموع 120 و 45.5 و 300؟").startsWith("465.5"))
+    assertEquals("12", result("ما هو الجذر التربيعي لـ 144؟"))
+    assertTrue(result("30 هي 20% من كم؟").startsWith("150"))
+    assertTrue(result("كم ساعة من 9:15 صباحا إلى 5:40 مساء؟").startsWith("8 hours 25 minutes"))
+    assertTrue(result("كم راتبي بعد زيادة 10% على 12000؟").startsWith("13200"))
+    assertEquals("210 minutes", result("كم دقيقة في 3.5 ساعات؟"))
+    assertTrue(result("خصم 20% على 350 درهم").startsWith("280.00 AED"))
+    // A distance in metres is not an evening time.
+    assertNull(WorkedOut.find("كم ساعة لمشي 100 م؟")?.takeIf { it.result.contains("pm") })
+  }
 }
