@@ -364,6 +364,13 @@ class PhoneTest {
     picture("p6-settings")
     compose.onNode(hasScrollAction()).performScrollToNode(hasText("Web search"))
     picture("p7-settings-further-down")
+    // Chips wrap onto another line instead of being squeezed into a thin column.
+    for (label in listOf("Expert", "Largest")) {
+      compose.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+      val height = compose.onNodeWithText(label).fetchSemanticsNode().size.height
+      val width = compose.onNodeWithText(label).fetchSemanticsNode().size.width
+      assertTrue("$label is squeezed: ${width}x$height", width > height)
+    }
   }
 
   @Test fun themeChoiceIsKeptAfterClosingTheApp() {

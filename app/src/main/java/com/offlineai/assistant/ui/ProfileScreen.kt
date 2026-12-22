@@ -8,6 +8,7 @@ import com.offlineai.assistant.Languages
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,7 +109,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
       )
       Text(stringResource(R.string.email_tone), style = MaterialTheme.typography.titleSmall)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FilterChip(
           selected = tone == QuickOptions.TONE_FORMAL,
           onClick = { tone = QuickOptions.TONE_FORMAL },
@@ -277,20 +278,20 @@ fun AnswerAndLookSettings(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Text(stringResource(R.string.how_ai_talks), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       for ((value, label) in
         listOf("" to R.string.style_everyday, Profile.TEACHER to R.string.style_teacher, Profile.COACH to R.string.style_coach, Profile.EXPERT to R.string.style_expert)) {
         FilterChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
       }
     }
     Text(stringResource(R.string.answer_length), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       for ((value, label) in listOf(Profile.SHORT to R.string.length_short, "" to R.string.length_normal, Profile.DETAILED to R.string.length_detailed)) {
         FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
       }
     }
     Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       for (size in com.offlineai.assistant.TextSize.entries) {
         FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
       }
@@ -344,7 +345,7 @@ fun VoiceSettingsSection(
       onChange = onHandsFree,
     )
     Text(stringResource(R.string.reading_speed), style = MaterialTheme.typography.bodyMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
         FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
       }
@@ -373,7 +374,7 @@ fun AssistantSetting(isAssistant: Boolean, onOpenSettings: () -> Unit) {
 fun KeepChatsSetting(keep: com.offlineai.assistant.chat.KeepChats, onKeep: (com.offlineai.assistant.chat.KeepChats) -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.keep_chats), style = MaterialTheme.typography.bodyLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       for (k in com.offlineai.assistant.chat.KeepChats.entries) {
         FilterChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
       }
