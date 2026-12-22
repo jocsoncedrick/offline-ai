@@ -486,6 +486,50 @@ class ScreenshotTest {
     save("20-car-loan-and-ramadan-countdown")
   }
 
+  @Test fun travelTimeAndHourlyPay() {
+    show(dark = true) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage(
+            "q",
+            true,
+            "I start a part-time job at 45 AED an hour, 8 hours a day for 22 days. How much is that, " +
+              "and how long is the 140 km drive at 120 km/h?",
+            now,
+          ),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "- **Pay for the month:** 7,920 AED before any deductions\n" +
+              "- **Drive:** about 1 hour 10 minutes at a steady 120 km/h\n\n" +
+              "Traffic and stops will add time, so leave a little earlier on your first day.",
+            now,
+            calculations =
+              listOf(
+                "45 AED an hour, 8 hours a day for 22 days = 7,920 AED (45 × 8 hours × 22 days)",
+                "140 km at 120 km/h = 1 hour 10 minutes (140 km at 120 km/h)",
+              ),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("65-travel-time-and-hourly-pay-dark")
+  }
+
   @Test fun oldOfficeFilesWithChequeSplit() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
