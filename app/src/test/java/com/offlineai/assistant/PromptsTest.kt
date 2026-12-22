@@ -1,9 +1,12 @@
 package com.offlineai.assistant
 
 import com.offlineai.assistant.chat.Prompts
+import com.offlineai.assistant.chat.QuickAction
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PromptsTest {
@@ -13,5 +16,12 @@ class PromptsTest {
       " Today is Sunday 20 December 2026 and the time is 09:05.",
       Prompts.dateLine(now),
     )
+  }
+
+  @Test fun grammarSpellsOutWordOrderOnlyWhenTheWriterIsInAList() {
+    val withList = Prompts.build(QuickAction.GRAMMAR, "me and my freind goes to the mall yesterday")
+    assertTrue(withList.contains("put the others first"))
+    val without = Prompts.build(QuickAction.GRAMMAR, "she dont like coffee")
+    assertFalse(without.contains("put the others first"))
   }
 }
