@@ -32,6 +32,18 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // A price that already has VAT in it, a price per gram, sharing equally, a loan with no interest and fees for each child.
+      Regex("(?:^|\\s)غير\\s+(?:شامل|شاملة|متضمن|متضمنة)\\s+(?:ال)?(?:ضريبة|الضريبة|ضريبة\\s+القيمة\\s+المضافة)") to " plus VAT ",
+      Regex("(?:^|\\s)(?:شامل|شاملة|متضمن|متضمنة|بما\\s+فيه|بما\\s+في\\s+ذلك)\\s+(?:ال)?(?:ضريبة\\s+القيمة\\s+المضافة|ضريبة|الضريبة)") to " including VAT ",
+      Regex("(?:^|\\s)(?:كم|بكم)\\s+(?:قيمة\\s+)?(?:ال)?ضريبة(?:\\s+فيه|\\s+فيها|\\s+منه|\\s+منها)?") to " how much is the VAT ",
+      Regex("(?<!\\p{L})(?:لل|ل|كل|لكل)\\s*(?:غرام|جرام|غم)") to " a gram ",
+      Regex("(\\d[\\d,.]*)\\s*(?:غرام|جرام|غم)(?=\\s*[؟?]?\\s*$)") to "$1 grams ",
+      Regex("(?<!\\p{L})(?:لل|ل|كل|لكل)\\s*(?:جالون|غالون)") to " a gallon ",
+      Regex("(\\d[\\d,.]*)\\s*(?:جالون|غالون)(?=\\s*[؟?،,]|\\s*$)") to "$1 gallons ",
+      Regex("(?:^|\\s)(?:قسم|اقسم|أقسم|وزع|أوزع|اوزع)\\s+(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:بالتساوي\\s+)?(?:بين|على)\\s+(\\d+)") to " divide $1 between $2 ",
+      Regex("(?:ال)?قرض\\s+(?:ال)?(?:سيارة|بيت|شخصي|الشخصي|سياره)?\\s*(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:على|لمدة|خلال)\\s+(\\d+)\\s*(?:سنوات|سنين|سنة)") to " loan is $1 over $2 years ",
+      Regex("(\\d+)\\s*(?:أطفال|اطفال|أولاد|اولاد|عيال|طلاب)") to " $1 kids ",
+      Regex("(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:لكل\\s+واحد|لكل\\s+طفل|للطفل|لكل\\s+ولد|للواحد)\\s+(?:في|ب)\\s*(?:ال)?سنة") to " $1 each a year ",
       // A bill then and now, extras for several people, every working day, toll gates, a target by a date and daily driving.
       Regex("(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:في\\s+)?(?:ال)?(?:شهر|أسبوع|اسبوع|سنة)\\s+(?:الماضي|الماضية|اللي\\s+فات|السابق|السابقة)") to " $1 last month ",
       Regex("(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:في\\s+)?(?:هذا|هذه|هال)\\s*(?:ال)?(?:شهر|أسبوع|اسبوع|سنة)") to " $1 this month ",
@@ -767,6 +779,37 @@ object WorkedOut {
   private val CHEAPER_ASK = Regex("(?i)\\b(?:cheaper|better value|better deal|best value|best deal|which is better|which one is better|good deal)\\b")
 
   /** "I want 6000 in 6 months, how much should I save every week?" reads as "save every week to have 6000 in 6 months". */
+  /** "3 kids, school fees are 18000 each a year" is 3 times 18000 a year. */
+  private val EACH_CHILD_YEAR =
+    Regex("(?i)\\b(\\d+)\\s+(?:kids|children|sons|daughters|students|people|persons|staff|employees)\\b.{0,40}?(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:each|per (?:child|kid|person|head|student))\\s+(?:a|per|each|every)\\s+year\\b")
+  /** "costs 4299, I pay 12 months" is 4299 / 12. */
+  private val PAY_OVER_MONTHS =
+    Regex("(?i)\\b(?:costs?|price is|priced at|is)\\s+(?:aed\\s*)?($NUM)\\b.{0,30}?\\bpay(?:ing)?\\s+(?:it\\s+)?(?:over|in|for)?\\s*(\\d+)\\s+months\\b")
+  /** "310 AED a gram" with "for 25 grams": a price per unit and an amount bought. */
+  private const val BOUGHT_UNIT = "(?:grams?|g|gallons?|kgs?|kilos?|kilograms?|litres?|liters?|ml|kwh|units?|pieces?|metres?|meters?|sq ?ft)"
+  private val PER_UNIT_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s+(?:a|per|each|for each|/)\\s*$BOUGHT_UNIT\\b")
+  private val UNITS_BOUGHT =
+    Regex("(?i)\\b(?:for|used|use|using|buy|bought|need|needed|of|get)\\s+($NUM)\\s*$BOUGHT_UNIT\\b")
+  /** "3 tiles per square metre, room is 4 by 5 metres" is 3 * 4 * 5. */
+  private val PER_SQM =
+    Regex("(?i)(?<![\\d.])($NUM)\\s+[\\p{L}]+\\s+(?:a|per|each|for each|/)\\s*(?:square\\s+met(?:re|er)|sqm|sq\\.?\\s*m|m2|m²)\\b")
+  private val ROOM_SIZE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:m|metres?|meters?)?\\s*(?:by|x|×)\\s*($NUM)\\s*(?:m|metres?|meters?)?\\b")
+  /** "Divide 750 AED between 4 friends equally" is "split 750 between 4". */
+  private val DIVIDE_BETWEEN =
+    Regex("(?i)\\b(?:divide|share|split)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:equally\\s+)?(?:between|among|amongst)\\s+(\\d+)\\b")
+  /** "The car loan is 72000 over 5 years" with no interest is 72000 over 60 months. */
+  private val LOAN_OVER_YEARS =
+    Regex("(?i)\\bloan\\b.{0,15}?(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:over|for|in)\\s+(\\d+)\\s+years?\\b")
+  /** "VAT is 5%," says nothing the VAT sums don't already assume. */
+  private val VAT_RATE_FIVE = Regex("(?i)\\b(?:the\\s+)?vat\\s+(?:is|at|of)\\s+5\\s*%\\s*[,.]?\\s*")
+  /** "840 including VAT, how much is the VAT?" and "how much VAT is in 840?" take the VAT back out. */
+  private val VAT_INSIDE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:including|incl\\.?|inclusive of|with)\\s+(?:the\\s+)?vat\\b(?=.*\\b(?:how much (?:is )?(?:the )?vat|vat amount|before vat|without vat|excluding vat)\\b)")
+  private val VAT_IN = Regex("(?i)\\bhow much (?:is )?(?:the )?vat (?:is )?(?:in|inside|included in)\\s+(?:aed\\s*)?($NUM)")
+  private val MONTH_WORD = Regex("(?i)\\b(?:a|per|in a|each|every|one)\\s+month\\b|monthly|(?:في|ب)\\s*الشهر|شهري")
+  private val YEAR_WORD = Regex("(?i)\\b(?:a|per|in a|each|every|one)\\s+year\\b|yearly|annual")
   private val WANT_IN_SAVE =
     Regex("(?i)\\b(?:want|need|have|reach|get|save|saving for)\\s+(?:to\\s+(?:have|save|reach|get)\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:in|within|by)\\s+(\\d+)\\s+(years?|months?)\\b[^?!\\d]{0,30}?\\bsave\\s+(?:each|every|per|a)\\s+(month|week)\\b")
   /** A bill last month against this month: "420 last month and 510 this month". */
@@ -1066,6 +1109,33 @@ object WorkedOut {
     var t = text
     t = RATE_THEN_BASE.replace(t) { m -> "${m.groupValues[3]} AED plus ${m.groupValues[1]} per ${m.groupValues[2]}" }
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
+    t = VAT_RATE_FIVE.replace(t, "")
+    val numCount = Regex(NUM).findAll(t).count()
+    EACH_CHILD_YEAR.find(t)?.let { m ->
+      if (numCount == 2) {
+        val rest = t.substring(m.range.last + 1)
+        if (MONTH_WORD.containsMatchIn(rest)) return "${m.groupValues[1]} * ${m.groupValues[2].replace(",", "")} / 12"
+        return "${m.groupValues[1]} * ${m.groupValues[2].replace(",", "")}"
+      }
+    }
+    if (!Regex("(?<![\\d.])[1-9]\\d*(?:\\.\\d+)?\\s*%").containsMatchIn(t)) {
+      PAY_OVER_MONTHS.find(t)?.let { m ->
+        if (Regex(NUM).findAll(t.replace(Regex("\\b0\\s*%"), "")).count() == 2) return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)"
+      }
+      if (MONTH_WORD.containsMatchIn(t) && numCount == 2) LOAN_OVER_YEARS.find(t)?.let { m ->
+        return "round(${m.groupValues[1].replace(",", "")} / (${m.groupValues[2]} * 12), 2)"
+      }
+    }
+    if (numCount == 2 && !Regex("(?i)\\bevery\\b|\\b(?:a|per|each)\\s+(?:day|week|month|year)\\b|daily|weekly|monthly|yearly").containsMatchIn(t)) PER_UNIT_PRICE.find(t)?.let { p ->
+      UNITS_BOUGHT.find(t)?.takeIf { it.range.first > p.range.last || it.range.last < p.range.first }?.let { q ->
+        return "round(${p.groupValues[1].replace(",", "")} * ${q.groupValues[1].replace(",", "")}, 2)"
+      }
+    }
+    if (numCount == 3) PER_SQM.find(t)?.let { p ->
+      ROOM_SIZE.find(t)?.let { r -> return "${p.groupValues[1]} * ${r.groupValues[1]} * ${r.groupValues[2]}" }
+    }
+    if (numCount == 2) DIVIDE_BETWEEN.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]}" }
+    if (numCount == 1) (VAT_INSIDE.find(t) ?: VAT_IN.find(t))?.let { m -> return "${m.groupValues[1].replace(",", "")} including VAT" }
     if (ADD_UP_ASK.containsMatchIn(t) && !t.contains("%")) {
       val items = MONTHLY_ITEM.findAll(t).toList()
       if (items.size >= 2 && Regex(NUM).findAll(t).count() == items.size) {
