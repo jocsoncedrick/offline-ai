@@ -41,9 +41,25 @@ object WorkedOut {
       Regex("(?:ال)?كريسماس|عيد\\s+(?:ال)?ميلاد\\s+(?:ال)?مجيد") to " christmas ",
       Regex("(?:ال)?يوم\\s+(?:ال)?وطني(?:\\s+(?:ال)?إماراتي)?") to " national day ",
       Regex("نهاية\\s+(?:ال)?(?:سنة|عام)") to " the end of the year ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ\\s+(?:بعد|خلال)\\s+(\\d+)\\s+(?:أسابيع|اسابيع|أسبوع|اسبوع)(?:\\s+من\\s+(?:ال)?يوم)?") to " what date will it be in $1 weeks ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ\\s+(?:بعد|خلال)\\s+(\\d+)\\s+(?:أيام|ايام|يوم|يوما)(?:\\s+من\\s+(?:ال)?يوم)?") to " what date will it be in $1 days ",
+      Regex("(?:ما|أي|اي)\\s+(?:هو\\s+)?(?:ال)?تاريخ(?:\\s+(?:يوم|في))?(?=\\s+(?:يوم\\s+)?(?:ال)?(?:جمعة|سبت|أحد|احد|إثنين|اثنين|ثلاثاء|أربعاء|اربعاء|خميس))") to " what date is ",
+      Regex("(?:ال)?(?:إثنين|اثنين|أثنين)(?:\\s+(?:ال)?(?:قادم|جاي))?") to " monday ",
+      Regex("(?:ال)?ثلاثاء(?:\\s+(?:ال)?(?:قادم|جاي))?") to " tuesday ",
+      Regex("(?:ال)?(?:أربعاء|اربعاء)(?:\\s+(?:ال)?(?:قادم|جاي))?") to " wednesday ",
+      Regex("(?:ال)?خميس(?:\\s+(?:ال)?(?:قادم|جاي))?") to " thursday ",
+      Regex("(?:ال)?جمعة(?:\\s+(?:ال)?(?:قادمة|جاية))?") to " friday ",
+      Regex("(?:ال)?سبت(?:\\s+(?:ال)?(?:قادم|جاي))?") to " saturday ",
+      Regex("(?:الأحد|الاحد)(?:\\s+(?:ال)?(?:قادم|جاي))?(?=\\s|$|[؟?.,،])") to " sunday ",
       Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
       Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
+      Regex("(?:أنام|نمت|أبدأ|ابدأ|بدأت|أخرج|خرجت|أغادر|غادرت|أطلع|طلعت)(?:\\s+(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " start at ",
+      Regex("(?:أستيقظ|استيقظ|استيقظت|أصحو|اصحى|صحيت|أنتهي|انتهي|انتهيت|أخلص|خلصت|أصل|وصلت|أرجع|رجعت)(?:\\s+(?:من\\s+)?(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " finish at ",
+      Regex("كم\\s+ساعة(?!\\s+(?:من|بين|في|ب)\\s)") to " how many hours ",
+      Regex("كم\\s+(?:من\\s+)?(?:ال)?وقت") to " how long ",
+      Regex("(\\d)\\s+(?:مقسوم(?:ة|ا)?\\s+على|تقسيم)\\s+(?=\\d)") to "$1 divided by ",
+      Regex("(\\d)\\s+(?:ناقص|منها|سالب)\\s+(?=\\d)") to "$1 minus ",
       Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
       Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?شهر\\s*[,،]?\\s*كم\\s+(?:شهرا?|أشهر|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a month, how long until i have $2 ",
       Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?أسبوع\\s*[,،]?\\s*كم\\s+(?:أسبوعا?|أسابيع|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a week, how long until i have $2 ",
@@ -78,6 +94,8 @@ object WorkedOut {
       Regex("كم\\s+ساعة\\s+(?:في|ب)\\s+") to " how many hours in ",
       Regex("(?:ال)?متوسط\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " average of ",
       Regex("(?:ال)?مجموع\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " total of ",
+      Regex("(?:ال)?متوسط(?=\\s|$|[؟?.,،])") to " average ",
+      Regex("(?:ال)?مجموع(?=\\s|$|[؟?.,،])") to " total ",
       Regex("(?:ال)?جذر\\s+(?:ال)?تربيعي\\s+(?:لـ|ل)?\\s*") to " square root of ",
       Regex("(\\d)\\s*(?:هي|هو|تساوي|يساوي)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*من\\s+(?:كم|أي\\s+رقم|ماذا)") to "$1 is $2% of what",
       Regex("(?:^|\\s)هل\\s+(?:سنة|عام)?\\s*(\\d{4})\\s+(?:هي\\s+|هو\\s+)?(?:سنة|عام)\\s+كبيس(?:ة|ه)?") to " is $1 a leap year ",
@@ -196,12 +214,83 @@ object WorkedOut {
     t = Regex("(?i)\\bdays\\s+(?:are\\s+)?left\\s+until\\b").replace(t, "days until")
     t = Regex("(?i)\\bhow many weeks (until|till|to|before)\\b").replace(t, "how many days $1")
     t = Regex("(?i)\\b((?:working|work|business) days)\\s+(?:are\\s+)?(?:left\\s+)?(?:until|till|to|before)\\s+").replace(t, "$1 between ${today} and ")
+    // "What date is next Friday?", "how many days until Friday?": the coming one, a week on if
+    // today is that day and it says "next". Only in a question about dates, so "my meeting on
+    // Friday at 3 …" is left alone.
+    if (Regex("(?i)\\b(?:what(?:'s| is)? (?:the )?date|what day|which date|how many days|days (?:until|till|left|to)|date (?:is|will))").containsMatchIn(t)) {
+      t = Regex("(?i)\\b(?:(this|next|coming|on|until|till|by|to)\\s+)?(?:the\\s+)?(?:coming\\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b").replace(t) { m ->
+        val day = java.time.DayOfWeek.valueOf(m.groupValues[2].uppercase())
+        var d = today.with(java.time.temporal.TemporalAdjusters.nextOrSame(day))
+        if (d == today && m.groupValues[1].lowercase() != "this") d = d.plusWeeks(1)
+        val lead = m.groupValues[1].lowercase().let { if (it in setOf("until", "till", "by", "to")) "$it " else "" }
+        lead + d.toString()
+      }
+      t = Regex("(?i)^\\s*(?:what|which)(?:'s| is)?\\s+(?:the\\s+)?date\\s+(?:is\\s+(?:it\\s+)?)?(?:on\\s+)?(?=\\d{4}-)").replace(t, "what day is ")
+    }
+    t = Regex("(?i)\\b(?:what|which)\\s+day\\s+(?:is|does)\\s+(?:the\\s+)?(christmas(?:\\s+day)?|new year'?s?\\s+eve|new year'?s?(?:\\s+day)?|(?:uae\\s+)?national day)(?:\\s+(?:fall\\s+)?on)?(?:\\s+this\\s+year)?").replace(t) { m ->
+      val name = m.groupValues[1].lowercase()
+      val d = when {
+        name.startsWith("christmas") -> next(12, 25)
+        name.contains("eve") -> next(12, 31)
+        name.startsWith("new year") -> next(1, 1)
+        else -> next(12, 2)
+      }
+      "what day is $d"
+    }
+    // "What date will it be in 3 weeks?": that many days from today.
+    t = Regex("(?i)^\\s*what\\s+(?:date|day)\\s+(?:will\\s+it\\s+be|is\\s+it)\\s+in\\s+(\\d+)\\s+(day|week)s?\\b").replace(t) { m ->
+      val n = m.groupValues[1].toLong() * (if (m.groupValues[2].lowercase() == "week") 7 else 1)
+      "$n days from today"
+    }
     t = Regex("(?i)^\\s*(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:date|day)\\s+(?:is\\s+it\\s+)?today|^\\s*what\\s+day\\s+is\\s+(?:it\\s+)?today|^\\s*(?:what(?:'s| is)\\s+)?today'?s\\s+date|^\\s*what\\s+day\\s+is\\s+it(?=\\s*\\??\\s*$)").replace(t, "what day is $today")
     return t
   }
 
+  private const val CLOCK = "\\d{1,2}(?::\\d{2})?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.)?"
+  private val SLEEP_WAKE =
+    Regex(
+      "(?i)\\b(?:sleep|slept|go to bed|went to bed|start(?:ed)?|leave|left|begin|began)(?:\\s+(?!at\\b)[a-z]+)?\\s+(?:at\\s+)?($CLOCK)\\b" +
+        ".*?\\b(?:wake up|woke up|wake|get up|got up|finish(?:ed)?|end(?:ed)?|arrive[d]?|stop(?:ped)?)(?:\\s+(?!at\\b)[a-z]+)?\\s+(?:at\\s+)?($CLOCK)",
+    )
+  private val HOW_LONG = Regex("(?i)\\bhow (?:long|many hours|many minutes|much time)\\b")
+  private val LIST_THEN_AVERAGE =
+    Regex(
+      "(?i)\\b(\\d+(?:\\.\\d+)?(?:(?:\\s*,\\s*|,?\\s+and\\s+)\\d+(?:\\.\\d+)?)*(?:,?\\s+and\\s+\\d+(?:\\.\\d+)?))\\b" +
+        "[^?\\d]{0,40}?\\b(?:what(?:'s| is) )?(?:the |their |my |our )?(average|mean|total|sum)\\b",
+    )
+  private val AVERAGE_NOUN =
+    Regex("(?i)\\b(average|mean|total|sum) (?:age|ages|score|scores|mark|marks|grade|grades|price|prices|cost|costs|height|weight|time|times|speed|temperature) of\\b")
+  private val WORD_SIGN = Regex("(?i)(?<=\\d)\\s+(plus|minus|divided by)\\s+(?=\\d)")
+
+  /**
+   * Everyday wordings rewritten into the forms the calculator knows: "I sleep at 11:30 pm and
+   * wake up at 6:15 am, how long" is "how long from 11:30 pm to 6:15 am"; "my kids are 4, 7 and
+   * 10, what's their average age" is "average of 4, 7 and 10"; "1/3 plus 1/4" is "1/3 + 1/4".
+   */
+  internal fun everyday(text: String): String {
+    var t = text
+    if (HOW_LONG.containsMatchIn(t)) {
+      SLEEP_WAKE.find(t)?.let { m -> return "how long from ${m.groupValues[1].trim()} to ${m.groupValues[2].trim()}" }
+    }
+    t = AVERAGE_NOUN.replace(t) { "${it.groupValues[1]} of" }
+    LIST_THEN_AVERAGE.find(t)?.let { m ->
+      // Years are a list of dates, not numbers to add up: "2019, 2020 and 2021 sales".
+      val years = Regex("\\d+").findAll(m.groupValues[1]).all { it.value.length == 4 && it.value.toInt() in 1900..2100 }
+      if (!years) return "${m.groupValues[2].lowercase()} of ${m.groupValues[1]}"
+    }
+    t =
+      WORD_SIGN.replace(t) {
+        when (it.groupValues[1].lowercase()) {
+          "plus" -> " + "
+          "minus" -> " - "
+          else -> " / "
+        }
+      }
+    return t
+  }
+
   private fun search(question: String): Result? {
-    val q = NaturalDates.toIso(namedDays(plainNumbers(question.trim())))
+    val q = NaturalDates.toIso(namedDays(plainNumbers(everyday(question.trim()))))
     if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {

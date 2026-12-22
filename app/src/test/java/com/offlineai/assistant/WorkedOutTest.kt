@@ -221,4 +221,41 @@ class WorkedOutTest {
     assertTrue(result("كم يوم عمل حتى 31 يناير؟").contains("working days"))
     assertTrue(result("ما هو تاريخ اليوم؟").endsWith("(today)"))
   }
+
+  @Test
+  fun everydayWordingsForHoursAveragesAndWordSigns() {
+    assertEquals("6 hours 45 minutes (6.75 hours), running past midnight", WorkedOut.find("I sleep at 11:30 pm and wake up at 6:15 am, how long did I sleep?")?.result)
+    assertEquals("55 minutes", WorkedOut.find("I left home at 7:10 am and arrived at 8:05 am, how long was the drive?")?.result)
+    assertTrue(WorkedOut.find("My kids are 4, 7 and 10, what's their average age?")!!.result.startsWith("7 "))
+    assertTrue(WorkedOut.find("What is the average age of 4, 7 and 10")!!.result.startsWith("7 "))
+    assertTrue(WorkedOut.find("I paid 120, 80 and 45 for groceries this week, what's the total?")!!.result.startsWith("245"))
+    assertEquals(null, WorkedOut.find("From 2019, 2020 and 2021 sales, what is the total revenue?"))
+    assertTrue(WorkedOut.find("What is 1/3 plus 1/4?")!!.result.startsWith("7/12"))
+    assertEquals("12.5", WorkedOut.find("What is 100 divided by 8?")?.result)
+    assertEquals("175", WorkedOut.find("What is 250 minus 75?")?.result)
+  }
+
+  @Test
+  fun everydayWordingsInArabic() {
+    assertEquals("6 hours 45 minutes (6.75 hours), running past midnight", WorkedOut.find("أنام الساعة 11:30 مساء وأستيقظ الساعة 6:15 صباحا، كم ساعة أنام؟")?.result)
+    assertEquals("8 hours 45 minutes (8.75 hours)", WorkedOut.find("أبدأ العمل الساعة 8:45 صباحا وأنتهي الساعة 5:30 مساء، كم ساعة أعمل؟")?.result)
+    assertTrue(WorkedOut.find("أعمار أولادي 4 و 7 و 10، ما متوسط أعمارهم؟")!!.result.startsWith("7 "))
+    assertEquals("12.5", WorkedOut.find("كم 100 مقسوم على 8؟")?.result)
+    assertEquals("175", WorkedOut.find("كم 250 ناقص 75؟")?.result)
+  }
+
+  @Test
+  fun weekdaysAndWeeksAheadBecomeDates() {
+    val tue = java.time.LocalDate.of(2026, 12, 22)
+    assertEquals("what day is 2026-12-25?", WorkedOut.namedDays("What date is next Friday?", tue))
+    assertEquals("How many days until 2026-12-25?", WorkedOut.namedDays("How many days until Friday?", tue))
+    assertEquals("what day is 2026-12-29?", WorkedOut.namedDays("What date is next Tuesday?", tue))
+    assertEquals("what day is 2026-12-22?", WorkedOut.namedDays("What date is this Tuesday?", tue))
+    assertEquals("21 days from today?", WorkedOut.namedDays("What date will it be in 3 weeks?", tue))
+    assertEquals("what day is 2026-12-25?", WorkedOut.namedDays("What day is Christmas?", tue))
+    // Not a question about dates: left as it is.
+    assertEquals("My meeting is on Friday at 3 pm", WorkedOut.namedDays("My meeting is on Friday at 3 pm", tue))
+    assertTrue(WorkedOut.find("ما تاريخ الجمعة القادمة؟")!!.result.startsWith("Friday"))
+    assertTrue(WorkedOut.find("ما التاريخ بعد 3 أسابيع؟")!!.result.startsWith(java.time.LocalDate.now().plusDays(21).toString()))
+  }
 }
