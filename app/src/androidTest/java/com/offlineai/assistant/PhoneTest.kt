@@ -246,7 +246,6 @@ class PhoneTest {
     assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
   }
 
-  /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
   /** "Remember that …" is saved for every chat and is in what the AI is told next time. */
   @Test fun rememberThatIsKeptForLaterAnswers() {
     val before = app.profileStore.profile.value
@@ -266,6 +265,29 @@ class PhoneTest {
       compose.onNodeWithContentDescription("Send").performClick()
       waitOrFail("the second answer") {
         app.engine.standInSystemForTests?.contains("white Suzuki Swift") == true
+      }
+    } finally {
+      app.profileStore.save(before)
+    }
+  }
+
+  /** Undo straight after "Remember that …" takes the fact back out of Settings. */
+  @Test fun aRememberedFactCanBeUndone() {
+    val before = app.profileStore.profile.value
+    try {
+      withStandInModel()
+      useStandIn { "Noted." }
+      open()
+      val box = hasTestTag(MESSAGE_BOX_TAG)
+      waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+      compose.onNode(box).performTextInput("Remember that my gym is in Al Barsha")
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitForText("remember that in every chat")
+      assertTrue(app.profileStore.profile.value.notes.contains("My gym is in Al Barsha."))
+      picture("r2-remembered-undo")
+      compose.onNodeWithText("Undo").performClick()
+      waitOrFail("the fact to be taken out") {
+        !app.profileStore.profile.value.notes.contains("My gym is in Al Barsha.")
       }
     } finally {
       app.profileStore.save(before)
