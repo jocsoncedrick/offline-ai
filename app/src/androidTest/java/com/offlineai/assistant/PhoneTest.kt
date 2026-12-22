@@ -274,6 +274,8 @@ class PhoneTest {
       .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
     assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
     compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
+  }
+
   /** The faster answers switch is off at first, and turning it on is kept. */
   @Test fun fasterAnswersSwitchIsOffUntilTurnedOn() {
     withStandInModel()
