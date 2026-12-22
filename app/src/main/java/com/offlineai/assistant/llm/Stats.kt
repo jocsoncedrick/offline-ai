@@ -19,6 +19,12 @@ internal object Stats {
   private val FACTORIAL = Regex("^(?:what is |what's )?(?:the )?(?:factorial of (\\d{1,3})|(\\d{1,3}) factorial)\\??$")
   private val ROUND = Regex("^round ($NUM) to (\\d{1,2}) (?:decimal places?|decimals?|dp|places?)\\??$")
   private val ITEM = Regex(NUM)
+  private val PRIME = Regex("^(?:is |was )?(\\d{1,15}) (?:a )?prime(?: number)?\\??$")
+  private val EVEN_ODD = Regex("^is (\\d{1,18}) (?:an )?(even|odd)(?: number)?\\??$")
+  private val GCD_LCM = Regex("^(?:what is |what's |find )?(?:the )?(gcd|hcf|gcf|lcm|greatest common (?:divisor|factor)|highest common factor|lowest common multiple|least common multiple) of (\\d{1,12})(?:,| and|,? and) (\\d{1,12})\\??$")
+  private val FACTORS = Regex("^(?:what are |list |find )?(?:the |all )?(?:factors|divisors) of (\\d{1,9})\\??$")
+  /** "how many can I buy at 45 with 200": whole items and what is left. */
+  private val AFFORD = Regex("^how many (?:can i (?:buy|get|afford) |for )?at ($NUM) (?:each )?with ($NUM)\\??$")
 
   fun evaluate(text: String): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
@@ -80,6 +86,56 @@ internal object Stats {
       var f = java.math.BigInteger.ONE
       for (i in 2..n) f = f.multiply(java.math.BigInteger.valueOf(i.toLong()))
       return f.toString()
+    }
+    PRIME.matchEntire(t)?.let { m ->
+      val n = m.groupValues[1].toLong()
+      if (n < 2) return "No, $n is not a prime number"
+      var d = 2L
+      while (d * d <= n) {
+        if (n % d == 0L) return "No, $n is not a prime number: it is $d × ${n / d}"
+        d++
+        if (d > 3_200_000L) return null
+      }
+      return "Yes, $n is a prime number"
+    }
+    EVEN_ODD.matchEntire(t)?.let { m ->
+      val even = m.groupValues[1].last().digitToInt() % 2 == 0
+      val asked = m.groupValues[2] == "even"
+      return (if (even == asked) "Yes, " else "No, ") + "${m.groupValues[1]} is ${if (even) "even" else "odd"}"
+    }
+    GCD_LCM.matchEntire(t)?.let { m ->
+      val a = java.math.BigInteger(m.groupValues[2])
+      val b = java.math.BigInteger(m.groupValues[3])
+      val g = a.gcd(b)
+      val lcm = m.groupValues[1].let { it == "lcm" || it.contains("multiple") }
+      return if (lcm) {
+        if (g.signum() == 0) "0" else "${a.multiply(b).divide(g)} (lowest common multiple of $a and $b)"
+      } else "$g (highest common factor of $a and $b)"
+    }
+    FACTORS.matchEntire(t)?.let { m ->
+      val n = m.groupValues[1].toLong()
+      if (n < 1) return null
+      val small = mutableListOf<Long>()
+      val large = mutableListOf<Long>()
+      var d = 1L
+      while (d * d <= n) {
+        if (n % d == 0L) {
+          small += d
+          if (d != n / d) large.add(0, n / d)
+        }
+        d++
+      }
+      val all = small + large
+      if (all.size > 60) return "${all.size} factors: ${all.take(30).joinToString(", ")} and more"
+      return "${all.size} factors: ${all.joinToString(", ")}"
+    }
+    AFFORD.matchEntire(t)?.let { m ->
+      val price = number(m.groupValues[1]) ?: return null
+      val money = number(m.groupValues[2]) ?: return null
+      if (price.signum() <= 0) return null
+      val count = money.divide(price, 0, RoundingMode.DOWN)
+      val left = money.subtract(price.multiply(count))
+      return "$count, with ${show(left)} left over (${show(count)} × ${show(price)} = ${show(price.multiply(count))})"
     }
     ROUND.matchEntire(t)?.let { m ->
       val n = number(m.groupValues[1]) ?: return null

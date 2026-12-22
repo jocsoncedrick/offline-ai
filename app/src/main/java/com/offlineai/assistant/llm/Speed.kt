@@ -20,12 +20,12 @@ internal object Speed {
   private val HOURS = Regex("$NUM\\s*(?:hours?|hrs?|h)\\b(?:\\s*(?:and\\s*)?(\\d{1,2})\\s*(?:minutes?|mins?))?")
   private val MINUTES = Regex("(?<![\\d.])$NUM\\s*(?:minutes?|mins?)\\b")
   private val ASKS_TIME = Regex("\\b(?:how long|how much time|how many (?:hours|minutes)|travel time|driving time|journey time|time (?:to|it takes|needed))\\b")
-  private val ASKS_SPEED = Regex("\\b(?:what speed|which speed|how fast|average speed|speed (?:do|did|would|should|needed|is needed|to)|km/h do|mph do)\\b")
+  private val ASKS_SPEED = Regex("^(?:what(?:'s| is| was) )?(?:my |the )?(?:average )?speed\\b|\\bspeed (?:if|when|for)\\b|\\b(?:what speed|which speed|how fast|average speed|speed (?:do|did|would|should|needed|is needed|to)|km/h do|mph do)\\b")
   private val ASKS_DISTANCE = Regex("\\b(?:how far|what distance|how many (?:km|kilomet(?:re|er)s|miles))\\b")
   // The distance has to be one that is travelled: "drive 140 km", "a 140 km trip", "140 km away",
   // not "before the 80 km zone".
   private val TRAVELLED =
-    Regex("(?:drive|driving|travel|travelling|traveling|go|going|walk|walking|run|running|cycle|cycling|ride|riding|fly|flying|cover|covering|do|did|drove|walked|ran|rode|flew|trip of|journey of|distance of|is|of)\\s+(?:a\\s+|the\\s+)?$NUM\\s*(?:km|kms|kilomet|mi)|$NUM\\s*(?:km|kms|kilomet(?:re|er)s?|mi|miles?)\\s+(?:drive|trip|journey|walk|run|ride|flight|away|distance|road trip)\\b")
+    Regex("(?:drive|driving|travel|travelling|traveling|go|going|walk|walking|run|running|cycle|cycling|ride|riding|fly|flying|cover|covering|do|did|drove|walked|ran|rode|flew|trip of|journey of|distance of|is|of|for)\\s+(?:a\\s+|the\\s+)?$NUM\\s*(?:km|kms|kilomet|mi)|$NUM\\s*(?:km|kms|kilomet(?:re|er)s?|mi|miles?)\\s+(?:drive|trip|journey|walk|run|ride|flight|away|distance|road trip)\\b")
   private val MC = MathContext(20, RoundingMode.HALF_EVEN)
   private val KM_PER_MILE = BigDecimal("1.609344")
 

@@ -328,4 +328,62 @@ class WorkedOutTest {
     assertEquals("0.375", result("3/8 كرقم عشري"))
     assertEquals("139.7 cm", result("تلفزيون 55 بوصة كم سم؟"))
   }
+
+  @Test
+  fun perItemAffordDailyLeaveByAndNumberChecks() {
+    assertEquals("150", result("I paid 450 for 3 tickets, how much per ticket?"))
+    assertTrue(result("A pizza costs 45 and I have 200, how many can I buy?").startsWith("4, with 20 left over"))
+    assertTrue(result("I have 500 and a ticket is 65, how many tickets can I get?").startsWith("7, with 45 left over"))
+    assertEquals("49", result("I sleep 7 hours a night, how many hours a week?"))
+    assertEquals("1095", result("I drink 3 coffees a day, how many a year?"))
+    assertEquals("1:00 pm", result("My flight is at 3 pm, I need 2 hours at the airport, when do I leave?"))
+    assertEquals("8:45 am", result("The meeting is at 9:30 am and it takes 45 minutes to drive, when should I leave?"))
+    assertEquals("Yes, 97 is a prime number", result("Is 97 a prime number?"))
+    assertTrue(result("Is 91 prime?").startsWith("No, 91 is not a prime number"))
+    assertTrue(result("GCD of 48 and 180").startsWith("12"))
+    assertTrue(result("LCM of 4 and 6").startsWith("12"))
+    assertEquals("9 factors: 1, 2, 3, 4, 6, 9, 12, 18, 36", result("Factors of 36"))
+    assertNull(WorkedOut.find("I have 3 kids aged 5, 8 and 12, what should I cook?"))
+  }
+
+  @Test
+  fun perItemAffordDailyAndLeaveByInArabic() {
+    assertEquals("150", result("دفعت 450 درهم على 3 تذاكر، كم سعر التذكرة؟"))
+    assertTrue(result("معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟").startsWith("4, with 20 left over"))
+    assertEquals("49", result("أنام 7 ساعات في الليلة، كم ساعة في الأسبوع؟"))
+    assertEquals("1:00 pm", result("رحلتي الساعة 3 مساء وأحتاج ساعتين في المطار، متى أخرج؟"))
+    assertEquals("8:45 am", result("موعدي الساعة 9:30 صباحا ويستغرق الطريق 45 دقيقة، متى أغادر؟"))
+  }
+
+  @Test
+  fun percentWordReverseVatVerbsShapesAndSpeed() {
+    // "7 percent of 1,250,000" was once answered "0%".
+    assertEquals("87500", result("What's 7 percent of 1,250,000?"))
+    // "Reverse VAT on 1050" was once the VAT added on top (52.50).
+    assertTrue(result("Reverse VAT on 1050").startsWith("1000 before VAT"))
+    assertTrue(result("1050 minus VAT").startsWith("1000 before VAT"))
+    assertEquals("170", result("Subtract 30 from 200"))
+    assertEquals("245", result("What is 15 squared plus 20?"))
+    assertTrue(result("Divide 1000 by 7").startsWith("142.857"))
+    assertTrue(result("Area of a circle with radius 5").startsWith("78.539"))
+    assertTrue(result("Circumference of a circle with diameter 10").startsWith("31.415"))
+    assertEquals("28", result("Perimeter of a 10 by 4 rectangle"))
+    assertTrue(result("Speed if I drove 300 km in 2.5 hours").startsWith("120 km/h"))
+    assertTrue(result("What was my average speed for 300 km in 2.5 hours?").startsWith("120 km/h"))
+    assertTrue(result("How many days old am I if I was born on 1995-03-10?").contains("days from 1995-03-10 to today"))
+  }
+
+  @Test
+  fun moneyAndEverydayWordings() {
+    // The discount was once dropped: 157.50 instead of 126.
+    assertTrue(result("How much is 20% off 150 plus VAT?").startsWith("126"))
+    assertEquals("42000", result("I earn 12000 a month and spend 8500, how much do I save a year?"))
+    assertTrue(result("My car does 12 km per liter and petrol is 2.85, how much for 300 km?").contains("71.25"))
+    assertEquals("14", result("I need 2 eggs per cake, how many eggs for 7 cakes?"))
+    assertEquals("2", result("If 3 workers take 6 days, how long for 9 workers?"))
+    assertTrue(result("Bought a phone for 3200 and sold it for 2700, what's the loss percent?").startsWith("down 15.63%"))
+    assertTrue(result("A shirt was 150, now 120, what's the discount?").startsWith("down 20%"))
+    assertEquals("240000", result("I walk 8000 steps a day, how many in a month?"))
+    assertEquals("4000", result("Salary 9500, rent 4000, food 1500, what's left?"))
+  }
 }
