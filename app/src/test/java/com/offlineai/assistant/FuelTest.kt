@@ -21,7 +21,7 @@ class FuelTest {
 
   @Test
   fun otherConversionsAreUnchanged() {
-    assertEquals("3.10685596118667 mi", Calculator.evaluate("5 km to mi"))
+    assertEquals("3.1069 mi", Calculator.evaluate("5 km to mi"))
     assertEquals("12.5", Calculator.evaluate("100 / 8"))
   }
 }

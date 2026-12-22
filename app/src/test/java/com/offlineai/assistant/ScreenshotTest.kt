@@ -329,7 +329,7 @@ class ScreenshotTest {
               "| Item | Each month |\n|---|---|\n| Rent | 5,000 AED |\n| School fees | 2,400 AED |\n" +
               "| Groceries | 1,800 AED |\n\nThe flat is **111.5 m²**.",
             now,
-            calculations = listOf("1200 sqft to m2 = 111.483648 m2"),
+            calculations = listOf("1200 sqft to m2 = 111.4836 m2"),
           ),
           canRegenerate = true,
           speaking = false,

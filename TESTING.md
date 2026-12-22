@@ -378,3 +378,9 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
 22. **Day of the week:** ask "What day of the week is 1 January 2031?" (Wednesday).
 23. **What's new:** after installing over the old build, the What's new card shows once, starting
     with worked-out sums.
+24. **Ramadan:** ask "How many days until Ramadan?" and "كم يوم باقي على رمضان؟". The phone should
+    count to Monday 8 February 2027 (from 22 Dec that is 48 days).
+25. **Shift hours:** ask "How many hours is my shift from 9:15 am to 5:40 pm?" (8 hours 25 minutes).
+26. **Height:** ask "What is 5 feet 8 inches in cm?" (172.72 cm, never 20.32 cm).
+27. **Average:** ask "What is the average of 85, 90 and 78?" (84.33).
+28. **Percent of what:** ask "30 is 20% of what?" (150).
