@@ -964,4 +964,20 @@ class WorkedOutTest {
     assertTrue(r("أنام من 11:30 مساء إلى 6 صباحا، كم ساعة أنام؟").startsWith("6 hours 30 minutes"))
     assertEquals("500", r("كم كيلومتر أقدر أقطع بـ 40 لتر إذا السيارة تستهلك 8 لتر لكل 100 كم؟"))
   }
+
+  @Test fun coffeesADayForAMonth() {
+    assertEquals("3 * 15 * 30", WorkedOut.find("I drink 3 coffees a day at 15 AED each, how much do I spend in a month?")?.expression)
+  }
+  @Test fun fuelPer100ForATrip() {
+    assertEquals("fuel cost for 450 km at 8 l/100km and 2.9 per litre", WorkedOut.find("My car uses 8 liters per 100 km and petrol is 2.9 AED a liter, how much for 450 km?")?.expression)
+  }
+  @Test fun monthsToPayOff() {
+    assertEquals("ceil(3600 / 300)", WorkedOut.find("A phone costs 3600 AED, I pay 300 a month, how many months?")?.expression)
+  }
+  @Test fun savingPercentIsWhatIsLeft() {
+    assertEquals("2500 as a percent of 9000", WorkedOut.find("I earn 9000 a month and spend 6500, what percent do I save?")?.expression)
+  }
+  @Test fun arabicMonthlyRentForAYear() {
+    assertEquals("4500 * 12", WorkedOut.find("كم أدفع في السنة إذا كان الإيجار 4500 درهم شهريا؟")?.expression)
+  }
 }

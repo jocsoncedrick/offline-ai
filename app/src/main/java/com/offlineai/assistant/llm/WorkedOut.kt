@@ -1126,6 +1126,23 @@ object WorkedOut {
   /** "8 hours a day, 22 days a month, how many hours?" is "8 * 22". */
   private val HOURS_DAY_DAYS =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:a|per|each)\\s+day\\b[,\\s]+(?:and\\s+|for\\s+)?(\\d+)\\s+days\\s+(?:a|per|each|in a)\\s+(?:month|week)\\b[^?!\\d]{0,20}?\\bhow many hours\\b")
+  /** "I earn 9000 a month and spend 6500, what percent do I save?" is "2500 as a percent of 9000". */
+  private val EARN_SPEND_SAVE_PCT =
+    Regex("(?i)\\b(?:earn|make|get paid|salary is|income is)\\s+(?:aed\\s*)?(\\d[\\d,]*)\\b[^?!\\d]{0,25}?\\b(?:spend|spent|use|pay out)\\s+(?:aed\\s*)?(\\d[\\d,]*)\\b")
+  /** "3 coffees a day at 15 AED each, how much a month?" is "3 * 15 * 30". */
+  private val N_A_DAY_AT_EACH =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+[a-z ]{1,25}?\\s+(?:a|per|each)\\s+day\\s+(?:at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:each|a piece|apiece)?\\b[^?!\\d]{0,40}?\\b(?:a|per|in a|each|every)\\s+(week|month|year)\\b")
+  /** "A phone costs 3600, I pay 300 a month, how many months?" is "ceil(3600 / 300)". */
+  private val PAY_MONTHLY_HOW_MANY =
+    Regex("(?i)\\b(?:costs?|is|price is|owe)\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,25}?\\b(?:pay|paying|save|saving)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s+(?:a|per|each|every)\\s+(month|week)\\b[^?!\\d]{0,10}?\\bhow many\\s+\\3s\\b")
+  /** "uses 8 liters per 100 km, petrol is 2.9 a liter, how much for 450 km?" is the fuel cost phrase. */
+  private val FUEL_PER_100_TRIP =
+    Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(?:liters|litres|l)\\s*(?:per|/|every)\\s*100\\s*km\\b[^?!\\d]{0,40}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(?:aed|dhs)?\\s*(?:a|per|/)\\s*(?:liter|litre|l)\\b[^?!\\d]{0,25}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*km\\b")
+  /** "الإيجار 4500 درهم شهريا" with "كم أدفع في السنة" is "4500 * 12". */
+  private val AR_MONTHLY =
+    Regex("(?i)(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم|aed)?\\s*(?:شهريا|شهرياً|في الشهر|بالشهر|كل شهر)(?!\\p{L})")
+  private val AR_YEAR_ASK =
+    Regex("(?i)(?:كم|how much|what do i pay)[^؟?\\d]{0,25}(?:في السنة|سنويا|سنوياً|بالسنة|في العام)(?!\\p{L})")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1776,6 +1793,17 @@ object WorkedOut {
     }
     if (numCount in 2..3) ONE_IF_N_COST.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) HOURS_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2]}" }
+    if (numCount == 2 && Regex("(?i)\\b(?:percent|percentage)\\b|%").containsMatchIn(t) && Regex("(?i)\\bsav(?:e|ing)\\b").containsMatchIn(t)) EARN_SPEND_SAVE_PCT.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "").toLongOrNull(); val b = m.groupValues[2].replace(",", "").toLongOrNull()
+      if (a != null && b != null && a > b) return "${a - b} as a percent of $a"
+    }
+    if (numCount == 2) N_A_DAY_AT_EACH.find(t)?.let { m ->
+      val days = when (m.groupValues[3].lowercase()) { "week" -> 7; "month" -> 30; else -> 365 }
+      return "${m.groupValues[1]} * ${m.groupValues[2].replace(",", "")} * $days"
+    }
+    if (numCount == 2) PAY_MONTHLY_HOW_MANY.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
+    if (numCount == 4) FUEL_PER_100_TRIP.find(t)?.let { m -> return "fuel cost for ${m.groupValues[3]} km at ${m.groupValues[1]} l/100km and ${m.groupValues[2]} per litre" }
+    if (numCount == 1 && AR_YEAR_ASK.containsMatchIn(t)) AR_MONTHLY.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * 12" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
