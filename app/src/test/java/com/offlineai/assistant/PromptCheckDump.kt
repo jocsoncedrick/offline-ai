@@ -161,6 +161,9 @@ class PromptCheckDump {
     calc("calc-shift", "How many hours is my shift from 9:15 am to 5:40 pm?")
     calc("calc-average-ar", "ما هو متوسط درجاتي 85 و 90 و 78؟")
     calc("calc-shift-ar", "كم ساعة من 9:15 صباحا إلى 5:40 مساء؟")
+    calc("calc-speed", "How long does it take to drive 140 km at 120 km/h?")
+    calc("calc-pay", "If I earn 45 AED an hour and work 8 hours a day for 22 days, how much do I earn?")
+    calc("calc-pay-ar", "أكسب 45 درهم في الساعة 8 ساعات يوميا لمدة 22 يوم، كم أكسب؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
