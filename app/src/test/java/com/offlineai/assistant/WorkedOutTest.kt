@@ -653,6 +653,15 @@ class WorkedOutTest {
     assertEquals("25", r("If a car does 14 km per litre, how many litres for 350 km?"))
     assertTrue(r("What is 18% tip on a 320 AED bill split between 4?").startsWith("94.40 each"))
     assertTrue(r("My salary went from 9000 to 10350, what percent raise is that?").startsWith("up 15%"))
+    // The same in Arabic.
+    assertEquals("1350", r("أشرب 3 أكواب قهوة في اليوم بسعر 15 درهم، كم في الشهر؟"))
+    assertEquals("13:35", r("عندي 45 دقيقة للغداء تبدأ الساعة 12:50، متى أرجع؟"))
+    assertEquals("5400", r("أدفع 1800 درهم رسوم مدرسة لكل فصل، 3 فصول في السنة، كم في السنة؟"))
+    assertEquals("787.5", r("خصم 30% على 1250 درهم ثم خصم إضافي 10%، كم السعر؟"))
+    assertEquals("40", r("دفعت 480 درهم مقابل 12 شهر نتفليكس، كم في الشهر؟"))
+    assertEquals("1555.56", r("قرض 50000 بفائدة ثابتة 4% لمدة 3 سنوات، كم القسط الشهري؟"))
+    assertEquals("25", r("سيارة تمشي 14 كم لكل لتر، كم لتر أحتاج لـ 350 كم؟"))
+    assertTrue(r("الفاتورة 320 درهم مع بقشيش 18% مقسمة على 4، كم على كل شخص؟").startsWith("94.40 each"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }
