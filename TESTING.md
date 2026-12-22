@@ -359,3 +359,13 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
 12. **Large text:** set the phone's font size to the largest. Settings should still fit, with
     choices wrapping onto new lines.
 13. **Cheque words:** ask "write 1250.50 AED in words". Check the English and the Arabic.
+14. **WhatsApp chat:** export a group chat from WhatsApp (without media) and share the .zip or
+    .txt into the app. Ask "What did we decide?". The answer should use the latest messages.
+15. **Subtitles:** share an .srt or .vtt file and ask for a summary. It should not mention timings.
+16. **TalkBack:** turn on TalkBack, ask a question, and listen. It should say "Writing your answer"
+    and then "Your answer is ready".
+17. **Backup with a password:** in the side menu, Back up chats to a file, type a password twice
+    and save. Then Restore chats from that file: it should ask for the password, refuse a wrong
+    one, and open with the right one. Note how long saving and opening take.
+18. **Quick switch back:** while the model is loaded, switch to another app for a few seconds and
+    come back. Asking again should not reload the model.
