@@ -32,6 +32,19 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Hours worked less a break, months to clear a debt and a taxi's price per km before its starting charge.
+      Regex("(?:اشتغلت|عملت|دوامي|الدوام|شفتي|نوبتي|أشتغل|اشتغل)\\s+من\\s+(?=\\d)") to " worked from ",
+      Regex("مع\\s+(?:استراحة|استراحه|بريك|راحة)\\s+(?:غداء\\s+|الغداء\\s+)?(?:لمدة\\s+|مدتها\\s+)?(?:ساعة|ساعه)") to " with a 1 hour break ",
+      Regex("مع\\s+(?:استراحة|استراحه|بريك|راحة)\\s+(?:غداء\\s+|الغداء\\s+)?(?:لمدة\\s+|مدتها\\s+)?(?:ساعتين)") to " with a 2 hour break ",
+      Regex("مع\\s+(?:استراحة|استراحه|بريك|راحة)\\s+(?:غداء\\s+|الغداء\\s+)?(?:لمدة\\s+|مدتها\\s+)?(?:نص|نصف)\\s+(?:ساعة|ساعه)") to " with a 30 minute break ",
+      Regex("مع\\s+(?:استراحة|استراحه|بريك|راحة)\\s+(?:غداء\\s+|الغداء\\s+)?(?:لمدة\\s+|مدتها\\s+)?(\\d{1,3})\\s*(?:دقيقة|دقائق|دقيقه)") to " with a $1 minute break ",
+      Regex("(?:عل[يّ]+|عليه)\\s+(?:دين|ديون|مبلغ)\\s+(\\d[\\d,.]*)") to " i owe $1 ",
+      Regex("(?:عندي\\s+)?(?:قرض|سلفة|سلفه)\\s+(?:ب\\s*|بقيمة\\s+)?(\\d[\\d,.]*)(?=[^،,?؟%]{0,30}(?:أدفع|ادفع|أسدد|اسدد|أقسط|اقسط|أرجع|ارجع))") to " a loan of $1 ",
+      Regex("و?(?:أدفع|ادفع|أسدد|اسدد|أسدّد|أقسط|اقسط|أرجع|ارجع)\\s+(?=\\d)") to " and pay ",
+      Regex("كم\\s+(?:شهر|شهرا|شهراً|أشهر|اشهر|شهور)\\s+(?:حتى|عشان|لين|إلى\\s+أن|الى\\s+ان)\\s+(?:أخلص|اخلص|أسدد|اسدد|يخلص|أنتهي|انتهي)") to " how many months to clear it ",
+      Regex("كم\\s+(?:شهر|شهرا|شهراً|أشهر|اشهر|شهور)\\s+(?:أحتاج|احتاج|يحتاج|يلزمني)") to " how many months to clear it ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:درهم\\s+)?(?:لكل|عن كل|في كل|لل)\\s*(?:كم|كيلو(?:متر)?)\\s+(?:زائد|زايد|\\+|و)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s*(?:فتح\\s+(?:ال)?عداد|فتحة\\s+(?:ال)?عداد|رسوم\\s+(?:ال)?ركوب|بداية|أجرة\\s+البداية)?") to " $2 AED plus $1 per km ",
+      Regex("(?<!\\p{L})(?:لمسافة|ل\\s*مسافة|ل)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:كم|كيلو(?:متر)?)") to " for $1 km ",
       // A meeting's start and length, pay by the hour, a share of pay saved, a recipe and part of an hour.
       Regex("(\\d{1,3})\\s*(?:دقيقة|دقائق)\\s+(?:كم\\s+)?(?:جزء|كسر)\\s+من\\s+الساعة") to " $1 minutes as a fraction of an hour ",
       Regex("(اجتماع|الاجتماع|موعد|الموعد|درس|الدرس|حصة|الحصة|محاضرة|المحاضرة|فيلم|الفيلم|مباراة|المباراة)\\s+(?:في\\s+)?الساعة\\s+(?=\\d)") to " $1 at ",
@@ -600,7 +613,7 @@ object WorkedOut {
   /** "Electricity costs 0.38 per kWh, how much for 450 kWh?" is "0.38 * 450". */
   private val UNIT_PRICE =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|each|/|for (?:one|1|each|every))\\s+(kwh|units?|litres?|liters?|kg|kilos?|hours?|nights?|days?|kms?|gb|minutes?|sqm|square met(?:re|er)s?|met(?:re|er)s?|sq ?ft|square feet|kilowatt hours?)\\b")
-  private val UNIT_PRICE_ASK = Regex("(?i)\\btotal\\s*\\?|\\b(?:what(?:'s| is) the total|in total)\\b|\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b")
+  private val UNIT_PRICE_ASK = Regex("(?i)\\btotal\\s*\\?|\\b(?:what(?:'s| is) the total|in total)\\b|\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b|,\\s*(?:for\\s+)?\\d+(?:\\.\\d+)?\\s*(?:kms?|kilomet\\w*)\\s*\\?\\s*$")
 
   /** "The flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?" is "2:45 pm + 7 hours 20 minutes". */
   private val LEAVES_TAKES =
@@ -709,6 +722,23 @@ object WorkedOut {
     Regex("(?i)\\bwith\\s+(?:a\\s+)?($NUM)\\s*(?:litres?|liters?|l)\\b[^?!]{0,30}?\\b(?:at|using|uses?|doing)\\s+($NUM)\\s*(?:litres?|liters?|l)\\s*(?:per|/|every|for every)\\s*100\\s*km")
   private val RANGE_ASK = Regex("(?i)\\b(?:how many (?:km|kms|kilomet\\w*)|how far)\\b")
   /** "I sleep from 11:30 pm to 6 am, how many hours?" */
+  /** A taxi's starting charge named after the price per km: "1.97 per km plus 5 AED flag fall". */
+  private val RATE_THEN_BASE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|a|an|/)\\s*(kms?|kilomet\\w*)\\s+(?:plus|\\+|and)\\s+(?:a\\s+|an\\s+)?(?:aed\\s*)?($NUM)(?!\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|an?|/)\\s)\\s*(?:aed|dhs|dirhams?)?(?:\\s+(?:flag\\s*-?\\s*fall|starting (?:fare|charge|fee)|start(?:ing)? fee|base fare|booking fee|pick-?up fee|minimum fare))?")
+  /** "5 AED flag fall plus 1.97 per km" reads as "5 AED plus 1.97 per km". */
+  private val BASE_WORDS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:flag\\s*-?\\s*fall|starting (?:fare|charge|fee)|start(?:ing)? fee|base fare|booking fee|pick-?up fee)(?=\\s+(?:plus|\\+|and|then)\\b)")
+  /** "I owe 6000 and pay 450 a month, how many months?" is "ceil(6000 / 450)". */
+  private val OWE_PAY =
+    Regex("(?i)\\b(?:owe|debt (?:of|is)|loan(?: of| is)?|borrowed|balance (?:of|is))\\s+(?:aed\\s*)?($NUM)\\b[^?!%]{0,40}?\\bpay(?:ing)?\\s+(?:back\\s+|off\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a|per|each|every)\\s+month\\b")
+  private val MONTHS_ASK = Regex("(?i)\\b(?:how many months|how long)\\b")
+  /** Clock times from the start to the end of a working day: "worked 7:45 am to 6:10 pm". */
+  private val WORK_SPAN =
+    Regex("(?i)\\b(?:from|worked|work|working|shift(?:\\s+is|\\s+was)?)\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)\\s*(?:to|until|till|-)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)")
+  /** A break taken off the hours worked: "with a 1 hour break", "minus a 45 minute lunch break". */
+  private val BREAK =
+    Regex("(?i)\\b(?:with|minus|less|including|and|excluding)\\s+(?:a\\s+|an\\s+)?(?:(half an|an|\\d+(?:\\.\\d+)?)[\\s-]*(hours?|hrs?|h)(?:\\s*(?:and\\s+)?(\\d{1,2})[\\s-]*(?:minutes?|mins?))?|(\\d{1,3})[\\s-]*(?:minutes?|mins?))[\\s-]+(?:lunch\\s+|tea\\s+|prayer\\s+|unpaid\\s+)?break\\b")
+
   private val FROM_TO_TIME =
     Regex("(?i)\\bfrom\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\s+(?:to|until|till)\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))")
   private val HOURS_ASK = Regex("(?i)\\b(?:how many hours|how long|how much sleep|hours of sleep)\\b")
@@ -960,8 +990,31 @@ object WorkedOut {
   private val TO_AED_AT =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:usd|us dollars?|dollars?|eur|euros?|gbp|pounds?|inr|rupees?|php|pesos?)\\s+(?:in|to|into)\\s+(?:aed|dirhams?)\\s+(?:at|with a rate of|at a rate of)\\s+($NUM)\\b")
 
+  /** "Worked 7:45 am to 6:10 pm with a 1 hour break" is "625 minutes - 60 minutes", so 9 hours 25 minutes. */
+  private fun workedLessBreak(t: String, b: MatchResult): String? {
+    val w = WORK_SPAN.find(t) ?: return null
+    val g = w.groupValues
+    fun clock(h: String, m: String, half: String): Int? {
+      val hour = h.toInt()
+      if (hour !in 1..12) return null
+      return (hour % 12 + if (half.lowercase() == "pm") 12 else 0) * 60 + (if (m.isEmpty()) 0 else m.toInt())
+    }
+    val start = clock(g[1], g[2], g[3]) ?: return null
+    val end = clock(g[4], g[5], g[6]) ?: return null
+    val span = Math.floorMod(end - start, 24 * 60)
+    val bg = b.groupValues
+    val pause = if (bg[4].isNotEmpty()) bg[4].toInt() else {
+      val hours = when (bg[1].lowercase()) { "an" -> 1.0; "half an" -> 0.5; else -> bg[1].toDoubleOrNull() ?: return null }
+      Math.round(hours * 60).toInt() + (bg[3].toIntOrNull() ?: 0)
+    }
+    if (span == 0 || pause <= 0 || pause >= span) return null
+    return "$span minutes - $pause minutes"
+  }
+
   internal fun everyday(text: String): String {
     var t = text
+    t = RATE_THEN_BASE.replace(t) { m -> "${m.groupValues[3]} AED plus ${m.groupValues[1]} per ${m.groupValues[2]}" }
+    t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
     if (LEFT_ASK.containsMatchIn(t)) PERCENTS_OFF_BASE.find(t)?.let { m ->
       val shares = Regex("(?i)($NUM)\\s*%").findAll(m.groupValues[2]).map { it.groupValues[1] }.toList()
       if (shares.isNotEmpty() && Regex(NUM).findAll(m.groupValues[2]).count() == shares.size) {
@@ -1178,7 +1231,11 @@ object WorkedOut {
       EACH_WAY.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * 2 * ${m.groupValues[3]}" }
     }
     if (RANGE_ASK.containsMatchIn(t)) FUEL_RANGE.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]} * 100" }
+    if (HOURS_ASK.containsMatchIn(t)) BREAK.find(t)?.let { b -> workedLessBreak(t, b)?.let { return it } }
     if (HOURS_ASK.containsMatchIn(t)) FROM_TO_TIME.find(t)?.let { m -> return "hours between ${m.groupValues[1]} and ${m.groupValues[2]}" }
+    if (MONTHS_ASK.containsMatchIn(t) && !t.contains("%")) OWE_PAY.find(t)?.let { m ->
+      return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})"
+    }
     LOSES_YEARLY.find(t)?.let { m ->
       val years = AFTER_YEARS.find(t)?.groupValues?.get(1)
       val prices = Regex("(?i)(?<![\\d.])($NUM)(?!\\s*%|\\s*years?|\\d)").findAll(t)
