@@ -434,7 +434,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   // "Remember that …" was kept for every chat: offer Undo in case it wasn't meant to be.
   LaunchedEffect(remembered) {
     val fact = remembered ?: return@LaunchedEffect
-    vm.rememberedShown()
+    // Cleared only once the note has gone: clearing it first would restart this effect and
+    // cancel the note before it shows.
     val result =
       snackbar.showSnackbar(
         message = context.getString(R.string.remembered),
@@ -442,6 +443,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         duration = androidx.compose.material3.SnackbarDuration.Long,
       )
     if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoRemember(fact)
+    vm.rememberedShown()
   }
 
   // Keep the newest message in view.
