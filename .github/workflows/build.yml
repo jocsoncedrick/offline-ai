@@ -73,6 +73,13 @@ jobs:
             echo "::error title=Build error::${msg}"
           done
 
+      - name: Peek at the LiteRT-LM API (scratch branch, never merge)
+        if: always()
+        run: |
+          aar=$(find ~/.gradle/caches -name "litertlm-android-*.aar" | head -1); echo "AAR $aar"
+          mkdir -p /tmp/peek && cd /tmp/peek && unzip -o -q "$aar" classes.jar && unzip -o -q classes.jar
+          find . -name "*.class" | grep -iE "Speculat|EngineConfig|ConversationConfig|Mtp|Draft" | sed 's/.class$//' | while read c; do echo "=== $c"; javap -p -cp . "${c#./}" | head -60; done
+          echo "--- all classes"; find . -name "*.class" | sed 's/.class$//' | sort | head -200
       - name: Name the app file
         run: cp app/build/outputs/apk/release/app-release.apk OfflineAI.apk
 
