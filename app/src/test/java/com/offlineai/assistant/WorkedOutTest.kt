@@ -221,4 +221,17 @@ class WorkedOutTest {
     assertTrue(result("كم يوم عمل حتى 31 يناير؟").contains("working days"))
     assertTrue(result("ما هو تاريخ اليوم؟").endsWith("(today)"))
   }
+
+  @Test
+  fun everydayWordingsForHoursAveragesAndWordSigns() {
+    assertEquals("6 hours 45 minutes (6.75 hours), running past midnight", WorkedOut.find("I sleep at 11:30 pm and wake up at 6:15 am, how long did I sleep?")?.result)
+    assertEquals("55 minutes", WorkedOut.find("I left home at 7:10 am and arrived at 8:05 am, how long was the drive?")?.result)
+    assertTrue(WorkedOut.find("My kids are 4, 7 and 10, what's their average age?")!!.result.startsWith("7 "))
+    assertTrue(WorkedOut.find("What is the average age of 4, 7 and 10")!!.result.startsWith("7 "))
+    assertTrue(WorkedOut.find("I paid 120, 80 and 45 for groceries this week, what's the total?")!!.result.startsWith("245"))
+    assertEquals(null, WorkedOut.find("From 2019, 2020 and 2021 sales, what is the total revenue?"))
+    assertTrue(WorkedOut.find("What is 1/3 plus 1/4?")!!.result.startsWith("7/12"))
+    assertEquals("12.5", WorkedOut.find("What is 100 divided by 8?")?.result)
+    assertEquals("175", WorkedOut.find("What is 250 minus 75?")?.result)
+  }
 }

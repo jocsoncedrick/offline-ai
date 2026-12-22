@@ -200,8 +200,51 @@ object WorkedOut {
     return t
   }
 
+  private const val CLOCK = "\\d{1,2}(?::\\d{2})?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.)?"
+  private val SLEEP_WAKE =
+    Regex(
+      "(?i)\\b(?:sleep|slept|go to bed|went to bed|start(?:ed)?|leave|left|begin|began)(?:\\s+(?!at\\b)[a-z]+)?\\s+(?:at\\s+)?($CLOCK)\\b" +
+        ".*?\\b(?:wake up|woke up|wake|get up|got up|finish(?:ed)?|end(?:ed)?|arrive[d]?|stop(?:ped)?)(?:\\s+(?!at\\b)[a-z]+)?\\s+(?:at\\s+)?($CLOCK)",
+    )
+  private val HOW_LONG = Regex("(?i)\\bhow (?:long|many hours|many minutes|much time)\\b")
+  private val LIST_THEN_AVERAGE =
+    Regex(
+      "(?i)\\b(\\d+(?:\\.\\d+)?(?:\\s*,\\s*\\d+(?:\\.\\d+)?)*(?:,?\\s+and\\s+\\d+(?:\\.\\d+)?))\\b" +
+        "[^?\\d]{0,40}?\\b(?:what(?:'s| is) )?(?:the |their |my |our )?(average|mean|total|sum)\\b",
+    )
+  private val AVERAGE_NOUN =
+    Regex("(?i)\\b(average|mean|total|sum) (?:age|ages|score|scores|mark|marks|grade|grades|price|prices|cost|costs|height|weight|time|times|speed|temperature) of\\b")
+  private val WORD_SIGN = Regex("(?i)(?<=\\d)\\s+(plus|minus|divided by)\\s+(?=\\d)")
+
+  /**
+   * Everyday wordings rewritten into the forms the calculator knows: "I sleep at 11:30 pm and
+   * wake up at 6:15 am, how long" is "how long from 11:30 pm to 6:15 am"; "my kids are 4, 7 and
+   * 10, what's their average age" is "average of 4, 7 and 10"; "1/3 plus 1/4" is "1/3 + 1/4".
+   */
+  internal fun everyday(text: String): String {
+    var t = text
+    if (HOW_LONG.containsMatchIn(t)) {
+      SLEEP_WAKE.find(t)?.let { m -> return "how long from ${m.groupValues[1].trim()} to ${m.groupValues[2].trim()}" }
+    }
+    t = AVERAGE_NOUN.replace(t) { "${it.groupValues[1]} of" }
+    LIST_THEN_AVERAGE.find(t)?.let { m ->
+      // Years are a list of dates, not numbers to add up: "2019, 2020 and 2021 sales".
+      val years = Regex("\\d+").findAll(m.groupValues[1]).all { it.value.length == 4 && it.value.toInt() in 1900..2100 }
+      if (!years) return "${m.groupValues[2].lowercase()} of ${m.groupValues[1]}"
+    }
+    t =
+      WORD_SIGN.replace(t) {
+        when (it.groupValues[1].lowercase()) {
+          "plus" -> " + "
+          "minus" -> " - "
+          else -> " / "
+        }
+      }
+    return t
+  }
+
   private fun search(question: String): Result? {
-    val q = NaturalDates.toIso(namedDays(plainNumbers(question.trim())))
+    val q = NaturalDates.toIso(namedDays(plainNumbers(everyday(question.trim()))))
     if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
