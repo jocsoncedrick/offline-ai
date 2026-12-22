@@ -18,13 +18,22 @@ class RememberThisTest {
 
   @Test
   fun findsTheFactInArabic() {
-    assertEquals("أنني نباتي.", RememberThis.fact("تذكر أنني نباتي"))
+    assertEquals("أنا نباتي.", RememberThis.fact("تذكر أنني نباتي"))
     assertEquals("سيارتي سوزوكي سويفت.", RememberThis.fact("من فضلك تذكّر أن سيارتي سوزوكي سويفت"))
+  }
+
+  @Test
+  fun keepsOnlyTheFirstSentence() {
+    assertEquals("I'm vegetarian.", RememberThis.fact("Remember that I'm vegetarian. Suggest a dinner for tonight"))
+    assertEquals("My doctor is Dr. Aisha at Mediclinic.", RememberThis.fact("Remember that my doctor is Dr. Aisha at Mediclinic. Thanks!"))
+    assertEquals("I live near St. Regis.", RememberThis.fact("Remember that I live near St. Regis"))
+    assertEquals("سيارتي بيضاء.", RememberThis.fact("تذكر أن سيارتي بيضاء. ما أفضل زيت لها؟"))
   }
 
   @Test
   fun ignoresMessagesThatAreNotFacts() {
     assertNull(RememberThis.fact("Remember that film we talked about?"))
+    assertNull(RememberThis.fact("Remember that film we talked about? It was great."))
     assertNull(RememberThis.fact("Do you remember my name?"))
     assertNull(RememberThis.fact("remember to buy milk"))
     assertNull(RememberThis.fact("How do I remember that many names?"))
