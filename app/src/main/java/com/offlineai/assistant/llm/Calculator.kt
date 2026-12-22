@@ -57,7 +57,7 @@ object Calculator {
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {
       val (amount, convert, unit) = conversion
-      return evaluate(amount).let { format(convert(BigDecimal(it))) } + " " + unit
+      return evaluate(amount).let { formatConversion(convert(BigDecimal(it))) } + " " + unit
     }
     val value =
       try {
@@ -102,6 +102,20 @@ object Calculator {
         return null
       }
     return value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " " + code
+  }
+
+  /**
+   * A converted amount is a measurement, so it is shown to 4 decimal places (or 4 significant
+   * figures below 1): "3.1069 mi", not "3.10685596118667 mi", which the model tends to copy out
+   * in full.
+   */
+  internal fun formatConversion(value: BigDecimal): String {
+    if (value.signum() == 0) return "0"
+    val abs = value.abs()
+    val rounded =
+      if (abs >= BigDecimal.ONE) value.setScale(4, java.math.RoundingMode.HALF_UP)
+      else value.round(java.math.MathContext(4, java.math.RoundingMode.HALF_UP))
+    return format(rounded)
   }
 
   internal fun format(value: BigDecimal): String {

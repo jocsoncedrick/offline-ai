@@ -13,8 +13,8 @@ class MoreUnitsTest {
 
   @Test
   fun goldWeights() {
-    assertEquals("23.3276076 g", Calculator.evaluate("2 tola to g"))
-    assertEquals("31.1034768 g", Calculator.evaluate("1 troy oz to g"))
+    assertEquals("23.3276 g", Calculator.evaluate("2 tola to g"))
+    assertEquals("31.1035 g", Calculator.evaluate("1 troy oz to g"))
     assertEquals("1 g", Calculator.evaluate("5 carats to g"))
   }
 

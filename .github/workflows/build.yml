@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -98,9 +99,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          built=$(TZ=Asia/Dubai date '+%-d %b %Y, %-I:%M %p')
+          {
+            echo "Latest test build of Off-Grid AI, built $built (Dubai time) from ${GITHUB_SHA::7}. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."
+            echo
+            echo "Latest changes:"
+            gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50" \
+              --jq '[.[] | select(.merged_at != null)] | sort_by(.merged_at) | reverse | .[:10][] | "- \(.title) (#\(.number))"' || true
+          } > notes.md
           gh release delete test-build --cleanup-tag --yes || true
           gh release create test-build OfflineAI.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Off-Grid AI test build" \
-            --notes "Latest test build of Off-Grid AI. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."
+            --notes-file notes.md

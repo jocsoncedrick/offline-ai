@@ -564,6 +564,21 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   out on the phone (`Ages.kt` WEEKDAY).
 - What's new card is now version 4 (#272): it leads with worked-out sums, word counts and the mobile
   data question; saved answers, scanned PDFs and Undo were taken off to keep 9.
+- Date ranges with no year (#275, `NaturalDates.kt`): "21 December to 8 January" is one stretch
+  across the new year, not 248 working days.
+- Dates counted from today (#276, `Dates.kt` RELATIVE and AGO): "90 days from today", "2 weeks
+  after 10 January", "30 days ago", in Arabic too.
+- Age from a birth year alone (#277, `Ages.kt` BORN_IN_YEAR): gives both possible ages.
+- No-digit questions (#278, `WorkedOut.NO_NUMBER_NEEDED`): the time in another city, the time
+  difference, days until Ramadan or Eid and today's Hijri date are worked out too. Any other
+  question with no digits is still left to the model.
+- Times and lengths of time (#279, `llm/Durations.kt`): hours between clock times, adding lengths
+  of time, and a clock time plus a length of time.
+- Heights and list sums (#280, `Units.kt` FEET_INCHES, `llm/Stats.kt`): "5 feet 8 inches in cm" is
+  one length (it used to give the wrong "8 inches" answer); averages, totals, roots, rounding and
+  raises by a percent.
+- The whole from a percent (#281, `Percents.kt` WHOLE and FRACTION, `Units.kt` HOW_MANY): "30 is 20%
+  of what", "3/4 as a percent", "how many minutes in 3.5 hours".
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
