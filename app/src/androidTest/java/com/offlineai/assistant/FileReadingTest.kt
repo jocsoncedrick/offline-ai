@@ -198,6 +198,51 @@ class FileReadingTest {
     assertTrue(text, text.contains("launch moves to Thursday"))
   }
 
+  /** A PDF whose pages are only pictures, like one from a scanner app. */
+  private fun scannedPdf(pageCount: Int): ByteArray {
+    val doc = android.graphics.pdf.PdfDocument()
+    repeat(pageCount) { i ->
+      val picture = android.graphics.Bitmap.createBitmap(595, 842, android.graphics.Bitmap.Config.ARGB_8888)
+      val paper = android.graphics.Canvas(picture)
+      paper.drawColor(android.graphics.Color.WHITE)
+      val ink = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; textSize = 40f }
+      paper.drawText("Invoice ${i + 1}  AED 1,250", 60f, 120f, ink)
+      paper.drawRect(60f, 200f, 535f, 260f, ink)
+      val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, i + 1).create())
+      page.canvas.drawBitmap(picture, 0f, 0f, null)
+      doc.finishPage(page)
+      picture.recycle()
+    }
+    val out = ByteArrayOutputStream()
+    doc.writeTo(out)
+    doc.close()
+    return out.toByteArray()
+  }
+
+  @Test fun aScannedPdfArrivesAsAPictureOfItsFirstPage() {
+    val r = read("Scanned invoice.pdf", scannedPdf(1))
+    assertTrue(r.toString(), r is AttachResult.Added)
+    val added = r as AttachResult.Added
+    assertTrue(added.attachment.isImage)
+    assertTrue(added.note.orEmpty(), added.note.orEmpty().contains("scan"))
+    val bytes = app.attachments.imageBytes(added.attachment)!!
+    val picture = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    assertEquals(1024, maxOf(picture.width, picture.height))
+    // The black box drawn on the page shows up dark, and the paper around it is white.
+    val x = picture.width / 2
+    val y = (230f / 842f * picture.height).toInt()
+    assertTrue(android.graphics.Color.red(picture.getPixel(x, y)) < 80)
+    assertTrue(android.graphics.Color.red(picture.getPixel(x, picture.height - 10)) > 200)
+    app.attachments.delete(listOf(added.attachment))
+  }
+
+  @Test fun aLongerScanSaysOnlyTheFirstPageIsRead() {
+    val r = read("Scanned contract.pdf", scannedPdf(3)) as AttachResult.Added
+    assertTrue(r.attachment.isImage)
+    assertTrue(r.note.orEmpty(), r.note.orEmpty().contains("3 pages"))
+    app.attachments.delete(listOf(r.attachment))
+  }
+
   @Test fun readsAContactCardWithOnlyAFamilyName() {
     val card = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Haddad;Sara;;;\r\nTEL:+971500000000\r\nEND:VCARD\r\n"
     val text = textOf(read("Sara.vcf", card.toByteArray()))

@@ -1,7 +1,10 @@
 package com.offlineai.assistant.chat
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.offlineai.assistant.Languages
@@ -194,15 +197,50 @@ class AttachmentStore(private val context: Context) {
         } ?: return AttachResult.Problem(say(R.string.attach_file_not_opened))
       val clean = text.replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
       if (clean.isEmpty()) {
-        return AttachResult.Problem(
-          say(R.string.attach_pdf_scan, name)
-        )
+        // A scanned PDF has pictures of pages and no text: the AI looks at its first page instead.
+        return scannedPage(uri, name, pages) ?: AttachResult.Problem(say(R.string.attach_pdf_scan, name))
       }
       saved(name, clean.take(MAX_TEXT_CHARS), cut = pages > MAX_PDF_PAGES || clean.length > MAX_TEXT_CHARS)
     } catch (e: Exception) {
       AttachResult.Problem(say(R.string.attach_protected_or_damaged, name))
     }
   }
+
+  /**
+   * The first page of a scanned PDF drawn as a picture, sized like an attached photo, or null when
+   * the phone can't draw it.
+   */
+  private fun scannedPage(uri: Uri, name: String, pages: Int): AttachResult? =
+    try {
+      context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+        PdfRenderer(fd).use { pdf ->
+          if (pdf.pageCount == 0) return null
+          pdf.openPage(0).use { page ->
+            val longest = max(page.width, page.height).coerceAtLeast(1)
+            val scale = MAX_IMAGE_SIDE.toFloat() / longest
+            val bitmap =
+              Bitmap.createBitmap(
+                (page.width * scale).toInt().coerceAtLeast(1),
+                (page.height * scale).toInt().coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+              )
+            // PDF pages are drawn on a clear background, so paint it white like paper first.
+            bitmap.eraseColor(Color.WHITE)
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            val att = Attachment(UUID.randomUUID().toString(), name, true)
+            fileFor(att).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            bitmap.recycle()
+            val count = maxOf(pages, pdf.pageCount)
+            val note =
+              if (count > 1) say(R.string.attach_pdf_scan_first_page, name, count.toString())
+              else say(R.string.attach_pdf_scan_page, name)
+            AttachResult.Added(att, note)
+          }
+        }
+      }
+    } catch (e: Exception) {
+      null
+    }
 
   private fun addWord(uri: Uri, name: String): AttachResult {
     return try {

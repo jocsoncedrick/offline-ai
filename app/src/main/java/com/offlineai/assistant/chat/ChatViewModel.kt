@@ -257,8 +257,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       for (uri in uris.take(room)) {
         when (val r = store.addFile(uri)) {
           is AttachResult.Added -> {
-            if (!keep(r.attachment)) {
-              notes.add(words(R.string.one_recording))
+            val why = refusal(r.attachment)
+            if (why != null) {
+              store.delete(listOf(r.attachment))
+              notes.add(why)
               continue
             }
             _pending.value = _pending.value + r.attachment
@@ -283,11 +285,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
    * (and says so) when [a] was not kept.
    */
   private fun keep(a: Attachment): Boolean {
-    if (!a.isAudio || _pending.value.none { it.isAudio }) return true
+    val why = refusal(a) ?: return true
     store.delete(listOf(a))
-    _notice.value = words(R.string.one_recording)
+    _notice.value = why
     return false
   }
+
+  /**
+   * Why [a] can't join the message, or null when it can: the model hears one recording and looks
+   * at one picture at a time (a scanned PDF arrives as a picture of its first page).
+   */
+  private fun refusal(a: Attachment): String? =
+    when {
+      a.isAudio && _pending.value.any { it.isAudio } -> words(R.string.one_recording)
+      a.isImage && _pending.value.any { it.isImage } -> words(R.string.one_photo)
+      else -> null
+    }
 
   /**
    * Photos and files put back for an earlier message that is being edited. They still belong
