@@ -345,4 +345,13 @@ class WorkedOutTest {
     assertEquals("9 factors: 1, 2, 3, 4, 6, 9, 12, 18, 36", result("Factors of 36"))
     assertNull(WorkedOut.find("I have 3 kids aged 5, 8 and 12, what should I cook?"))
   }
+
+  @Test
+  fun perItemAffordDailyAndLeaveByInArabic() {
+    assertEquals("150", result("دفعت 450 درهم على 3 تذاكر، كم سعر التذكرة؟"))
+    assertTrue(result("معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟").startsWith("4, with 20 left over"))
+    assertEquals("49", result("أنام 7 ساعات في الليلة، كم ساعة في الأسبوع؟"))
+    assertEquals("1:00 pm", result("رحلتي الساعة 3 مساء وأحتاج ساعتين في المطار، متى أخرج؟"))
+    assertEquals("8:45 am", result("موعدي الساعة 9:30 صباحا ويستغرق الطريق 45 دقيقة، متى أغادر؟"))
+  }
 }
