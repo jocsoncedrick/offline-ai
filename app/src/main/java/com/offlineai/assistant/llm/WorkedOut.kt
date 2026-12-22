@@ -18,7 +18,7 @@ object WorkedOut {
   // Helpers that need no number in the question: the time in another city, and days until a
   // named Islamic date. Anything else with no digits is left to the model.
   private val NO_NUMBER_NEEDED =
-    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$", RegexOption.IGNORE_CASE)
+    Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$|^(?:is |was |will )?(?:this year|it) (?:be )?a leap year|^how many days (?:are |is )?(?:there )?in (?:this month|january|february|march|april|may|june|july|august|september|october|november|december)$", RegexOption.IGNORE_CASE)
   private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   data class Result(val expression: String, val result: String)
@@ -46,6 +46,9 @@ object WorkedOut {
       Regex("(?:ال)?مجموع\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " total of ",
       Regex("(?:ال)?جذر\\s+(?:ال)?تربيعي\\s+(?:لـ|ل)?\\s*") to " square root of ",
       Regex("(\\d)\\s*(?:هي|هو|تساوي|يساوي)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*من\\s+(?:كم|أي\\s+رقم|ماذا)") to "$1 is $2% of what",
+      Regex("(?:^|\\s)هل\\s+(?:سنة|عام)?\\s*(\\d{4})\\s+(?:هي\\s+|هو\\s+)?(?:سنة|عام)\\s+كبيس(?:ة|ه)?") to " is $1 a leap year ",
+      Regex("كم\\s+(?:يوما?|أيام)\\s+في\\s+(?:شهر\\s+)?(?:فبراير|شباط)\\s*(\\d{4})?") to " how many days in february $1 ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*%\\s*من\\s+(?=\\d|درهم|دراهم)") to "$1% of ",
       Regex("زيادة\\s+(?:بنسبة\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|في|ل)\\s*") to " a $1% raise on ",
       Regex("خصم\\s+(?:بنسبة\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من)\\s*") to " $1% off ",
       Regex("لتر\\s*(?:لكل|في|/)\\s*(?:ال)?100\\s*(?:كم|كيلو(?:متر)?)") to " l/100km ",

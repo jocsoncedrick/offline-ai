@@ -32,8 +32,28 @@ internal object Dates {
   private val AGO = Regex("^(\\d{1,5}) $UNIT ago\\??$")
 
   /** The answer if [text] is a date sum, or null if it is not one. */
+  private val LEAP = Regex("^(?:is |was |will )?(?:(\\d{4}) |this year |it )?(?:be )?a leap year\\??$")
+  private val MONTH_DAYS = Regex("^how many days (?:are |is )?(?:there )?in (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|this month)(?: (?:of )?(\\d{4}))?\\??$")
+  private val MONTHS = linkedMapOf(
+    "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4, "may" to 5, "jun" to 6,
+    "jul" to 7, "aug" to 8, "sep" to 9, "oct" to 10, "nov" to 11, "dec" to 12,
+  )
+
   fun evaluate(text: String, today: LocalDate = LocalDate.now()): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    LEAP.matchEntire(t)?.let { m ->
+      val year = m.groupValues[1].ifEmpty { today.year.toString() }.toInt()
+      return if (java.time.Year.isLeap(year.toLong())) "Yes, $year is a leap year: February has 29 days and the year 366"
+      else "No, $year is not a leap year: February has 28 days and the year 365"
+    }
+    MONTH_DAYS.matchEntire(t)?.let { m ->
+      val month = MONTHS.entries.firstOrNull { m.groupValues[1].startsWith(it.key) }?.value
+        ?: (if (m.groupValues[1] == "this month") today.monthValue else return null)
+      // With no year, the next such month: February asked in December is next February.
+      val year = m.groupValues[2].toIntOrNull() ?: if (month < today.monthValue) today.year + 1 else today.year
+      val ym = java.time.YearMonth.of(year, month)
+      return "${ym.lengthOfMonth()} days in ${ym.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)} $year"
+    }
     // "90 days from today", "2 weeks after 2027-01-10" and "30 days ago" are date sums too.
     RELATIVE.matchEntire(t)?.let { m ->
       val base = when (m.groupValues[4]) {

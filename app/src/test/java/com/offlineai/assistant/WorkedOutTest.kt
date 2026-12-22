@@ -145,4 +145,12 @@ class WorkedOutTest {
     assertNull(WorkedOut.find("how many people in a family"))
     assertNull(WorkedOut.find("how many miles in a kilogram"))
   }
+
+  @Test
+  fun leapYearsAndPercentsOfMoneyInArabic() {
+    assertTrue(result("هل 2028 سنة كبيسة؟").startsWith("Yes, 2028"))
+    assertEquals("29 days in February 2028", result("كم يوم في فبراير 2028؟"))
+    assertEquals("187.50 AED", result("كم 15% من 1250 درهم؟"))
+    assertEquals("100", result("ما هي 20% من 500؟"))
+  }
 }
