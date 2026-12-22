@@ -192,9 +192,9 @@ object Prompts {
       QuickAction.GRAMMAR -> {
         val output =
           if (options[QuickOptions.GRAMMAR_CHANGES] == QuickOptions.GRAMMAR_CHANGES_LIST) {
-            "Give the corrected text first, with no quotation marks around it. Then add a short list headed \"Changes:\" " +
-              "with each correction as \"old → new\" and a few words on why. Every change in the list must already be made in " +
-              "the corrected text above it. If nothing needed fixing, say so in one sentence instead."
+            "First write a short list headed \"Changes:\" with each correction as \"old → new\" and a few words on why. " +
+              "Then write \"Corrected text:\" on its own line, followed by the whole text with every listed change made, " +
+              "with no quotation marks around it. If nothing needed fixing, say so in one sentence instead."
           } else {
             "Give only the corrected text, with no explanation and no quotation marks around it."
           }
