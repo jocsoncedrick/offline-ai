@@ -1,5 +1,6 @@
 package com.offlineai.assistant
 
+import com.offlineai.assistant.chat.BackupLock
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatBackup
 import com.offlineai.assistant.chat.ChatMessage
@@ -114,5 +115,24 @@ class ChatBackupTest {
     val noTemplates = ByteArrayOutputStream()
     ChatBackup.write(noTemplates, chats, tempDir(), "[]")
     assertNull(ChatBackup.read(ByteArrayInputStream(noTemplates.toByteArray()), tempDir(), tempDir())?.templates)
+  }
+
+  @Test fun aLockedBackupRestoresWithItsPassword() {
+    val chats = tempDir()
+    saveChat(chats, chat("a", "Trip to Oman", 10))
+    val out = ByteArrayOutputStream()
+    BackupLock.lock(out, "falcon-2026".toCharArray()).use { ChatBackup.write(it, chats, tempDir()) }
+    val locked = out.toByteArray()
+    assertTrue(BackupLock.isLocked(locked))
+    // Without unlocking, it isn't a backup the app can read.
+    assertNull(ChatBackup.read(ByteArrayInputStream(locked), tempDir(), tempDir()))
+
+    val newChats = tempDir()
+    val result =
+      BackupLock.unlock(ByteArrayInputStream(locked), "falcon-2026".toCharArray()).use {
+        ChatBackup.read(it, newChats, tempDir())
+      }
+    assertEquals(1, result?.added)
+    assertEquals("Trip to Oman", readChat(newChats, "a").title)
   }
 }

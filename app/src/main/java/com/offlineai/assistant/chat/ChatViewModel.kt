@@ -26,6 +26,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Holds the chat that is open on screen and talks to the AI engine. */
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
@@ -538,13 +540,28 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     super.onCleared()
   }
 
-  /** Saves every chat to the file the person picked, then says how it went. */
-  fun backup(uri: android.net.Uri, onDone: (String) -> Unit) {
+  /**
+   * Saves every chat to the file the person picked, locked with [password] if they chose one,
+   * then says how it went.
+   */
+  fun backup(uri: android.net.Uri, password: CharArray? = null, onDone: (String) -> Unit) {
     viewModelScope.launch {
       val message =
         try {
-          val out = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
-          val count = out.use { repository.backupTo(it, app.templates.toJson()) }
+          val count =
+            withContext(Dispatchers.IO) {
+              val raw = app.contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+              val out =
+                try {
+                  if (password == null) raw else BackupLock.lock(raw, password)
+                } catch (e: Exception) {
+                  raw.close()
+                  throw e
+                } finally {
+                  password?.fill(' ')
+                }
+              out.use { repository.backupTo(it, app.templates.toJson()) }
+            }
           if (count == 1) words(R.string.backup_one) else words(R.string.backup_many, count.toString())
         } catch (e: Exception) {
           words(R.string.backup_failed)
@@ -553,13 +570,62 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  /** Adds the chats from a backup file the person picked, then says how it went. */
-  fun restore(uri: android.net.Uri, onDone: (String) -> Unit) {
+  /**
+   * Adds the chats from a backup file the person picked, then says how it went. A backup locked
+   * with a password calls [onNeedsPassword] when [password] is missing or doesn't open it, and the
+   * screen asks for it and calls this again.
+   */
+  fun restore(
+    uri: android.net.Uri,
+    password: CharArray? = null,
+    onNeedsPassword: (wrong: Boolean) -> Unit = {},
+    onDone: (String) -> Unit,
+  ) {
     viewModelScope.launch {
       val message =
         try {
-          val input = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
-          val result = input.use { repository.restoreFrom(it) }
+          val opened =
+            withContext(Dispatchers.IO) {
+              val raw =
+                java.io.BufferedInputStream(
+                  app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
+                )
+              try {
+                raw.mark(BackupLock.HEAD_BYTES)
+                val head = ByteArray(BackupLock.HEAD_BYTES)
+                var got = 0
+                while (got < head.size) {
+                  val n = raw.read(head, got, head.size - got)
+                  if (n < 0) break
+                  got += n
+                }
+                raw.reset()
+                when {
+                  !BackupLock.isLocked(head.copyOf(got)) -> raw
+                  password == null -> {
+                    raw.close()
+                    null
+                  }
+                  else ->
+                    try {
+                      BackupLock.unlock(raw, password)
+                    } catch (e: BackupLock.WrongPassword) {
+                      raw.close()
+                      null
+                    }
+                }
+              } catch (e: Exception) {
+                raw.close()
+                throw e
+              } finally {
+                password?.fill(' ')
+              }
+            }
+          if (opened == null) {
+            onNeedsPassword(password != null)
+            return@launch
+          }
+          val result = opened.use { repository.restoreFrom(it) }
           val newTemplates = result?.templates?.let { app.templates.addFromBackup(it) } ?: 0
           val templateNote =
             when (newTemplates) {

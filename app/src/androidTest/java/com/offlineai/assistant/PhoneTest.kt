@@ -2,33 +2,38 @@ package com.offlineai.assistant
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.hasTestTag
-import com.offlineai.assistant.ui.MESSAGE_BOX_TAG
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,18 +41,17 @@ import androidx.test.services.storage.TestStorage
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.model.Models
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import com.offlineai.assistant.ui.BACKUP_PASSWORD_AGAIN_TAG
+import com.offlineai.assistant.ui.BACKUP_PASSWORD_TAG
+import com.offlineai.assistant.ui.MESSAGE_BOX_TAG
 import java.io.File
-import androidx.compose.ui.test.performImeAction
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.Lifecycle
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -312,6 +316,38 @@ class PhoneTest {
     compose.onNodeWithText("Saved answers").assertExists()
     compose.onNodeWithContentDescription("Back to chats").performClick()
     waitForText("Saved answers (1)")
+  }
+
+  /** Backing up asks about a password and only lets a long enough, matching one through. */
+  @Test fun backupAsksForAnOptionalPassword() {
+    withStandInModel()
+    useStandIn { "The Louvre Abu Dhabi is closed on Mondays." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    typeAndSend(box, "Is the Louvre Abu Dhabi open on Monday?")
+    waitForText("closed on Mondays")
+    waitOrFail("the answer to finish") { shows("More options") }
+    compose.onNodeWithContentDescription("Chat history and settings").performClick()
+    waitForText("Back up chats to a file")
+    compose.onNodeWithText("Back up chats to a file").performClick()
+    waitForText("Protect the backup with a password?")
+    compose.onNodeWithText("Save without password").assertIsEnabled()
+    compose.onNode(hasTestTag(BACKUP_PASSWORD_TAG)).performTextInput("abc")
+    waitForText("Use at least 6 characters.")
+    compose.onNodeWithText("Save with password").assertIsNotEnabled()
+    compose.onNode(hasTestTag(BACKUP_PASSWORD_TAG)).performTextInput("defgh")
+    compose.onNode(hasTestTag(BACKUP_PASSWORD_AGAIN_TAG)).performTextInput("abcdefgx")
+    waitForText("The two passwords are different.")
+    compose.onNodeWithText("Save with password").assertIsNotEnabled()
+    compose.onNode(hasTestTag(BACKUP_PASSWORD_AGAIN_TAG)).performTextClearance()
+    compose.onNode(hasTestTag(BACKUP_PASSWORD_AGAIN_TAG)).performTextInput("abcdefgh")
+    waitOrFail("the save button to turn on") {
+      compose.onAllNodes(hasText("Save with password") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    }
+    picture("k1-backup-password")
+    compose.onNodeWithText("Cancel").performClick()
+    waitOrFail("the password question to close") { !shows("Protect the backup with a password?") }
   }
 
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
