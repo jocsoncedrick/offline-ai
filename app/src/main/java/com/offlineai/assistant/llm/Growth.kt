@@ -14,7 +14,7 @@ import java.math.RoundingMode
  */
 internal object Growth {
   private val TRIGGER = Regex("\\b(sav(?:e|es|ed|ing|ings)|invest(?:ed|ing|ment|s)?|deposit(?:ed|ing|s)?|grows?|growing|compound(?:ed|ing)?|worth|put(?:ting)? (?:in|away)|add(?:ed|ing|s)?)\\b")
-  private val NOT_HERE = Regex("\\b(loan|mortgage|emi|instal(?:l)?ments?|payments?|vat|tip|split|discount|off)\\b")
+  private val NOT_HERE = Regex("\\b(loan|mortgage|emi|instal(?:l)?ments?|payments?|vat|tip|split|discount|off|loses?|lost|depreciat\\w*|drops?|falls?|decreas\\w*|declin\\w*)\\b")
   private const val NUM = "([0-9][0-9,]*(?:\\.[0-9]+)?)"
   private const val CUR = "(?:\\s*(?:aed|dhs?|dirhams?|usd|\\$|eur|€|gbp|£|sar|riyals?))?"
   private val RATE = Regex("$NUM\\s*%\\s*(?:a year|per year|yearly|annual(?:ly)?|p\\.?a\\.?|interest|return)?")

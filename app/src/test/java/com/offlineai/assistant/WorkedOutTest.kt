@@ -620,4 +620,22 @@ class WorkedOutTest {
     // Nothing to compare with: an empty answer, or a time of day.
     assertTrue(!WorkedOut.differs(minus, ""))
   }
+
+  @Test
+  fun taxiFaresValueLostBatteryHourlyPaySharesAndSalaryPercents() {
+    fun r(q: String) = WorkedOut.find(q)!!.result
+    assertEquals("51.6", r("A taxi costs 12 AED plus 2.2 per km, how much for 18 km?"))
+    assertTrue(r("If a car loses 15% of its value each year, what is a 90000 AED car worth after 3 years?").startsWith("55271.25"))
+    assertTrue(r("My phone battery drops 12% an hour, how long will 80% last?").startsWith("6 hours 40 minutes"))
+    assertEquals("378", r("What is 15% of 2400 plus 5% VAT?"))
+    assertEquals("1687.5", r("I earn 45 AED an hour, how much for 37.5 hours a week?"))
+    assertTrue(r("I paid 180 for 4 people, one person owes how much?").startsWith("45 each"))
+    assertTrue(r("If my salary is 12000 and rent is 4500, what percent goes on rent?").startsWith("37.5%"))
+    assertEquals("51.6", r("التاكسي 12 درهم زائد 2.2 درهم لكل كم، كم التكلفة لمسافة 18 كم؟"))
+    assertTrue(r("سيارة تفقد 15% من قيمتها كل سنة، كم قيمة سيارة بـ 90000 درهم بعد 3 سنوات؟").startsWith("55271.25"))
+    assertTrue(r("راتبي 12000 والإيجار 4500، كم نسبة الإيجار من الراتب؟").startsWith("37.5%"))
+    assertTrue(r("دفعت 180 درهم عن 4 أشخاص، كم على كل شخص؟").startsWith("45"))
+    // Savings that grow are still savings.
+    assertTrue(r("50000 saved at 6% for 10 years, how much will it be worth?").contains("89542.38"))
+  }
 }
