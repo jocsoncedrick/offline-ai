@@ -596,10 +596,15 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             onQueryChange = { findQuery = it },
             current = findIndex,
             total = findMatches.size,
+            // Stepping between matches closes the keyboard, so more of the chat shows.
             onOlder = {
+              keyboard?.hide()
               if (findMatches.isNotEmpty()) findIndex = (findIndex - 1 + findMatches.size) % findMatches.size
             },
-            onNewer = { if (findMatches.isNotEmpty()) findIndex = (findIndex + 1) % findMatches.size },
+            onNewer = {
+              keyboard?.hide()
+              if (findMatches.isNotEmpty()) findIndex = (findIndex + 1) % findMatches.size
+            },
             onClose = closeFind,
           )
         }
