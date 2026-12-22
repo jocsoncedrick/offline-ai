@@ -185,4 +185,14 @@ class WorkedOutTest {
     assertEquals("30000", result("كم 2% من 1.5 مليون؟"))
     assertNull(WorkedOut.find("The 50k run is on Saturday"))
   }
+
+  @Test
+  fun halvesTimesSavingsAndChangesInArabic() {
+    assertEquals("187.5", result("كم نصف 375؟"))
+    assertEquals("2500", result("كم ضعف 1250؟"))
+    assertTrue(result("كم الساعة في لندن؟").contains("لندن"))
+    assertTrue(result("كم الساعة في مانيلا عندما تكون 9:30 صباحا في دبي؟").startsWith("09:30 in دبي is 13:30 in مانيلا"))
+    assertTrue(result("إذا وفرت 1500 درهم في الشهر، كم شهر حتى أجمع 20000؟").startsWith("14 months"))
+    assertTrue(result("ارتفع الإيجار من 60000 إلى 66000، كم النسبة؟").startsWith("up 10%"))
+  }
 }
