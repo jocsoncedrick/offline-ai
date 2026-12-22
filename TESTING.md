@@ -21,7 +21,7 @@ issue #3.
 - [ ] Back up chats to a file, save it to Downloads. Delete all chats, then Restore chats
       from a backup: the chats, their photos and their files come back.
 - [ ] Restore the same backup again: "Your chats were already up to date."
-- [ ] Restore a file that isn't a backup (any other zip): "That file isn't an Offline AI
+- [ ] Restore a file that isn't a backup (any other zip): "That file isn't an Off-Grid AI
       backup."
 - [ ] Save a template, back up, delete the template, restore: the template comes back and
       the message says "Added 1 saved template."
@@ -29,7 +29,7 @@ issue #3.
       to the list without sending.
 - [ ] Save a chat as PDF from its menu: the PDF opens and shows the whole chat.
 - [ ] Save a chat as Word from its menu: the .docx opens in Word or Google Docs, with "You:" and
-      "Offline AI:" in bold and Arabic lines running right to left.
+      "Off-Grid AI:" in bold and Arabic lines running right to left.
 - [ ] Keep chats set to 7 days: chats not opened for longer go away, pinned ones stay. The
       line under it shows how many chats there are and how much room they take.
 - [ ] Search chats for a word from an old answer: tapping the result opens the chat at that
@@ -49,18 +49,18 @@ issue #3.
 - [ ] Save a long web page as .html and attach it: the AI gets its words, not its code.
 - [ ] Attach an e-book (.epub) without DRM and ask about a chapter: the chapters come through in
       order. A shop-locked e-book says it is locked.
-- [ ] In Chrome, share a page to "Ask Offline AI": the page title and address go into the
+- [ ] In Chrome, share a page to "Ask Off-Grid AI": the page title and address go into the
       message box.
-- [ ] In the Gallery, share a photo to "Ask Offline AI": it's attached to the next message.
+- [ ] In the Gallery, share a photo to "Ask Off-Grid AI": it's attached to the next message.
 - [ ] Attach a LibreOffice file (.odt, .ods or .odp) and ask what is in it: text, sheet rows and
       slides come through like the Word, Excel and PowerPoint versions.
 - [ ] Attach a Rich Text file (.rtf, from WordPad or TextEdit): only its words come through, not
       formatting codes like \fonttbl.
 - [ ] In WhatsApp, open a chat, tap More > Export chat > Without media, and share it to
-      "Ask Offline AI"; then ask "Summarise this chat". A .zip of text files can also be attached.
+      "Ask Off-Grid AI"; then ask "Summarise this chat". A .zip of text files can also be attached.
 - [ ] Attach a calendar invite (.ics) from an email and a contact (.vcf) shared from Contacts:
       the AI answers "When and where is it?" and "What is the phone number?" from them.
-- [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Offline AI": it's attached
+- [ ] In Files or Gmail, share an Excel, PowerPoint or .epub file to "Ask Off-Grid AI": it's attached
       and read.
 - [ ] Attach a .txt file saved in Windows Notepad as "Unicode" (for example Arabic notes): the
       text comes through instead of "isn't a text file".
@@ -193,7 +193,7 @@ issue #3.
       notification shows.
 - [ ] Wait: a "Your answer is ready" notification arrives with the start of the answer. Tap it:
       the app opens on the finished answer.
-- [ ] With app lock on, the ready notification says only "Open Offline AI to read it."
+- [ ] With app lock on, the ready notification says only "Open Off-Grid AI to read it."
 - [ ] On the Samsung, try it with the battery set to "Optimised" and to "Unrestricted". Note
       whether the answer still finishes with the screen off.
 - [ ] If Android asks to allow notifications, say No once: the answer still finishes, with no
@@ -214,7 +214,7 @@ issue #3.
 - [ ] On a fresh install, the setup screen offers the language choice before the download.
 
 ## Voice notes and recordings
-- [ ] Share a WhatsApp voice note (.opus) to "Ask Offline AI": it is attached as a recording, and
+- [ ] Share a WhatsApp voice note (.opus) to "Ask Off-Grid AI": it is attached as a recording, and
       sending it with no words gets a short summary of what is said.
 - [ ] Attach an .mp3 or .m4a from Files: the first answer takes a little longer while the
       listening part of the model loads ("Getting ready to listen…"), later ones are quicker.
@@ -238,10 +238,10 @@ issue #3.
 - [ ] Close the app and open the chat again: the buttons are still there.
 
 ## Widget and quick settings
-- [ ] Press and hold the home screen, Widgets, Offline AI: add the widget. Tapping the bar opens a
+- [ ] Press and hold the home screen, Widgets, Off-Grid AI: add the widget. Tapping the bar opens a
       new chat; the microphone asks by voice; the red dot opens the recorder.
 - [ ] Switch the phone to dark mode: the widget turns dark and its text stays readable.
-- [ ] Pull down the quick settings panel, tap the pencil, add "Ask Offline AI": tapping it closes
+- [ ] Pull down the quick settings panel, tap the pencil, add "Ask Off-Grid AI": tapping it closes
       the panel and opens a new chat.
 
 ## Answer speed
@@ -270,9 +270,9 @@ issue #3.
 ## Phone assistant
 
 1. Settings, Phone assistant, tap **Open phone settings**.
-2. Choose Digital assistant app and pick Offline AI. On Samsung, also set Side button, Press and hold, to Digital assistant.
-3. Press and hold the side button: Offline AI should open on a new chat.
-4. Back in Settings the section should say Offline AI is your phone's assistant.
+2. Choose Digital assistant app and pick Off-Grid AI. On Samsung, also set Side button, Press and hold, to Digital assistant.
+3. Press and hold the side button: Off-Grid AI should open on a new chat.
+4. Back in Settings the section should say Off-Grid AI is your phone's assistant.
 
 ## Stop from the notification
 
@@ -300,7 +300,7 @@ issue #3.
 3. Tap Dismiss. The card should not come back.
 
 ## Sharing a web page
-1. In Chrome, open a news article, tap Share, and pick Offline AI.
+1. In Chrome, open a news article, tap Share, and pick Off-Grid AI.
 2. The message box should say "Summarise this page:" with the title and address. Tap send; the answer should be about that article.
 3. Turn automatic web search off in Settings and send a link again. The answer should say it hasn't seen the page, with a note under it.
 
@@ -312,14 +312,14 @@ issue #3.
    earlier message still shows its photo.
 ## Answer finishes after swiping the app away
 1. Ask something long, like "Write a 400-word story about a falcon".
-2. While it is writing, open recent apps and swipe Offline AI away.
+2. While it is writing, open recent apps and swipe Off-Grid AI away.
 3. The "Writing your answer" notification should stay, then change to "Your answer is ready".
 4. Tap it. The app opens on that chat with the whole answer.
 5. Open the app again while an answer is still being written after a swipe: it shows that chat
    and says the last answer is still being written; the answer appears when ready.
 
 ## Sharing several files at once
-1. In My Files, select two PDFs and share them to Offline AI. Both are attached.
+1. In My Files, select two PDFs and share them to Off-Grid AI. Both are attached.
 2. In Gallery, select three photos and share them. The first is attached, with a note that the
    AI looks at one photo at a time.
 3. Share a photo from an app that adds a caption. The caption is in the message box.
@@ -333,3 +333,29 @@ that the answering notification comes and goes. These steps check real files fro
 2. Attach it in the app. The note should show the text file under "File:" and count the photo.
 3. Do the same with a .tar.gz, and with a .7z locked with a password: the locked one should say
    it is locked. A .rar file should say to save it as .zip or .7z.
+
+## Added on 22 Dec 2026 (virtual phones only so far)
+The app is now called Off-Grid AI, with the new icon. These need the real phone and the real model.
+
+1. **Mobile data:** turn Wi-Fi off and start a model download. It should ask first and show the
+   size. Close the question: nothing starts. Ask again and allow it: the download starts.
+2. **Remember this:** say "Remember that I'm vegetarian". Start a new chat and ask for a quick
+   dinner idea: it should be vegetarian. Settings shows the fact and can delete it.
+3. **Long chat:** have a chat of 15 or more questions, then ask about something from the first
+   one. It should still know.
+4. **Faster answers:** time one question with the switch off and on (model screen). Keep it on
+   only if answers are quicker and just as good. The ⋯ menu under an answer shows the speed.
+5. **Hot phone and low battery:** with the phone hot (charging in the sun) or under 15% battery,
+   a notice should say answers may be slower or use more battery.
+6. **Find in this chat:** tap the search button at the top, type a word, and move with the arrows.
+7. **Saved answers:** save an answer from its ⋯ menu, then open Saved answers in the side menu.
+8. **Undo:** delete a chat from the side menu, then tap Undo. The chat comes back with its photos.
+9. **Fix grammar with "List the changes":** the answer lists the changes, then the corrected
+   text. Tap Copy corrected text and paste it somewhere: only the fixed text is pasted.
+10. **To-do list:** paste "renew emirates id before 15 jan, car service due, pay DEWA, book
+    dentist" and tap Make to-do list. All four should be in the list.
+11. **Scanned PDF:** attach a PDF from a scanner app (or a photo saved as PDF). A note says it is
+    a scan, and the AI should answer from what the first page shows.
+12. **Large text:** set the phone's font size to the largest. Settings should still fit, with
+    choices wrapping onto new lines.
+13. **Cheque words:** ask "write 1250.50 AED in words". Check the English and the Arabic.
