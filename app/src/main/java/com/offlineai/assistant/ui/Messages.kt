@@ -849,6 +849,25 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
   }
 }
 
+/** Says the phone is hot, so slower answers are not a surprise. [critical] is for a phone close to closing apps. */
+@Composable
+fun HotPhoneNotice(critical: Boolean, onDismiss: () -> Unit) {
+  Surface(
+    color = MaterialTheme.colorScheme.errorContainer,
+    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    shape = RoundedCornerShape(16.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+  ) {
+    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+      Text(
+        stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot),
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.got_it)) }
+    }
+  }
+}
+
 /** "Today", "Yesterday" or a date, centred above the first message of each day in a chat. */
 @Composable
 fun DayHeading(text: String) {
