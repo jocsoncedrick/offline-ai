@@ -128,6 +128,8 @@ object WebIntent {
     if (ARABIC_FRESH.containsMatchIn(t)) return WebNeed.GENERAL
     if (FRESH.containsMatchIn(t) || RECENT_YEAR.containsMatchIn(t)) return WebNeed.GENERAL
     if (TIME_BOUND.containsMatchIn(t) && TIME_NOUN.containsMatchIn(t)) return WebNeed.GENERAL
+    // Official rules and fees (visas, fines, tolls) change, and a small model often gets the figure wrong.
+    if (com.offlineai.assistant.chat.RulesQuestion.wanted(t)) return WebNeed.GENERAL
     return WebNeed.NONE
   }
 

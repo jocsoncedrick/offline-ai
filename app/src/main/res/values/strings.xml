@@ -80,7 +80,7 @@
     <string name="listening">Listening… tap the microphone when you are done.</string>
     <string name="reply_hint">Reply…</string>
     <string name="web_on">Web search on: every message is looked up when you\'re online.</string>
-    <string name="web_off_auto">Web search off: only news, weather and prices are looked up.</string>
+    <string name="web_off_auto">Web search off: only news, weather, prices and official rules such as visas and fines are looked up.</string>
     <string name="web_off">Web search off: answers come from what the AI already knows.</string>
     <string name="templates">Templates</string>
     <string name="templates_empty">Nothing saved yet. Tap one of your messages, then Save as template, or type something in the message box and save it here.</string>

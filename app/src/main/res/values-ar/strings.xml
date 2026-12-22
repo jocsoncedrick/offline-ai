@@ -79,7 +79,7 @@
     <string name="listening">أستمع… اضغط على الميكروفون عندما تنتهي.</string>
     <string name="reply_hint">رد…</string>
     <string name="web_on">البحث في الويب مفعّل: يُبحث عن كل رسالة عندما تكون متصلًا.</string>
-    <string name="web_off_auto">البحث في الويب متوقف: يُبحث فقط عن الأخبار والطقس والأسعار.</string>
+    <string name="web_off_auto">البحث في الويب متوقف: يُبحث فقط عن الأخبار والطقس والأسعار والقواعد الرسمية مثل التأشيرات والغرامات.</string>
     <string name="web_off">البحث في الويب متوقف: تأتي الإجابات مما يعرفه الذكاء الاصطناعي.</string>
     <string name="templates">القوالب</string>
     <string name="templates_empty">لا يوجد شيء محفوظ بعد. اضغط على إحدى رسائلك ثم «حفظ كقالب»، أو اكتب شيئًا في مربع الرسالة واحفظه هنا.</string>

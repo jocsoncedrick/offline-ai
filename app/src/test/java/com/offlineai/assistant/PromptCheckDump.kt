@@ -49,6 +49,7 @@ class PromptCheckDump {
 
     // Remember this: facts in Settings reach every chat.
     val withNotes = base + me.systemAddition()
+    val rules = base + AppConfig.RULES_PROMPT
     add("remember-dinner", "Suggest a quick dinner I can make tonight.", withNotes)
     add("remember-car", "When is my car usually due for its next service?", withNotes)
 
@@ -104,9 +105,10 @@ class PromptCheckDump {
     add("email-ar", Prompts.build(QuickAction.EMAIL, "اخبر المدير اني مريض اليوم ولن احضر، سأرسل الشهادة الطبية غدا", emptyMap(), null, me))
     steady("summarise-ar", Prompts.build(QuickAction.SUMMARISE, "أعلنت هيئة الطرق والمواصلات في دبي عن خطوط حافلات جديدة تبدأ الشهر المقبل. سيربط الخط X28 دبي مارينا بمدينة دبي للإنترنت كل 15 دقيقة في أوقات الذروة. وستبقى الأجرة كما هي وتدفع ببطاقة نول. وسيتوقف الخطان 84 و85 عن العمل.", mapOf(QuickOptions.SUMMARY to QuickOptions.SUMMARY_POINTS)))
     // Everyday UAE questions in plain chat.
-    add("uae-visa", "How many days do I have to leave the UAE after my visa is cancelled?")
-    add("uae-salik", "How much is a Salik toll gate charge?")
-    add("uae-fine", "What is the fine for using my phone while driving?")
+    add("uae-visa", "How many days do I have to leave the UAE after my visa is cancelled?", rules)
+    add("uae-salik", "How much is a Salik toll gate charge?", rules)
+    add("uae-fine", "What is the fine for using my phone while driving?", rules)
+    add("uae-fine-ar", "كم غرامة استخدام الهاتف أثناء القيادة؟", rules)
 
     // A WhatsApp chat export, made shorter the way the app reads it, then summed up.
     val whatsapp =
