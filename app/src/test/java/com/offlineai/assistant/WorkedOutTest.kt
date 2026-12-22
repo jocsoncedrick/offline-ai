@@ -964,4 +964,44 @@ class WorkedOutTest {
     assertTrue(r("أنام من 11:30 مساء إلى 6 صباحا، كم ساعة أنام؟").startsWith("6 hours 30 minutes"))
     assertEquals("500", r("كم كيلومتر أقدر أقطع بـ 40 لتر إذا السيارة تستهلك 8 لتر لكل 100 كم؟"))
   }
+
+  @Test fun coffeesADayForAMonth() {
+    assertEquals("3 * 15 * 30", WorkedOut.find("I drink 3 coffees a day at 15 AED each, how much do I spend in a month?")?.expression)
+  }
+  @Test fun fuelPer100ForATrip() {
+    assertEquals("fuel cost for 450 km at 8 l/100km and 2.9 per litre", WorkedOut.find("My car uses 8 liters per 100 km and petrol is 2.9 AED a liter, how much for 450 km?")?.expression)
+  }
+  @Test fun monthsToPayOff() {
+    assertEquals("ceil(3600 / 300)", WorkedOut.find("A phone costs 3600 AED, I pay 300 a month, how many months?")?.expression)
+  }
+  @Test fun savingPercentIsWhatIsLeft() {
+    assertEquals("2500 as a percent of 9000", WorkedOut.find("I earn 9000 a month and spend 6500, what percent do I save?")?.expression)
+  }
+  @Test fun arabicMonthlyRentForAYear() {
+    assertEquals("54000", result("كم أدفع في السنة إذا كان الإيجار 4500 درهم شهريا؟"))
+  }
+
+  @Test fun taxiStartFeeWrittenAfterTheAmount() {
+    assertEquals("12 + 2.5 * 18", WorkedOut.find("A taxi charges 12 AED start plus 2.5 per km, how much for 18 km?")?.expression)
+  }
+  @Test fun courseWithStudentDiscount() {
+    assertEquals("15% off 4500", WorkedOut.find("A course costs 4500 and I get a 15% student discount, what do I pay?")?.expression)
+  }
+  @Test fun videosAtFasterSpeed() {
+    assertEquals("107 minutes + 0 minutes", WorkedOut.find("I have 2 hours 40 minutes of videos to watch at 1.5x speed, how long will it take?")?.expression)
+  }
+
+  @Test fun salaryLessSpendingForAYear() {
+    assertEquals("(12000 - 9000) * 12", WorkedOut.find("My salary is 12000 and I spend 9000, how much do I save a year?")?.expression)
+  }
+  @Test fun pizzaSplitWithTip() {
+    assertEquals("split 48 between 5 with 10% tip", WorkedOut.find("A pizza costs 48 and we are 5 people, how much each with 10% tip?")?.expression)
+  }
+  @Test fun priceBeforeVatWithRateWritten() {
+    assertEquals("1575 including VAT", WorkedOut.find("I paid 1575 including 5% VAT, what was the price before VAT?")?.expression)
+  }
+
+  @Test fun arabicPricePerTin() {
+    assertEquals("50", result("كم أدفع إذا اشتريت 4 علب بسعر 12.5 درهم للعلبة؟"))
+  }
 }
