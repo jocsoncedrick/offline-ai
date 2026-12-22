@@ -33,4 +33,14 @@ class RoomsAndTimesTest {
     assertTrue(worked("how many minutes until 5:30 pm")!!.contains("from now"))
     assertNull(worked("how long until 5"))
   }
+
+  @Test
+  fun roomsAndWeeksAskedInArabic() {
+    assertEquals("20 m² (4 m × 5 m), about 215 sq ft", worked("ما هي مساحة غرفة 4 في 5 متر؟"))
+    assertEquals(
+      "56 tiles (20 m² ÷ 0.36 m² each), or about 62 with 10% extra for cuts",
+      worked("كم بلاطة 60 في 60 سم لغرفة 4 في 5 متر؟"),
+    )
+    assertTrue(worked("ما هو رقم الأسبوع الحالي؟")!!.startsWith("Week "))
+  }
 }
