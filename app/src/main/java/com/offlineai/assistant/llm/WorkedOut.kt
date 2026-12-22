@@ -529,6 +529,27 @@ object WorkedOut {
   private val MONTHS_OF =
     Regex("(?i)\\b(\\d+)\\s+months?\\s+of\\s+(?:a|an|the|my)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a month\\s+|monthly\\s+)?(?:subscription|plan|membership|package|bill)")
 
+  /** "The difference between 20% and 25%" is 5 percentage points, not 25%. */
+  private val PERCENT_POINTS = Regex("(?i)\\bdifference\\s+between\\s+($NUM)\\s*%\\s+and\\s+($NUM)\\s*%")
+  /** "2.5 litres of paint per room and I have 4 rooms" is "2.5 * 4". */
+  private val PER_HAVE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s+([a-z]+)\\s+(?:of\\s+[a-z]+\\s+)?(?:per|for each|for every|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,40}?\\b(?:have|got|there are|need|for)\\s+($NUM)\\s+\\3(?:e?s)?\\b")
+  private val AMOUNT_ASK = Regex("(?i)\\b(?:how many|how much|total|altogether|in all)\\b")
+  /** "250 g costs 6 AED, how much is 1 kg?" is "6 / 250 * 1000". */
+  private val PART_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(g|grams?|ml|millilit(?:re|er)s?)\\s+(?:of\\s+[a-z ]{1,20}?\\s+)?(?:costs?|is|are|for|at|sells? for)\\s+(?:aed\\s*)?($NUM)")
+  private val WHOLE_ASK = Regex("(?i)\\b(?:1|one|a)\\s*(kg|kilos?|kilograms?|lit(?:re|er)s?|l)\\b")
+
+  /** Words a unit is written as, so "3.5 m" counts as metres and "2 hrs" as hours. */
+  private fun unitWords(unit: String): String = when {
+    unit.startsWith("met") -> "met[a-z]*|m"
+    unit.startsWith("lit") -> "lit[a-z]*|l"
+    unit.startsWith("hour") -> "hour[a-z]*|hrs?|h"
+    unit.startsWith("kg") || unit.startsWith("kilo") -> "kg|kilo[a-z]*"
+    unit.startsWith("km") -> "km[a-z]*|kilomet[a-z]*"
+    else -> "${Regex.escape(unit)}[a-z]*"
+  }
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -765,6 +786,22 @@ object WorkedOut {
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
+    PERCENT_POINTS.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "")
+      val b = m.groupValues[2].replace(",", "")
+      return if (a.toDouble() >= b.toDouble()) "$a - $b" else "$b - $a"
+    }
+    if (AMOUNT_ASK.containsMatchIn(t)) {
+      PER_HAVE.find(t)?.takeIf { m -> !Regex("(?i)^(?:sec|min|hour|hr|day|week|month|year)").containsMatchIn(m.groupValues[2]) }
+        ?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[4].replace(",", "")}" }
+    }
+    WHOLE_ASK.find(t)?.let { w ->
+      PART_PRICE.find(t)?.let { m ->
+        val grams = m.groupValues[2].lowercase().startsWith("g")
+        val whole = w.groupValues[1].lowercase()
+        if (grams == whole.startsWith("k")) return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1].replace(",", "")} * 1000, 2)"
+      }
+    }
     ADD_PERCENT.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} + ${m.groupValues[1]}%" }
     DIFFERENCE.find(t)?.let { m ->
       val a = m.groupValues[1].replace(",", "")
@@ -787,7 +824,7 @@ object WorkedOut {
       UNIT_PRICE.find(t)?.let { m ->
         val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
         val amounts =
-          Regex("(?i)(?<![\\d.])($NUM)\\s*(${Regex.escape(unit)}[a-z]*)\\b").findAll(t)
+          Regex("(?i)(?<![\\d.])($NUM)\\s*(${unitWords(unit)})\\b").findAll(t)
             .filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
         if (amounts.size == 1) return "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}"
       }

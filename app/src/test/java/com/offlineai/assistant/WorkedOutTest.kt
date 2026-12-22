@@ -561,4 +561,12 @@ class WorkedOutTest {
     assertTrue(result("I pay 39 a month for my gym, how much over 2 years?").startsWith("936"))
     assertTrue(result("What's 18% tip on 260 split between 4?").startsWith("76.70 each for 4"))
   }
+
+  @Test
+  fun percentagePointsPerItemTotalsAndPricesForAWholeKilo() {
+    assertTrue(result("What's the difference between 20% and 25%?").startsWith("5"))
+    assertTrue(result("3.5 m of fabric at 22 per metre, how much?").startsWith("77"))
+    assertTrue(result("How much is 1 kg of mangoes if 250 g costs 6 AED?").startsWith("24"))
+    assertTrue(result("I need 2.5 litres of paint per room and have 4 rooms, how many litres?").startsWith("10"))
+  }
 }
