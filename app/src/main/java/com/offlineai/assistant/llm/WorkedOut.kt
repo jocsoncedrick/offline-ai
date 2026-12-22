@@ -32,6 +32,16 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // A taxi's starting charge and price per km, a value lost each year, a salary's share and a
+      // bill paid for a group.
+      Regex("(\\d+(?:\\.\\d+)?)\\s*درهم\\s+(?:زائد|زايد|\\+|و)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم\\s*)?(?:لكل|عن كل|في كل|لل)\\s*(?:كم|كيلو(?:متر)?)") to " $1 AED plus $2 per km ",
+      Regex("كم\\s+(?:ال)?(?:تكلفة|كلفة|الأجرة|الاجرة|أجرة|اجرة)\\s+(?:ل|لمسافة|ل\\s*مسافة)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:كم|كيلو(?:متر)?)") to " how much for $1 km ",
+      Regex("(?:تفقد|تخسر|تنخفض|ينخفض|يفقد|يخسر)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+من\\s+قيمت(?:ها|ه)\\s+(?:كل|في كل|سنويا|سنوياً)\\s*(?:سنة|سنه|عام)?") to " loses $1% of its value each year ",
+      Regex("بعد\\s+(\\d+)\\s*(?:سنوات|سنة|سنين|أعوام|اعوام|عام)") to " after $1 years ",
+      Regex("راتبي\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s*[,،]?\\s*و\\s*(?:ال)?(?:إيجار|ايجار)\\s+(\\d+(?:\\.\\d+)?)") to " my salary is $1 and rent is $2 ",
+      Regex("(?:كم|ما)\\s+(?:هي\\s+)?نسبة\\s+(?:ال)?(?:إيجار|ايجار)\\s+من\\s+(?:ال)?راتب") to " what percent goes on rent ",
+      Regex("دفعت\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s+(?:عن|ل|لـ|مقابل)\\s*(\\d+)\\s+(?:أشخاص|اشخاص|شخص|أصدقاء|اصدقاء)") to " I paid $1 for $2 people ",
+      Regex("كم\\s+على\\s+كل\\s+(?:شخص|واحد|فرد)") to " how much does each person owe ",
       // Instalments, a daily habit with a price, rent per day, weekly saving, a down payment and a
       // speed from distance and time.
       Regex("(?:على|في|ب)\\s*(\\d+)\\s*(?:أقساط|اقساط|دفعات|قسط)") to " in $1 instalments ",
