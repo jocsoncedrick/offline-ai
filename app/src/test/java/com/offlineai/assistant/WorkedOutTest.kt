@@ -1043,4 +1043,33 @@ class WorkedOutTest {
   @Test fun billSplitSixtyForty() {
     assertEquals("split 1450 in the ratio 60:40", WorkedOut.find("We split a 1450 bill 60/40, how much does each pay?")?.expression)
   }
+
+  @Test fun tipPercentOnABill() {
+    assertEquals("10% tip on 340", WorkedOut.find("I tip 10% on a 340 bill, how much is the tip?")?.expression)
+  }
+  @Test fun cashOrInstalments() {
+    assertEquals("12 * 349 - 3999", WorkedOut.find("A 65 inch TV is 3999 or 12 payments of 349, how much more do I pay in installments?")?.expression)
+  }
+  @Test fun leaveDaysInHours() {
+    assertEquals("5 * 8", WorkedOut.find("I have 5 days of annual leave left and 8 hours a day, how many hours?")?.expression)
+  }
+
+  @Test fun percentHigherThanLastYear() {
+    assertEquals("increase 9600 by 2%", WorkedOut.find("My electricity bill is 2% higher than last year's 9600, what is it now?")?.expression)
+  }
+  @Test fun percentOfMySalary() {
+    assertEquals("15% of 11000", WorkedOut.find("I want 15% of my 11000 salary for savings, how much is that?")?.expression)
+  }
+  @Test fun carWashEveryTenDays() {
+    assertEquals("round(30 * 365 / 10, 2)", WorkedOut.find("Car wash is 30 AED, I go every 10 days, how much a year?")?.expression)
+  }
+  @Test fun hoursUntilMidnight() {
+    assertEquals("how long from 7:20 pm to 12:00 am", WorkedOut.find("How many hours until midnight if it's 7:20 pm?")?.expression)
+  }
+  @Test fun shiftsAWeekForAMonth() {
+    assertEquals("round(4 * 10 * 52 / 12, 2)", WorkedOut.find("I work 4 shifts of 10 hours a week, how many hours a month?")?.expression)
+  }
+  @Test fun ricePricePerKg() {
+    assertEquals("round(39 / 6, 2)", WorkedOut.find("I bought 6 kg of rice for 39 AED, what is the price per kg?")?.expression)
+  }
 }
