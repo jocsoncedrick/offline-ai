@@ -1043,4 +1043,14 @@ class WorkedOutTest {
   @Test fun billSplitSixtyForty() {
     assertEquals("split 1450 in the ratio 60:40", WorkedOut.find("We split a 1450 bill 60/40, how much does each pay?")?.expression)
   }
+
+  @Test fun tipPercentOnABill() {
+    assertEquals("10% tip on 340", WorkedOut.find("I tip 10% on a 340 bill, how much is the tip?")?.expression)
+  }
+  @Test fun cashOrInstalments() {
+    assertEquals("12 * 349 - 3999", WorkedOut.find("A 65 inch TV is 3999 or 12 payments of 349, how much more do I pay in installments?")?.expression)
+  }
+  @Test fun leaveDaysInHours() {
+    assertEquals("5 * 8", WorkedOut.find("I have 5 days of annual leave left and 8 hours a day, how many hours?")?.expression)
+  }
 }

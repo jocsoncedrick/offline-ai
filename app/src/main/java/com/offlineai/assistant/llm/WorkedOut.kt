@@ -1194,6 +1194,15 @@ object WorkedOut {
   /** "We split a 1450 bill 60/40" is "split 1450 in the ratio 60:40". */
   private val SPLIT_SLASH_RATIO =
     Regex("(?i)\\bsplit\\s+(?:a|an|the)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s*(?:[a-z]+\\s+){0,2}?(?<![\\d.])(\\d+)\\s*/\\s*(\\d+)(?![\\d.])")
+  /** "I tip 10% on a 340 bill" is "10% tip on 340". */
+  private val TIP_PCT_ON_BILL =
+    Regex("(?i)\\b(?:tip|tipping|leave)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:on|of)\\s+(?:a|an|the|my)?\\s*(?:aed\\s*)?($NUM)\\b")
+  /** "3999 or 12 payments of 349, how much more?" is "12 * 349 - 3999". */
+  private val CASH_OR_PAYMENTS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:cash\\s+)?or\\s+(\\d+)\\s+(?:monthly\\s+)?(?:payments|installments|instalments)\\s+of\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "5 days of annual leave left and 8 hours a day, how many hours?" is "5 * 8". */
+  private val DAYS_THEN_HOURS_A_DAY =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+days?\\b[^?!\\d]{0,30}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:a|per|each)\\s+day\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1904,6 +1913,12 @@ object WorkedOut {
     if (numCount == 3) SPLIT_SLASH_RATIO.find(t)?.let { m ->
       if (m.groupValues[2].toInt() + m.groupValues[3].toInt() == 100) return "split ${m.groupValues[1].replace(",", "")} in the ratio ${m.groupValues[2]}:${m.groupValues[3]}"
     }
+    if (numCount == 2) TIP_PCT_ON_BILL.find(t)?.let { m -> return "${m.groupValues[1]}% tip on ${m.groupValues[2].replace(",", "")}" }
+    if (numCount in 3..4) CASH_OR_PAYMENTS.find(t)?.let { m ->
+      val cash = m.groupValues[1].replace(",", ""); val n = m.groupValues[2]; val each = m.groupValues[3].replace(",", "")
+      if (n.toInt() * each.toDouble() > cash.toDouble()) return "$n * $each - $cash"
+    }
+    if (numCount == 2 && Regex("(?i)\\bhow many hours\\b").containsMatchIn(t) && !Regex("(?i)\\bdays?\\s+(?:a|per|each|every|in a)\\s+(?:week|month|year)\\b").containsMatchIn(t)) DAYS_THEN_HOURS_A_DAY.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2]}" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
