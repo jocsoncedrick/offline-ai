@@ -15,6 +15,7 @@ object WhatsNew {
       R.string.new_remember,
       R.string.new_long_chats,
       R.string.new_find,
+      R.string.new_saved,
       R.string.new_smaller,
       R.string.new_faster,
       R.string.new_heat,
