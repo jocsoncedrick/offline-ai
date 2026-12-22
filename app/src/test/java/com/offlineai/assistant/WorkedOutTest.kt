@@ -1085,4 +1085,26 @@ class WorkedOutTest {
   @Test fun bottleLastsDaysForAMonth() {
     assertEquals("round(1.5 * 30 / 2, 2)", WorkedOut.find("A 1.5 liter bottle lasts me 2 days, how many liters a month?")?.expression)
   }
+
+  @Test fun monthlyIncomeOverMonths() {
+    assertEquals("4500 * 6", WorkedOut.find("I make 4500 a month from a side job, how much in 6 months?")?.expression)
+  }
+  @Test fun riceBagPerWeek() {
+    assertEquals("round(20 / 5, 2)", WorkedOut.find("A 20 kg bag of rice lasts us 5 weeks, how much rice a week?")?.expression)
+  }
+  @Test fun hotelNightsWithTwoRooms() {
+    assertEquals("3 * 420 * 2", WorkedOut.find("How much is 3 nights at 420 a night with 2 rooms?")?.expression)
+  }
+  @Test fun carValueLostPercent() {
+    assertEquals("percent change from 72000 to 51000", WorkedOut.find("I bought a car for 72000 and it's worth 51000 now, how much value did it lose in percent?")?.expression)
+  }
+  @Test fun billWithVoucherThenVat() {
+    assertEquals("round((680 - 100) * (1 + 5 / 100), 2)", WorkedOut.find("The bill is 680 and I have a 100 AED voucher, what do I pay with 5% VAT?")?.expression)
+  }
+  @Test fun typingTime() {
+    assertEquals("27 minutes + 0 minutes", WorkedOut.find("I can type 45 words a minute, how long for a 1200 word essay?")?.expression)
+  }
+  @Test fun arabicWeeklySavingForAYear() {
+    assertEquals("10400", result("كم أوفر إذا وفرت 200 درهم كل أسبوع لمدة سنة؟"))
+  }
 }
