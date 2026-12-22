@@ -588,6 +588,17 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   "187.50 AED" and "500.00 AED"; two different currencies are left to the model. Also "how many
   seconds in a day" needs no digits.
 - Leap years and days in a month (#287, `Dates.kt` LEAP and MONTH_DAYS), in English and Arabic.
+- Travel and pay (#289, `llm/Speed.kt`, `llm/Pay.kt`): travel time, speed and distance in km or
+  miles; hourly rate × hours × days, and a monthly amount over a year. Pay uses every number in the
+  question or gives up, and never runs when the text has a percent. Speed needs the distance to
+  follow a travel word ("drive 140 km"), so a road sign's "80 km zone" is not a trip.
+- Exact fractions and more statistics (#289, `llm/Fractions.kt`, `Stats.kt`): "1/3 + 1/4" gives
+  "7/12 (0.5833)"; median, range, mode, "2 to the power of 10", factorials up to 170.
+- The same in Arabic (#290, `WorkedOut.ARABIC`): كم/س, في الساعة, يوميا, أكسب, ما السرعة, كم المسافة,
+  الوسيط. Prompt cases calc-speed, calc-pay and calc-pay-ar; the real model gave the right answers.
+- Rooms and times (#291, `llm/Area.kt`, `Dates.kt` WEEK_NUMBER and AGE_IN, `Durations.kt` UNTIL):
+  room area (m² and sq ft), volume in litres, tiles with 10% spare, ISO week numbers, age in a
+  given year, and "how long until 5:30 pm" (needs a colon or am/pm). Arabic wording in #292.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
