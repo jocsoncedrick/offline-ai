@@ -486,6 +486,8 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   earlier and later arrows. Ignores case, accents and Arabic marks.
 - Hot phone notice (`model/Heat.kt`): when Android reports severe heat, a notice says answers may be
   slower; at critical it says the phone may close apps.
+- Saved answers (#218, `chat/SavedAnswers.kt`): "Save answer" in an answer's ⋯ menu sets `saved` on
+  the message; "Saved answers (n)" at the top of the side menu lists them and opens the chat there.
 - What's new card raised to version 3 with these changes.
 - Lesson: when resolving PhoneTest.kt merge conflicts by keeping both sides, check the braces; two
   tests can end up sharing one closing brace. The build doesn't compile androidTest, only the phone
