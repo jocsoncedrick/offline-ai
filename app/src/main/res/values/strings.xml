@@ -562,4 +562,5 @@
     <string name="saved_answers_title">Saved answers</string>
     <string name="back_to_chats">Back to chats</string>
     <string name="new_saved">Save an answer from its ⋯ menu and find it again under Saved answers in the side menu.</string>
+    <string name="copy_corrected_text">Copy corrected text</string>
 </resources>

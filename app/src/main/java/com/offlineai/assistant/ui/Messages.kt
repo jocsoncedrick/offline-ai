@@ -286,6 +286,8 @@ fun AssistantMessage(
     if (message.events.isNotEmpty()) EventButtons(message.events)
     if (message.clocks.isNotEmpty()) ClockButtons(message.clocks)
     if (message.places.isNotEmpty()) MapButtons(message.places)
+    val corrected = androidx.compose.runtime.remember(message.text) { com.offlineai.assistant.chat.CorrectedText.of(message.text) }
+    if (corrected != null) CopyCorrectedButton(corrected)
     message.email?.let { EmailButton(it) }
     message.textMessage?.let { MessageButton(it) }
     val note = webNote(message.web)?.let { stringResource(it) }
@@ -1043,6 +1045,25 @@ fun EmailButton(draft: com.offlineai.assistant.chat.EmailDraft) {
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       )
     }
+  }
+}
+
+/** Copies just the corrected text of a grammar fix, without the list of changes. */
+@Composable
+fun CopyCorrectedButton(text: String) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val label = stringResource(R.string.copy_corrected_text)
+  OutlinedButton(
+    onClick = {
+      copyToClipboard(context, plainAnswer(text))
+      android.widget.Toast.makeText(context, context.getString(R.string.copied), android.widget.Toast.LENGTH_SHORT).show()
+    },
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    modifier = Modifier.padding(top = 10.dp).semantics { contentDescription = label },
+  ) {
+    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(label, style = MaterialTheme.typography.labelLarge)
   }
 }
 
