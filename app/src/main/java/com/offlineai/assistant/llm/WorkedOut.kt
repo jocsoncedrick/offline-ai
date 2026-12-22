@@ -1271,7 +1271,7 @@ object WorkedOut {
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(ml|millilitres?|milliliters?|g|grams?|cups?|glasses?|pages?|km|minutes?)\\s+(once|twice|three times|four times|five times|six times|\\d+\\s+times)\\s+(?:a|per|each)\\s+day\\b")
   /** "40 AED a day for a nanny 6 days a week, how much a month?" is "round(40 * 6 * 52 / 12, 2)". */
   private val A_DAY_DAYS_A_WEEK =
-    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:a|per|each)\\s+day\\b[^?!\\d]{0,25}?(?<![\\d.])(\\d)\\s+days?\\s+(?:a|per|each)\\s+week\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|km|kilometres?|kilometers?|miles?|hours?|minutes?|cups?|litres?|liters?)?\\s+(?:a|per|each)\\s+day\\b[^?!\\d]{0,25}?(?<![\\d.])(\\d)\\s+days?\\s+(?:a|per|each)\\s+week\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
   /** "5 litres of paint for one room, how much for 4 rooms at 35 per litre?" is "5 * 4 * 35". */
   private val QTY_PER_ROOM_AT =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(?:litres?|liters?|l|kg|tins?|cans?|bags?|boxes?)\\b[^?!\\d]{0,25}?\\b(?:for|per)\\s+(?:one|a|each|1)\\s+([a-z]+?)s?\\b[^?!\\d]{0,20}?(?<![\\d.])(\\d+)\\s+\\2s?\\b[^?!\\d]{0,10}?\\b(?:at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s*(?:per|a|each|/)\\s*(?:litre|liter|l|kg|tin|can|bag|box)\\b")
@@ -1962,7 +1962,7 @@ object WorkedOut {
       val a = m.groupValues[1].replace(",", ""); val b = m.groupValues[2].replace(",", "")
       if (a.toDouble() <= b.toDouble()) return "$a as a percent of $b"
     }
-    if (numCount == 2) KM_A_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[3]}" }
+    if (numCount == 2 && !Regex("(?i)\\bdays?\\s+(?:a|per|each)\\s+week\\b[^?!]*\\b(?:month|year)\\b").containsMatchIn(t)) KM_A_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[3]}" }
     if (numCount == 2) AMOUNT_GOES_UP_PCT.find(t)?.let { m ->
       val down = Regex("(?i)down|drop|decrease").containsMatchIn(m.groupValues[2])
       return "${if (down) "decrease" else "increase"} ${m.groupValues[1].replace(",", "")} by ${m.groupValues[3]}%"
