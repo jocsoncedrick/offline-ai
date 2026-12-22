@@ -9,8 +9,9 @@ object RulesQuestion {
     Regex(
       "(?i)\\b(visas?|residency|residence permit|grace period|fines|fine for|fine (is|amount)|(traffic|parking|speeding) fine|penalt(y|ies)|black points?|salik|darb|tolls?|" +
         "emirates id|driving licen[cs]e|licen[cs]e renewal|mulkiya|vehicle registration|traffic violation|" +
-        "work permit|labour card|labor card|gratuity rules?|overstay)\\b" +
-        "|تأشيرة|تاشيرة|فيزا|إقامة|اقامة|غرامة|غرامات|مخالفة|مخالفات|نقاط سوداء|سالك|الهوية الإماراتية|رخصة القيادة|ملكية السيارة"
+        "work permit|labour card|labor card|gratuity rules?|overstay|" +
+        "vat (rules?|registration|returns?|refunds?|threshold|exempt\\w*|zero[- ]rated)|reverse charge|corporate tax|excise tax|tax residency)\\b" +
+        "|تأشيرة|تاشيرة|فيزا|إقامة|اقامة|غرامة|غرامات|مخالفة|مخالفات|نقاط سوداء|سالك|الهوية الإماراتية|رخصة القيادة|ملكية السيارة|ضريبة الشركات|الضريبة الانتقائية|استرداد ضريبة القيمة المضافة"
     )
 
   /** Whether a message asks about a rule, fee or procedure. */

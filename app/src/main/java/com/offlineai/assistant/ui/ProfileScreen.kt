@@ -398,17 +398,14 @@ fun PrivacySettings(
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text(stringResource(R.string.privacy), style = MaterialTheme.typography.titleSmall)
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-      Column(Modifier.weight(1f).padding(end = 12.dp)) {
-        Text(stringResource(R.string.lock_app), style = MaterialTheme.typography.bodyLarge)
-        Text(
-          stringResource(if (canLock) R.string.lock_detail else R.string.lock_unavailable),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      Switch(checked = lockOn, enabled = lockOn || canLock, onCheckedChange = onLockChange)
-    }
+    // The whole row is the switch, so a screen reader says "Lock the app" with it.
+    SettingSwitch(
+      title = stringResource(R.string.lock_app),
+      detail = stringResource(if (canLock) R.string.lock_detail else R.string.lock_unavailable),
+      checked = lockOn,
+      enabled = lockOn || canLock,
+      onChange = onLockChange,
+    )
     SettingSwitch(
       title = stringResource(R.string.hide_screens),
       detail = stringResource(if (lockOn) R.string.hide_screens_locked else R.string.hide_screens_detail),

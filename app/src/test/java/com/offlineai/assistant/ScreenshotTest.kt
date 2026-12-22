@@ -11,6 +11,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
@@ -39,6 +43,7 @@ import com.offlineai.assistant.ui.PrivacySettings
 import com.offlineai.assistant.ui.UserMessage
 import com.offlineai.assistant.ui.Welcome
 import com.offlineai.assistant.web.WebSource
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,7 +74,36 @@ class ScreenshotTest {
       ChatSummary("4", "Summarise the lease", now - 5 * day),
     )
 
-  private fun save(name: String) = captureScreenRoboImage("build/outputs/roborazzi/$name.png")
+  private fun save(name: String) {
+    captureScreenRoboImage("build/outputs/roborazzi/$name.png")
+    assertButtonsHaveLabels(name)
+  }
+
+  /**
+   * Every button, switch and link on the screen has words a screen reader can say: its own text,
+   * the text inside it, or a content description. A button with only an icon and no description
+   * is read out as just "button".
+   */
+  private fun assertButtonsHaveLabels(screen: String) {
+    val unlabelled =
+      compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes().filter { node ->
+        val c = node.config
+        val text = c.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
+        val description = c.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("").orEmpty()
+        val editable = c.contains(SemanticsProperties.EditableText)
+        // A link inside a sentence is read out with that sentence, which holds its words.
+        val inLinkedText =
+          node.parent?.config?.getOrNull(SemanticsProperties.Text).orEmpty().any {
+            it.getLinkAnnotations(0, it.length).isNotEmpty()
+          }
+        text.isBlank() && description.isBlank() && !editable && !inLinkedText
+      }
+    assertTrue(
+      "$screen has ${unlabelled.size} button(s) a screen reader can't name, at " +
+        unlabelled.joinToString { it.boundsInRoot.toString() },
+      unlabelled.isEmpty(),
+    )
+  }
 
   /**
    * Shows [content]. Dialogs are left out: in a test their separate window never lets the

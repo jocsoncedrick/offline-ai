@@ -3,6 +3,11 @@
 name: Prompt check
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only cases whose id starts with one of these (comma-separated), such as calc-"
+        required: false
+        default: ""
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -30,9 +35,14 @@ jobs:
           hf download google/gemma-4-E2B-it-qat-q4_0-gguf gemma-4-E2B_q4_0-it.gguf --local-dir /tmp/m > /dev/null
           ~/llama.cpp/build/bin/llama-server -m /tmp/m/gemma-4-E2B_q4_0-it.gguf -c 4096 -t $(nproc) --jinja --port 8080 > server.log 2>&1 &
           for i in $(seq 1 180); do curl -sf http://127.0.0.1:8080/health >/dev/null && break; sleep 2; done
-          python3 ask.py cases.json answers.json
+          python3 ask.py cases.json answers.json "${{ inputs.only }}"
+      - name: Work out the calculator calls
+        if: always()
+        run: |
+          ANSWERS=$PWD/tools/prompt-check/answers.json TOOL_REPORT=$PWD/tools/prompt-check/tools.txt ./gradlew --no-daemon testDebugUnitTest --tests com.offlineai.assistant.ToolCallCheck || true
+          cat tools/prompt-check/tools.txt 2>/dev/null || echo "No calculator calls"
       - name: Print the answers
         if: always()
         run: |
-          cd tools/prompt-check && tar czf /tmp/out.tgz cases.json answers.json 2>/dev/null
+          cd tools/prompt-check && tar czf /tmp/out.tgz cases.json answers.json tools.txt 2>/dev/null
           echo RESULTS-BEGIN; base64 -w 0 /tmp/out.tgz; echo; echo RESULTS-END
