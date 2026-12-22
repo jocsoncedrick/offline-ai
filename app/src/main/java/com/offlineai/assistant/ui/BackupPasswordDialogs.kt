@@ -3,6 +3,7 @@ package com.offlineai.assistant.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -50,9 +52,22 @@ fun BackupPasswordDialog(onSave: (CharArray?) -> Unit, onCancel: () -> Unit) {
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.backup_password_detail))
-        PasswordField(password, { password = it }, stringResource(R.string.backup_password_hint), BACKUP_PASSWORD_TAG)
+        PasswordField(
+          password,
+          { password = it },
+          stringResource(R.string.backup_password_hint),
+          BACKUP_PASSWORD_TAG,
+          last = password.isEmpty(),
+          onDone = { if (password.isEmpty()) onSave(null) },
+        )
         if (password.isNotEmpty()) {
-          PasswordField(again, { again = it }, stringResource(R.string.backup_password_again), BACKUP_PASSWORD_AGAIN_TAG)
+          PasswordField(
+            again,
+            { again = it },
+            stringResource(R.string.backup_password_again),
+            BACKUP_PASSWORD_AGAIN_TAG,
+            onDone = { if (ready) onSave(password.toCharArray()) },
+          )
         }
         if (problem != null) {
           Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -82,7 +97,13 @@ fun RestorePasswordDialog(wrong: Boolean, onOpen: (CharArray) -> Unit, onCancel:
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.restore_password_detail))
-        PasswordField(password, { password = it }, stringResource(R.string.backup_password_hint_plain), BACKUP_PASSWORD_TAG)
+        PasswordField(
+          password,
+          { password = it },
+          stringResource(R.string.backup_password_hint_plain),
+          BACKUP_PASSWORD_TAG,
+          onDone = { if (password.isNotEmpty()) onOpen(password.toCharArray()) },
+        )
         if (wrong) {
           Text(
             stringResource(R.string.backup_wrong_password),
@@ -102,14 +123,24 @@ fun RestorePasswordDialog(wrong: Boolean, onOpen: (CharArray) -> Unit, onCancel:
 }
 
 @Composable
-private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
+private fun PasswordField(
+  value: String,
+  onChange: (String) -> Unit,
+  label: String,
+  tag: String,
+  last: Boolean = true,
+  onDone: () -> Unit = {},
+) {
   OutlinedTextField(
     value = value,
     onValueChange = onChange,
     label = { Text(label) },
     singleLine = true,
     visualTransformation = PasswordVisualTransformation(),
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    // The keyboard can cover the dialog's buttons, so its own key moves on or saves.
+    keyboardOptions =
+      KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (last) ImeAction.Done else ImeAction.Next),
+    keyboardActions = KeyboardActions(onDone = { onDone() }),
     modifier = Modifier.fillMaxWidth().testTag(tag),
   )
 }
