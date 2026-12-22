@@ -415,6 +415,7 @@
     <string name="audio_cut">%1$s is longer than %2$s minutes, so the AI will listen to its first %2$s minutes only.</string>
     <string name="describe_audio">Write out what is said in this recording, then sum it up in a few lines.</string>
     <string name="one_recording">You can attach one sound recording at a time. Remove the first one to use another.</string>
+    <string name="remembering_earlier">Remembering the start of this chat…</string>
     <string name="getting_ready_to_listen">Getting ready to listen…</string>
     <string name="audio_not_supported">This AI model can\'t listen to recordings. Try a Gemma 4 model, or type what was said.</string>
     <string name="attached_recording">Attached recording</string>

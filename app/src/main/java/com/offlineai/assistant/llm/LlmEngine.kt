@@ -79,6 +79,10 @@ class LlmEngine(private val appContext: Context) {
   @Volatile private var standIn: ((String) -> String)? = null
   @Volatile private var standInStopped = false
 
+  /** Tests only: the instructions the stand-in was last given, to check what the model would see. */
+  @Volatile var standInSystemForTests: String? = null
+    private set
+
   /** Tests only; see [standIn]. Pass null to go back to the real model. */
   suspend fun useStandInForTests(modelId: String, answer: ((String) -> String)?) {
     // Waits for a load that is already under way, so it can't overwrite the state set here.
@@ -279,6 +283,7 @@ class LlmEngine(private val appContext: Context) {
     standIn?.let { answer ->
       lock.withLock {
         standInStopped = false
+        standInSystemForTests = systemPrompt
         for ((i, word) in answer(prompt).split(" ").withIndex()) {
           if (standInStopped) break
           delay(STAND_IN_WORD_MS)
