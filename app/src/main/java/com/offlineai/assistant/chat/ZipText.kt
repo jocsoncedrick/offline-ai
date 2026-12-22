@@ -65,6 +65,7 @@ object ZipText {
           CalendarText.isCalendar(text) || CalendarText.isContact(text) ->
             CalendarText.extract(text, maxChars).ifBlank { text }
           WhatsAppText.isChat(text) -> WhatsAppText.compact(text).ifBlank { text }
+          SubtitleText.isSubtitles(text) -> SubtitleText.compact(text).ifBlank { text }
           else -> text
         }
       if (text.isBlank()) return
