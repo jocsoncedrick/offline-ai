@@ -581,6 +581,7 @@
     <string name="saved_answers_title">الإجابات المحفوظة</string>
     <string name="back_to_chats">العودة إلى المحادثات</string>
     <string name="new_saved">احفظ أي إجابة من قائمة ⋯ وستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
+    <string name="copy_corrected_text">نسخ النص المصحح</string>
     <string name="chat_deleted">حُذفت المحادثة</string>
     <string name="undo">تراجع</string>
 </resources>

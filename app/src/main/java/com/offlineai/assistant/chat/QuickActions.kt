@@ -202,8 +202,9 @@ object Prompts {
       QuickAction.GRAMMAR -> {
         val output =
           if (options[QuickOptions.GRAMMAR_CHANGES] == QuickOptions.GRAMMAR_CHANGES_LIST) {
-            "Give the corrected text first, with no quotation marks around it. Then add a short list headed \"Changes:\" " +
-              "with each correction as \"old → new\" and a few words on why. If nothing needed fixing, say so in one sentence instead."
+            "First write a short list headed \"Changes:\" with each correction as \"old → new\" and a few words on why. " +
+              "Then write \"Corrected text:\" on its own line, followed by the whole text with every listed change made, " +
+              "with no quotation marks around it. If nothing needed fixing, say so in one sentence instead."
           } else {
             "Give only the corrected text, with no explanation and no quotation marks around it."
           }
@@ -290,18 +291,24 @@ object Prompts {
           "Text or topic:",
           body,
         )
-      QuickAction.TODO ->
+      QuickAction.TODO -> {
+        // A small model tends to skip an item in one long comma-separated line, so the app splits
+        // such a line into one item per line first and says how many there are.
+        val items = TodoText.items(body)
         wrap(
-          listOf(
+          listOfNotNull(
             "Turn the text below into a to-do list of the tasks it asks for or mentions.",
+            "Include every task the text mentions, also ones with no date or person, and leave none out. Something only said to be due, like \"visa renewal due\", is a task too.",
+            items?.let { "The text has ${it.size} items, one per line, so the list should have ${it.size} tasks unless two lines are the same task." },
             "Give a numbered list. Start each task with a verb, keep it to one short line, and add any date, time or person the text gives for it.",
             "Put tasks with the nearest dates first. Use only what is in the text and do not invent tasks, dates or names.",
             "If the text has no tasks, say so in one sentence.",
             "Write the list in the same language as the text, with nothing before or after it.",
           ),
           "Text:",
-          body,
+          items?.joinToString("\n") { "- $it" } ?: body,
         )
+      }
       QuickAction.MEETING ->
         wrap(
           listOf(
@@ -310,6 +317,7 @@ object Prompts {
             "Decisions: what was agreed, as a list.",
             "Action items: who does what, and by when, as a list. Write \"not given\" where the notes name no person or date.",
             "Open questions: anything left unanswered, as a list.",
+            "Keep who said what as the notes give it. A view someone gave is not a task for them.",
             "Leave out a part the notes have nothing for. Use only what is in the notes and do not invent names, dates or decisions.",
             "Write in the same language as the notes.",
           ),

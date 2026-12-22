@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ActivityScenario
@@ -630,6 +631,30 @@ class PhoneTest {
       shows("Send in WhatsApp") || shows("Send as a message")
     }
     picture("p19-message-button")
+  }
+
+  @Test fun aGrammarFixOffersToCopyOnlyTheCorrectedText() {
+    withStandInModel()
+    useStandIn { "Changes:\n- me → I (pronoun)\n- buyed → bought (past tense)\n\nCorrected text:\nMy friend and I bought two shirts." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextClearance()
+    compose.onNode(box).performTextInput("Fix the grammar: me and my friend buyed two shirt")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("My friend and I bought two shirts.")
+    waitOrFail("the Copy corrected text button") { shows("Copy corrected text") }
+    compose.onNodeWithContentDescription("Copy corrected text").performClick()
+    var copied = ""
+    waitOrFail("the corrected text on the clipboard") {
+      InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        val cm = app.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        copied = cm.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+      }
+      copied.isNotEmpty()
+    }
+    assertEquals("My friend and I bought two shirts.", copied)
+    picture("p66-copy-corrected-text")
   }
 
   @Test fun arabicInterfaceAsksAndAnswersInArabic() {
