@@ -315,4 +315,17 @@ class WorkedOutTest {
     // Floating currencies are left to the model.
     assertNull(WorkedOut.find("100 EUR to AED"))
   }
+
+  @Test
+  fun newWordingsInArabic() {
+    assertTrue(result("كم أسبوع بين 2027-01-10 و 2027-03-25؟").startsWith("10 weeks and 4 days"))
+    assertTrue(result("كم شهر بين 2026-12-20 و 2027-08-15؟").startsWith("7 months and 26 days"))
+    assertEquals("53 hours", result("كم ساعة في يومين و5 ساعات؟"))
+    assertTrue(result("كم دولار 1000 درهم؟").startsWith("272.29 USD"))
+    assertTrue(result("كم درهم 2500 دولار؟").startsWith("9181.25 AED"))
+    assertTrue(result("كم يوم عمل في يناير 2027؟").startsWith("21 working days"))
+    assertTrue(result("بقشيش 15% على 380 مقسم على 5").startsWith("87.40 each for 5"))
+    assertEquals("0.375", result("3/8 كرقم عشري"))
+    assertEquals("139.7 cm", result("تلفزيون 55 بوصة كم سم؟"))
+  }
 }

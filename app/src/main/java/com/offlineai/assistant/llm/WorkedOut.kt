@@ -32,6 +32,35 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Tip then split, dollars and dirhams, weeks or months between dates, working days in a
+      // month, a fraction as a decimal and a screen size in inches.
+      Regex("(?:بقشيش|إكرامية|اكرامية|تيب|خدمة)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من|ل)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s*[,،]?\\s*(?:و\\s*)?(?:مقسم(?:ة|ه)?|مقسوم(?:ة|ه)?|نقسم(?:ها|ه)?|تقسيم(?:ها|ه)?|قسم(?:ها|ه)?|يقسم|تقسم)\\s+(?:على|بين)\\s+(\\d+)") to " split $2 between $3 with $1% tip ",
+      Regex("يومين") to " 2 days ",
+      Regex("ساعتين") to " 2 hours ",
+      Regex("أسبوعين|اسبوعين") to " 2 weeks ",
+      Regex("شهرين") to " 2 months ",
+      Regex("كم\\s+(?:دولار|دولارا)\\s+(?:في\\s+|هي\\s+|يساوي\\s+|تساوي\\s+)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)") to " $1 AED to USD ",
+      Regex("كم\\s+(?:درهم|درهما|دراهم)\\s+(?:في\\s+|هي\\s+|يساوي\\s+|تساوي\\s+)?(\\d[\\d,.]*)\\s*(?:دولار|دولارا|دولارات)(?:\\s+(?:أمريكي|امريكي))?") to " $1 USD to AED ",
+      Regex("(\\d[\\d,.]*)\\s*(?:دولار|دولارا|دولارات)(?:\\s+(?:أمريكي|امريكي))?\\s+(?:إلى|الى|ل|كم|ب)\\s*(?:ال)?(?:درهم|دراهم)") to " $1 USD to AED ",
+      Regex("(\\d[\\d,.]*)\\s*(?:درهم|دراهم)\\s+(?:إلى|الى|ل|كم|ب)\\s*(?:ال)?(?:دولار|دولارات)") to " $1 AED to USD ",
+      Regex("كم\\s+(?:أسبوعا?|أسابيع|اسبوعا?|اسابيع)\\s+(?:بين|من)\\s+(?=\\d)") to " how many weeks between ",
+      Regex("كم\\s+(?:شهرا?|أشهر|اشهر|شهور)\\s+(?:بين|من)\\s+(?=\\d)") to " how many months between ",
+      Regex("كم\\s+(?:سنة|سنوات|عاما?|أعوام)\\s+(?:بين|من)\\s+(?=\\d)") to " how many years between ",
+      Regex("كم\\s+(?:يوم|يوما|أيام|ايام)\\s+(?:عمل|دوام)\\s+(?:في|ب)\\s+(?:شهر\\s+)?") to " how many working days in ",
+      Regex("(?<=working days in )(?:يناير|كانون الثاني)") to "january",
+      Regex("(?<=working days in )(?:فبراير|شباط)") to "february",
+      Regex("(?<=working days in )(?:مارس|آذار)") to "march",
+      Regex("(?<=working days in )(?:أبريل|ابريل|نيسان)") to "april",
+      Regex("(?<=working days in )(?:مايو|أيار)") to "may",
+      Regex("(?<=working days in )(?:يونيو|حزيران)") to "june",
+      Regex("(?<=working days in )(?:يوليو|تموز)") to "july",
+      Regex("(?<=working days in )(?:أغسطس|اغسطس|آب)") to "august",
+      Regex("(?<=working days in )(?:سبتمبر|أيلول)") to "september",
+      Regex("(?<=working days in )(?:أكتوبر|اكتوبر|تشرين الأول)") to "october",
+      Regex("(?<=working days in )(?:نوفمبر|تشرين الثاني)") to "november",
+      Regex("(?<=working days in )(?:ديسمبر|كانون الأول)") to "december",
+      Regex("(\\d+\\s*/\\s*\\d+)\\s*(?:ك|إلى|الى)?\\s*(?:رقم\\s+)?عشري") to " $1 ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:بوصة|إنش|انش)\\s*(?:[,،]?\\s*كم|ب|إلى|الى)\\s*(?:ال)?(?:سم|سنتيمتر)") to " $1 inches in cm ",
       // Sums of the calculator's own kinds, asked in Arabic. These come first, before "بنسبة" and
       // "من" mean something else further down.
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
