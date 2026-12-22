@@ -40,4 +40,10 @@ class WordsTest {
   fun ordinarySumsStillWork() {
     assertEquals("12", Calculator.evaluate("7 + 5"))
   }
+
+  @Test fun lessThanOneDirhamNamesOnlyTheFils() {
+    assertEquals("Fifty fils only", Calculator.evaluate("0.50 AED in words"))
+    assertEquals("One penny only", Calculator.evaluate("£0.01 in words"))
+    assertEquals("Zero dirhams only", Calculator.evaluate("0 AED in words"))
+  }
 }
