@@ -359,6 +359,28 @@ object WorkedOut {
   private val LEAVE_BEFORE =
     Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|minutes?|mins?)\\b(?:\\s+(?:and\\s+)?(\\d+)\\s*(minutes?|mins?))?.{0,50}?\\bwhen (?:do|should|must|shall|will) (?:i|we) (?:leave|go|start|set off|head out|wake up)\\b")
 
+  /** "7 percent of 1,250,000" is "7% of 1,250,000"; it was once read as "7 as a percent of". */
+  private val PERCENT_WORD = Regex("(?i)(\\d)\\s*(?:percent|per cent)\\b")
+
+  /** "reverse VAT on 1050" and "1050 minus VAT" take the VAT back out: "1050 including VAT". */
+  private val REVERSE_VAT =
+    Regex("(?i)\\b(?:reverse vat|remove (?:the )?vat|take (?:the )?vat out|vat (?:inside|included in))\\s+(?:on|from|of|in)?\\s*(?:aed\\s*)?($NUM)")
+  private val MINUS_VAT = Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:minus|before|less|excluding|ex|net of) vat\\b")
+
+  /** "divide 1000 by 7", "multiply 45 by 12", "subtract 30 from 200", "add 15 and 27". */
+  private val VERB_SUM =
+    Regex("(?i)\\b(divide|multiply|subtract|add)\\s+($NUM)\\s+(by|and|from|to|with)\\s+($NUM)\\b")
+  private val POWER_WORD = Regex("(?i)(\\d)\\s+(squared|cubed)\\b")
+
+  /** Circles and rectangles: "area of a circle with radius 5", "perimeter of a 10 by 4 rectangle". */
+  private val CIRCLE =
+    Regex("(?i)\\b(area|circumference|perimeter) of (?:a |the )?circle (?:with (?:a )?|of |whose )?(radius|diameter)\\s*(?:of |is |=\\s*)?($NUM)")
+  private val RECT_PERIMETER =
+    Regex("(?i)\\bperimeter of (?:a |the )?(?:rectangle |room |garden |plot |field )?(?:of |that is )?($NUM)\\s*(?:m|cm|ft|feet|metres?|meters?)?\\s*(?:by|x|×)\\s*($NUM)")
+
+  /** "how many days old am I if I was born on 1995-03-10" is "days since 1995-03-10". */
+  private val DAYS_OLD = Regex("(?i)\\bhow many (?:days|weeks) old am i\\b.{0,30}?\\b(?:born|birthday is|birthday was)\\b(?:\\s+(?:on|in))?\\s*")
+
   /** "3/8 as a decimal" is "3/8". */
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
@@ -391,6 +413,30 @@ object WorkedOut {
 
   internal fun everyday(text: String): String {
     var t = text
+    CIRCLE.find(t)?.let { m ->
+      val n = m.groupValues[3].replace(",", "")
+      val r = if (m.groupValues[2].lowercase() == "radius") n else "($n / 2)"
+      return if (m.groupValues[1].lowercase() == "area") "pi * $r^2" else "2 * pi * $r"
+    }
+    RECT_PERIMETER.find(t)?.let { m -> return "2 * (${m.groupValues[1].replace(",", "")} + ${m.groupValues[2].replace(",", "")})" }
+    VERB_SUM.find(t)?.let { m ->
+      val a = m.groupValues[2].replace(",", "")
+      val b = m.groupValues[4].replace(",", "")
+      val ok = when (m.groupValues[1].lowercase()) {
+        "divide" -> m.groupValues[3].lowercase() == "by"
+        "multiply" -> m.groupValues[3].lowercase() in setOf("by", "and", "with")
+        "subtract" -> m.groupValues[3].lowercase() == "from"
+        else -> m.groupValues[3].lowercase() in setOf("and", "to", "with")
+      }
+      if (ok) {
+        return when (m.groupValues[1].lowercase()) {
+          "divide" -> "$a / $b"
+          "multiply" -> "$a * $b"
+          "subtract" -> "$b - $a"
+          else -> "$a + $b"
+        }
+      }
+    }
     PER_ITEM.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}" }
     AFFORD_ASK.find(t)?.let { m -> return "how many at ${m.groupValues[1]} with ${m.groupValues[2]}" }
     AFFORD_ASK_FIRST.find(t)?.let { m -> return "how many at ${m.groupValues[2]} with ${m.groupValues[1]}" }
@@ -405,6 +451,13 @@ object WorkedOut {
     }
     TIP_THEN_SPLIT.find(t)?.let { m -> return "split ${m.groupValues[3]} between ${m.groupValues[4]} with ${m.groupValues[1]}% ${m.groupValues[2]}" }
     t = joinTimeParts(t)
+    t = PERCENT_WORD.replace(t, "$1%")
+    t = REVERSE_VAT.replace(t, "$1 including VAT")
+    t = MINUS_VAT.replace(t, "$1 including VAT")
+    t = POWER_WORD.replace(t) { "${it.groupValues[1]}^${if (it.groupValues[2].lowercase() == "squared") 2 else 3}" }
+    t = DAYS_OLD.replace(t, "days since ")
+    t = Regex("(?i)\\buntil midnight\\b").replace(t, "until 12 am")
+    t = Regex("(?i)\\buntil noon\\b").replace(t, "until 12 pm")
     t = DAY_ON.replace(t, "what day is ")
     t = AS_DECIMAL.replace(t, "$1")
     t = SCREEN.replace(t, "$1 inches")

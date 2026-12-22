@@ -354,4 +354,22 @@ class WorkedOutTest {
     assertEquals("1:00 pm", result("رحلتي الساعة 3 مساء وأحتاج ساعتين في المطار، متى أخرج؟"))
     assertEquals("8:45 am", result("موعدي الساعة 9:30 صباحا ويستغرق الطريق 45 دقيقة، متى أغادر؟"))
   }
+
+  @Test
+  fun percentWordReverseVatVerbsShapesAndSpeed() {
+    // "7 percent of 1,250,000" was once answered "0%".
+    assertEquals("87500", result("What's 7 percent of 1,250,000?"))
+    // "Reverse VAT on 1050" was once the VAT added on top (52.50).
+    assertTrue(result("Reverse VAT on 1050").startsWith("1000 before VAT"))
+    assertTrue(result("1050 minus VAT").startsWith("1000 before VAT"))
+    assertEquals("170", result("Subtract 30 from 200"))
+    assertEquals("245", result("What is 15 squared plus 20?"))
+    assertTrue(result("Divide 1000 by 7").startsWith("142.857"))
+    assertTrue(result("Area of a circle with radius 5").startsWith("78.539"))
+    assertTrue(result("Circumference of a circle with diameter 10").startsWith("31.415"))
+    assertEquals("28", result("Perimeter of a 10 by 4 rectangle"))
+    assertTrue(result("Speed if I drove 300 km in 2.5 hours").startsWith("120 km/h"))
+    assertTrue(result("What was my average speed for 300 km in 2.5 hours?").startsWith("120 km/h"))
+    assertTrue(result("How many days old am I if I was born on 1995-03-10?").contains("days from 1995-03-10 to today"))
+  }
 }
