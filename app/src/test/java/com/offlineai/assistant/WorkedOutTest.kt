@@ -213,4 +213,12 @@ class WorkedOutTest {
     assertTrue(result("How many working days until 31 January?").contains("working days"))
     assertEquals("86 Fahrenheit", result("Convert 30 degrees Celsius to Fahrenheit"))
   }
+
+  @Test
+  fun namedDaysInArabic() {
+    assertTrue(result("كم يوم حتى رأس السنة؟").contains("-01-01"))
+    assertTrue(result("كم يوم باقي على الكريسماس؟").contains("-12-25"))
+    assertTrue(result("كم يوم عمل حتى 31 يناير؟").contains("working days"))
+    assertTrue(result("ما هو تاريخ اليوم؟").endsWith("(today)"))
+  }
 }
