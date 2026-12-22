@@ -33,6 +33,12 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(\\d+)\\s*(?:ساعات|ساعة|ساعه)\\s+(?:و\\s*)?(?:نص|نصف)(?!\\p{L})") to " $1 hours 30 minutes ",
+      Regex("(?:راتبي|معاشي|دخلي)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s*و\\s*(?:ال)?(?:إيجار|ايجار|أجار|اجار)\\s+(\\d[\\d,]*)") to " my salary is $1 and rent is $2 ",
+      Regex("كم\\s+(?:يبقى|يبقي|يتبقى|باقي|بيبقى|يظل)(?:\\s+لي|\\s+عندي|\\s+معي)?") to " how much is left ",
+      Regex("(?:تمشي|يمشي|تقطع|يقطع|تسوي|يسوي)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كم)\\s+(?:باللتر|بلتر|لكل\\s+لتر|في\\s+اللتر|للتر)") to " does $1 km per litre ",
+      Regex("(?:ال)?بنزين\\s+(?:ب|بـ|بسعر)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?(?:\\s+(?:للتر|اللتر|لكل\\s+لتر))?") to " petrol is $1 aed a litre ",
+      Regex("كم\\s+(?:تكلف|تكلفة|يكلف|تكلفني)\\s+(?:ال)?(?:رحلة|مشوار|طريق)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كم)") to " how much for a $1 km trip ",
       Regex("(?:خسرت|نزلت|نقصت|فقدت)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كغ|كجم)\\s+(?:في|خلال)\\s+(\\d+)\\s*(?:أسابيع|اسابيع|أسبوع|اسبوع)") to " i lost $1 kg in $2 weeks ",
       Regex("كم\\s+(?:كيلو\\s+)?(?:في|ب|بـ|كل)\\s*(?:ال)?(?:أسبوع|اسبوع)") to " how much per week ",
       Regex("(?:أمشي|امشي|أمشى)\\s+(\\d[\\d,]*)\\s*(?:خطوة|خطوه|خطوات)\\s+(?:كل|في\\s+ال|ب\\s*ال)?\\s*(?:يوم|اليوم)") to " i walk $1 steps a day ",
@@ -836,6 +842,12 @@ object WorkedOut {
   /** A taxi's starting charge named after the price per km: "1.97 per km plus 5 AED flag fall". */
   private val RATE_THEN_BASE =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|a|an|/)\\s*(kms?|kilomet\\w*)\\s+(?:plus|\\+|and)\\s+(?:a\\s+|an\\s+)?(?:aed\\s*)?($NUM)(?!\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|an?|/)\\s)\\s*(?:aed|dhs|dirhams?)?(?:\\s+(?:flag\\s*-?\\s*fall|starting (?:fare|charge|fee)|start(?:ing)? fee|base fare|booking fee|pick-?up fee|minimum fare))?")
+  /** "A taxi starts at 12 AED and charges 2.2 per km" reads as "12 AED plus 2.2 per km". */
+  private val STARTS_AT_CHARGES =
+    Regex("(?i)\\bstarts?\\s+(?:at|from)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:and|then|plus)\\s+(?:charges?|is|costs?|adds?)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:per|a|an|/)\\s*(kms?|kilomet\\w*)\\b")
+  /** A starting charge, a price per km and a trip length: "12 AED plus 2.2 per km, how much for 15 km?". */
+  private val BASE_RATE_TRIP =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:plus|\\+|and then|then|and)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|/)\\s*(?:kms?|kilomet\\w*)\\b[^?!\\d]{0,40}?\\b(?:for|of)\\s+(?:a\\s+)?($NUM)\\s*(?:kms?|kilomet\\w*)\\b")
   /** "5 AED flag fall plus 1.97 per km" reads as "5 AED plus 1.97 per km". */
   private val BASE_WORDS =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:flag\\s*-?\\s*fall|starting (?:fare|charge|fee)|start(?:ing)? fee|base fare|booking fee|pick-?up fee)(?=\\s+(?:plus|\\+|and|then)\\b)")
@@ -870,6 +882,12 @@ object WorkedOut {
     Regex("(?i)(?<![\\d.])($NUM)\\s*(ml|g|grams?)\\s+\\w+(?:\\s+\\w+)?\\s+(?:costs?|is|for|at)\\s+(?:aed\\s*)?($NUM)\\b.*\\bper\\s+(litre|liter|l|kg|kilo)\\b")
   private val CLASS_HOURS_MONTH =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(hours?|hrs?|minutes?|mins?)\\b[^.?]*?\\b(\\d+)\\s+times\\s+a\\s+week\\b.*\\bhow\\s+many\\s+(hours|minutes)\\s+(?:in\\s+)?a\\s+month\\b")
+  /** "How long to read a 320 page book at 25 pages a day?" is "ceil(320 / 25)" days. */
+  private val BOOK_DAYS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*-?\\s*pages?\\b[^?!\\d]{0,30}?\\b(?:at|reading|read|doing)\\s+($NUM)\\s+pages?\\s+(?:a|per|each|every)\\s+day\\b")
+  /** "My salary is 9000 and rent is 3500, how much is left?" is "9000 - 3500". */
+  private val SALARY_RENT_LEFT =
+    Regex("(?i)\\b(?:salary|pay|income|wage)\\s+(?:is\\s+|of\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:and|,)\\s+(?:my\\s+|the\\s+)?(?:rent|bills|loan|car loan|expenses)\\s+(?:is\\s+|are\\s+)?(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:left|remain\\w*|over)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1332,8 +1350,10 @@ object WorkedOut {
     var t = text
     t = RATE_THEN_BASE.replace(t) { m -> "${m.groupValues[3]} AED plus ${m.groupValues[1]} per ${m.groupValues[2]}" }
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
+    t = STARTS_AT_CHARGES.replace(t) { m -> "${m.groupValues[1]} AED plus ${m.groupValues[2]} per ${m.groupValues[3]}" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
+    if (numCount == 3) BASE_RATE_TRIP.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} + ${m.groupValues[2]} * ${m.groupValues[3].replace(",", "")}" }
     if (numCount == 2) SPLIT_WITH_FRIENDS.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].toInt() + 1}, 2)" }
     if (numCount == 2) PER_PERSON_TIMES.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]}" }
     if (numCount == 2) SMALL_PACK_PER_BIG.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1].replace(",", "")} * 1000, 2)" }
@@ -1344,6 +1364,8 @@ object WorkedOut {
       val base = when { isMin == wantMin -> per; isMin -> "$per / 60"; else -> "$per * 60" }
       return "round($base * ${m.groupValues[3]} * 52 / 12, 1)"
     }
+    if (numCount == 2) BOOK_DAYS.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]})" }
+    if (numCount == 2) SALARY_RENT_LEFT.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
