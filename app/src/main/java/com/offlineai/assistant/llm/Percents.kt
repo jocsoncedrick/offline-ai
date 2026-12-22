@@ -20,6 +20,13 @@ internal object Percents {
   private val CHANGE = Regex(
     "(?i)^\\s*(?:$PCT\\s+)?(?:change|increase|decrease|difference|growth)\\s+(?:in\\s+$PCT\\s+)?from\\s+$NUM\\s+to\\s+$NUM\\s*\\??\\s*$"
   )
+  private const val CUR = "(aed|dhs?|dirhams?|usd|\\$|eur|€|gbp|£|sar|riyals?)"
+
+  /** "20% off 350 AED", "20% discount on 350" or "350 AED with 20% off". */
+  private val DISCOUNT = listOf(
+    Regex("(?i)^\\s*$NUM\\s*$PCT\\s+(?:off|discount)\\s*(?:on|off|from|of)?\\s*(?:$CUR\\s*)?$NUM\\s*$CUR?\\s*\\??\\s*$") to false,
+    Regex("(?i)^\\s*(?:$CUR\\s*)?$NUM\\s*$CUR?\\s+(?:with|less|minus|after|at)\\s+(?:a\\s+)?$NUM\\s*$PCT\\s*(?:off|discount)\\s*\\??\\s*$") to true,
+  )
   private val HUNDRED = BigDecimal(100)
 
   fun evaluate(text: String): String? {
@@ -36,6 +43,18 @@ internal object Percents {
       return "${show(part.multiply(HUNDRED).divide(whole, 10, RoundingMode.HALF_UP))}% " +
         "(${show(part)} of ${show(whole)})"
     }
+    for ((regex, priceFirst) in DISCOUNT) {
+      val m = regex.find(text) ?: continue
+      val g = m.groupValues
+      val (pctText, priceText, cur) =
+        if (priceFirst) Triple(g[4], g[2], g[1].ifEmpty { g[3] }) else Triple(g[1], g[3], g[2].ifEmpty { g[4] })
+      val pct = number(pctText) ?: return null
+      val price = number(priceText) ?: return null
+      if (pct.signum() < 0 || pct > HUNDRED) throw Calculator.CalcException("A discount must be between 0% and 100%")
+      val off = price.multiply(pct).divide(HUNDRED, 10, RoundingMode.HALF_UP)
+      val unit = if (cur.isEmpty()) "" else " " + cur.uppercase()
+      return "${money(price - off)}$unit (${show(pct)}% off ${money(price)}$unit saves ${money(off)}$unit)"
+    }
     CHANGE.find(text)?.let { m ->
       val from = number(m.groupValues[1]) ?: return null
       val to = number(m.groupValues[2]) ?: return null
@@ -50,6 +69,8 @@ internal object Percents {
     }
     return null
   }
+
+  private fun money(v: BigDecimal): String = v.setScale(2, RoundingMode.HALF_UP).toPlainString()
 
   private fun number(s: String): BigDecimal? = s.replace(",", "").toBigDecimalOrNull()
 

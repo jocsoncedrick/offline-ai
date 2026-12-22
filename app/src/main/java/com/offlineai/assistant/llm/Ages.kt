@@ -16,9 +16,10 @@ internal object Ages {
   private const val DATE = "(\\d{4}-\\d{1,2}-\\d{1,2})"
   private val AGE = Regex(
     "^(?:what is the )?(?:age|how old)(?: is| am i| would)?(?: of)?(?: someone| a person| i| he| she| they)?" +
-      "(?: if)? born(?: on)? $DATE(?: (?:on|at|by) $DATE)?\\??$"
+      "(?: if)?(?: (?:i|he|she|they|you|we) (?:was|were|am|is|are))? born(?: on| in)? $DATE(?: (?:on|at|by) $DATE)?\\??$"
   )
-  private val UNTIL = Regex("^(?:how many )?days (?:until|till|to|left until|left to) $DATE\\??$")
+  private val UNTIL =
+    Regex("^(?:how many )?days (?:until|till|to|left until|left to) $DATE(?: from (?:today|now)(?: \\(?\\d{4}-\\d{1,2}-\\d{1,2}\\)?)?)?\\??$")
   private val SINCE = Regex("^(?:how many )?days (?:since|from) $DATE(?: (?:to|until) (?:today|now))?\\??$")
 
   fun evaluate(text: String, today: LocalDate = LocalDate.now()): String? {

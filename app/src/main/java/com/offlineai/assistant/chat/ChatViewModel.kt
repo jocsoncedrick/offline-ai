@@ -937,6 +937,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val written = StringBuilder()
         val thinking = StringBuilder()
         val calculations = Collections.synchronizedList(mutableListOf<String>())
+        // The sum in the question, worked out before the model answers (see WorkedOut).
+        // A word count question is about the text, not a sum inside it.
+        val workedOut =
+          if (usesCalculator && countNote == null && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
+            com.offlineai.assistant.llm.WorkedOut.find(question)
+          } else {
+            null
+          }
+        workedOut?.let { calculations.add("${it.expression} = ${it.result}") }
+        val workedOutNote = workedOut?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)
         val clocks = Collections.synchronizedList(mutableListOf<ClockAction>())
@@ -1104,6 +1114,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
               (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
               (if (asksRules) AppConfig.RULES_PROMPT else "") +
+              workedOutNote +
               countNote.orEmpty()
           askedAt = System.nanoTime()
           engine.generate(

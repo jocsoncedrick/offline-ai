@@ -1,0 +1,98 @@
+package com.offlineai.assistant.llm
+
+/**
+ * Works out the sum in a question before the model answers, because small on-phone models often
+ * skip the calculator and guess (a real-model check put 350 AED plus VAT at 364.50 and picked the
+ * dearer pack of rice). The question is tried from each word onwards, so "What is the monthly
+ * payment on a 120000 AED loan at 3.5% for 5 years?" finds "monthly payment on …". Only results
+ * from the calculator's named helpers (VAT, loans, fuel and so on) or plain arithmetic with an
+ * operator count, so a stray number or a date is never turned into a sum.
+ */
+object WorkedOut {
+  private val PURE_MATH = Regex("^[\\d\\s.,+\\-*/×÷()%^]+$")
+  private val DATE = Regex("\\b\\d{4}-\\d{1,2}-\\d{1,2}\\b|\\b\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}\\b")
+  private val FILLER = Regex("(?i)[\\s,]+(please|pls|thanks|thank you|for me)\\s*$")
+  private val SENTENCE_END = Regex("[?.!؟]+$")
+  private val SPACED_MINUS = Regex("\\d\\s+-\\s+\\d")
+  private const val LONGEST = 400
+
+  data class Result(val expression: String, val result: String)
+
+  /**
+   * Arabic words the calculator's helpers know in English, so "كم تكلفة البنزين لرحلة 300 كم …"
+   * and "350 درهم مع ضريبة القيمة المضافة" are worked out too. "كم" is "how much" on its own
+   * and "km" after a number.
+   */
+  private val ARABIC =
+    listOf(
+      Regex("لتر\\s*(?:لكل|في|/)\\s*(?:ال)?100\\s*(?:كم|كيلو(?:متر)?)") to " l/100km ",
+      Regex("(?:كم|كيلو(?:متر)?)\\s*(?:لكل|/)\\s*(?:ال)?لتر") to " km/l ",
+      Regex("(\\d)\\s*(?:كم|كيلو(?:متر|مترات)?)(?=\\s|$|[؟?.,،])") to "$1 km ",
+      Regex("و?سعر\\s+(?:ال)?لتر") to " price ",
+      Regex("(?:ال)?قسط(?:\\s+(?:ال)?شهري)?\\s+(?:ل|على\\s+|لل)?(?:ال)?(?:قرض|تمويل)") to " monthly payment on loan ",
+      Regex("(?:ل|لل|ال)?(?:قرض|تمويل)") to " loan ",
+      Regex("مكافأة\\s+نهاية\\s+(?:ال)?خدمة|نهاية\\s+(?:ال)?خدمة") to " gratuity ",
+      Regex("(?:ال)?راتب(?:ي)?\\s+(?:ال)?أساسي") to " basic salary ",
+      Regex("ب?(?:ال)?فائدة|بنسبة|بمعدل") to " at ",
+      Regex("لمدة|على\\s+مدى") to " for ",
+      Regex("(\\d)\\s*(?:سنوات|سنين|سنة|أعوام|عام)") to "$1 years ",
+      Regex("(\\d)\\s*(?:أشهر|شهور|شهرا|شهر)") to "$1 months ",
+      Regex("و(?=\\d)") to " and ",
+      Regex("(?:يوما?|أيام)\\s+(?:باقية?\\s+)?(?:حتى|لغاية|على|إلى)") to " days until ",
+      Regex("(?:باقي|بقي)\\s+على") to " days until ",
+      Regex("ضريبة\\s+القيمة\\s+المضافة|الضريبة|ضريبة") to " VAT ",
+      Regex("(?:^|\\s)(?:مع|زائد|شامل)(?=\\s)") to " plus ",
+      Regex("دراهم|درهم") to " AED ",
+      Regex("(?:ال)?بنزين|(?:ال)?وقود|(?:ال)?ديزل") to " petrol ",
+      Regex("تكلفة|كلفة|يكلف|تكلف") to " cost ",
+      Regex("(?:ل|ال)?رحلة|(?:ال)?مشوار") to " trip ",
+      Regex("ذهابا?\\s+و\\s*(?:إيابا?|عودة)") to " return ",
+      Regex("(\\d\\s*%)\\s*من\\s*(?=\\d)") to "$1 of ",
+      Regex("(?:^|\\s)كم(?=\\s)") to " how much ",
+    )
+
+  private fun english(text: String): String =
+    ARABIC.fold(Calculator.westernDigits(text)) { t, (r, w) -> r.replace(t, w) }
+      .replace('،', ',').replace('٫', '.').replace(Regex("\\s+"), " ").trim()
+
+  /** The first sum found in [question], or null. */
+  fun find(question: String): Result? {
+    if (question.any { it in '\u0600'..'\u06FF' }) {
+      // The note quotes the question as asked, not the English it was read as.
+      return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))
+    }
+    return search(question)
+  }
+
+  private fun search(question: String): Result? {
+    val q = NaturalDates.toIso(question.trim())
+    if (q.length > LONGEST || q.none { it.isDigit() }) return null
+    val words = q.split(Regex("\\s+"))
+    for (i in words.indices) {
+      var part = words.drop(i).joinToString(" ")
+      part = SENTENCE_END.replace(part, "").trim()
+      part = FILLER.replace(part, "").trim()
+      if (part.none { it.isDigit() }) return null
+      val pure = PURE_MATH.matches(part)
+      // A date or a phone number ("050-123-4567") is not a subtraction: plain minus needs spaces.
+      if (pure && (DATE.containsMatchIn(part) || part.none { it in "+*/×÷^%" } && !SPACED_MINUS.containsMatchIn(part))) {
+        continue
+      }
+      if (!pure && part.split(Regex("\\s+")).size < 2) continue
+      val result =
+        try {
+          Calculator.evaluate(part)
+        } catch (e: Exception) {
+          null
+        } ?: continue
+      return Result(part, result)
+    }
+    return null
+  }
+
+  /** A line for the system prompt with the worked-out sum. */
+  fun note(r: Result): String =
+    " The app's calculator already worked this out from the question: \"${r.expression}\" = ${r.result}. " +
+      "If this is what was asked, give this exact result and do not redo the sum yourself. " +
+      "If it is not what was asked, ignore it."
+}

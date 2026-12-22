@@ -45,7 +45,7 @@ internal object Words {
   private val PATTERN =
     Regex(
       "(?i)^\\s*(?:write\\s+|spell\\s+(?:out\\s+)?)?(?:$CUR\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*$CUR?\\s+" +
-        "(?:in\\s+words|in\\s+letters|to\\s+words|spelled\\s+out|written\\s+out)\\s*$"
+        "(?:in\\s+words|in\\s+letters|to\\s+words|spelled\\s+out|written\\s+out)(?:\\s+(?:for|on)\\s+(?:(?:a|the|my)\\s+)?(?:cheque|check|invoice|receipt))?\\s*$"
     )
 
   private val ONES =

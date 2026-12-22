@@ -41,7 +41,12 @@ class PromptCheckDump {
         .put("type", "function")
         .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorSchema.JSON))
     fun calc(id: String, user: String) =
-      add(id, user, base + AppConfig.CALCULATOR_PROMPT).also {
+      add(
+        id,
+        user,
+        base + AppConfig.CALCULATOR_PROMPT +
+          com.offlineai.assistant.llm.WorkedOut.find(user)?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty(),
+      ).also {
         cases.getJSONObject(cases.length() - 1).put("tools", JSONArray().put(calculator))
       }
 
