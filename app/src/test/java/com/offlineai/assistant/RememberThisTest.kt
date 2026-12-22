@@ -44,7 +44,7 @@ class RememberThisTest {
 
   @Test
   fun everyRememberedLineReachesTheModel() {
-    val text = Profile(notes = "I'm vegetarian.\nMy car is a Swift.").systemAddition()
-    assertTrue(text.contains("\"I'm vegetarian.; My car is a Swift.\""))
+    val text = Profile(notes = "I'm vegetarian\nMy car is a Swift.").systemAddition()
+    assertTrue(text.contains("\"I'm vegetarian. My car is a Swift.\""))
   }
 }

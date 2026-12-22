@@ -61,7 +61,10 @@ data class Profile(
         text += " Act as a precise expert: be direct and exact, use the correct technical terms, and say when something is uncertain."
     }
     if (p.notes.isNotEmpty()) {
-      val kept = p.notes.lines().map { oneLine(it).trim() }.filter { it.isNotEmpty() }.joinToString("; ")
+      // Each line is a separate fact (see RememberThis), so each ends as a sentence of its own.
+      val kept =
+        p.notes.lines().map { oneLine(it).trim() }.filter { it.isNotEmpty() }
+          .joinToString(" ") { if (it.last() in ".!?؟。") it else "$it." }
       text += " The user asked you to keep this in mind when it is relevant: \"$kept\""
     }
     return text
