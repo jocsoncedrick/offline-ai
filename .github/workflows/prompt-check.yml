@@ -1,0 +1,38 @@
+# Tries the app's real prompts on Gemma 4 E2B with llama.cpp on a cloud computer.
+# Not part of the app build: run it by hand from the Actions tab (Run workflow).
+name: Prompt check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Write the app's prompts
+        run: |
+          DUMP_PROMPTS=$PWD/tools/prompt-check/cases.json ./gradlew --no-daemon testDebugUnitTest --tests com.offlineai.assistant.PromptCheckDump
+          python3 -c "import json;print(len(json.load(open('tools/prompt-check/cases.json'))),'cases')"
+      - name: Build llama.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp ~/llama.cpp
+          cmake -S ~/llama.cpp -B ~/llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=ON > /dev/null
+          cmake --build ~/llama.cpp/build -j $(nproc) --target llama-server > /dev/null
+          pip install -q "huggingface_hub[cli]>=0.34"
+      - name: Ask Gemma 4 E2B
+        run: |
+          cd tools/prompt-check
+          hf download google/gemma-4-E2B-it-qat-q4_0-gguf gemma-4-E2B_q4_0-it.gguf --local-dir /tmp/m > /dev/null
+          ~/llama.cpp/build/bin/llama-server -m /tmp/m/gemma-4-E2B_q4_0-it.gguf -c 4096 -t $(nproc) --jinja --port 8080 > server.log 2>&1 &
+          for i in $(seq 1 180); do curl -sf http://127.0.0.1:8080/health >/dev/null && break; sleep 2; done
+          python3 ask.py cases.json answers.json
+      - name: Print the answers
+        if: always()
+        run: |
+          cd tools/prompt-check && tar czf /tmp/out.tgz cases.json answers.json 2>/dev/null
+          echo RESULTS-BEGIN; base64 -w 0 /tmp/out.tgz; echo; echo RESULTS-END
