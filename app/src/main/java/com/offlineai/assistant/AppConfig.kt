@@ -21,6 +21,9 @@ object AppConfig {
       "in their message: then base your answer on them, and never say that you cannot use " +
       "the internet. Without such results you cannot know recent news, weather, prices or " +
       "sports schedules. " +
+      "For rules, fees and procedures (for example visas, fines, tolls or official documents), " +
+      "still give what you know, say that it may have changed, and name the official place to " +
+      "check, instead of only telling the user to look it up. " +
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
       "Reply in the same language the user writes in. " +
