@@ -562,7 +562,7 @@
     <string name="attach_archive_locked">%1$s مقفل بكلمة مرور، لذا لا يمكن قراءته. فك ضغطه على جهاز كمبيوتر ثم أرفق الملفات.</string>
     <string name="attach_archive_too_big">%1$s أكبر من 100 ميغابايت، لذا لا يمكن قراءته. أرفق الملفات النصية التي بداخله بدلًا منه.</string>
     <string name="find_in_chat">ابحث في هذه المحادثة</string>
-    <string name="find_count">%1$d من %2$d</string>
+    <string name="find_count">%1$s من %2$s</string>
     <string name="find_none">لا توجد نتائج</string>
     <string name="find_older">النتيجة السابقة</string>
     <string name="find_newer">النتيجة التالية</string>

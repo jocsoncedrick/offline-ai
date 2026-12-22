@@ -54,7 +54,7 @@ fun FindBar(
           {
             Text(
               if (total == 0) stringResource(R.string.find_none)
-              else stringResource(R.string.find_count, current + 1, total),
+              else stringResource(R.string.find_count, (current + 1).toString(), total.toString()),
               style = MaterialTheme.typography.bodySmall,
             )
           }

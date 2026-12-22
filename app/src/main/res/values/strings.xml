@@ -543,7 +543,7 @@
     <string name="attach_archive_locked">%1$s is locked with a password, so it can\'t be read. Unpack it on a computer and attach the files instead.</string>
     <string name="attach_archive_too_big">%1$s is bigger than 100 MB, so it can\'t be read. Attach the text files inside it instead.</string>
     <string name="find_in_chat">Find in this chat</string>
-    <string name="find_count">%1$d of %2$d</string>
+    <string name="find_count">%1$s of %2$s</string>
     <string name="find_none">No matches</string>
     <string name="find_older">Earlier match</string>
     <string name="find_newer">Later match</string>
