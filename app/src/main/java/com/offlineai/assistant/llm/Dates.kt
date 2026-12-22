@@ -34,6 +34,8 @@ internal object Dates {
   /** The answer if [text] is a date sum, or null if it is not one. */
   private val LEAP = Regex("^(?:is |was |will )?(?:(\\d{4}) |this year |it )?(?:be )?a leap year\\??$")
   private val MONTH_DAYS = Regex("^how many days (?:are |is )?(?:there )?in (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|this month)(?: (?:of )?(\\d{4}))?\\??$")
+  private val WEEK_NUMBER = Regex("^(?:what|which) week (?:number )?(?:of the year )?(?:is it|is this|are we in|is today|is (?:it )?on |is )?($DATE)?(?: now| today)?\\??$")
+  private val AGE_IN = Regex("^how old (?:will|would) (?:i|you|he|she|they|we) be in (\\d{4}) if (?:i was |you were |he was |she was |they were |we were |i'm |born )?(?:born )?in (\\d{4})\\??$")
   private val YEAR_PARTS = Regex("^how many (days|weeks|months|hours) (?:are |is )?(?:there )?in (?:a|one) year\\??$")
   private val MONTHS = linkedMapOf(
     "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4, "may" to 5, "jun" to 6,
@@ -46,6 +48,20 @@ internal object Dates {
       val year = m.groupValues[1].ifEmpty { today.year.toString() }.toInt()
       return if (java.time.Year.isLeap(year.toLong())) "Yes, $year is a leap year: February has 29 days and the year 366"
       else "No, $year is not a leap year: February has 28 days and the year 365"
+    }
+    WEEK_NUMBER.matchEntire(t)?.let { m ->
+      if (!t.contains("week number") && !t.contains("which week") && !t.contains("what week")) return null
+      val d = if (m.groupValues[1].isEmpty()) today else date(m.groupValues[1])
+      val week = d.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+      val year = d.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)
+      return "Week $week of $year (weeks start on Monday, as in ISO 8601)"
+    }
+    AGE_IN.matchEntire(t)?.let { m ->
+      val then = m.groupValues[1].toInt()
+      val born = m.groupValues[2].toInt()
+      if (then < born) return null
+      val age = then - born
+      return "$age in $then after the birthday, ${age - 1} before it"
     }
     YEAR_PARTS.matchEntire(t)?.let { m ->
       return when (m.groupValues[1]) {
