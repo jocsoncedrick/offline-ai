@@ -153,6 +153,8 @@ class PromptCheckDump {
     calc("calc-days", "How many days until 2027-03-20?")
     calc("calc-words", "Write 2750.25 AED in words for a cheque.")
     calc("calc-fuel-ar", "كم تكلفة البنزين لرحلة 300 كم إذا كانت السيارة تستهلك 7 لتر لكل 100 كم وسعر اللتر 2.85 درهم؟")
+    calc("calc-weekday", "What day of the week is 1 January 2031?")
+    calc("calc-weekday-ar", "أي يوم يصادف 20 مارس 2030؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }

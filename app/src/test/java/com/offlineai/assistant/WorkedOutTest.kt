@@ -43,6 +43,16 @@ class WorkedOutTest {
   }
 
   @Test
+  fun dayOfTheWeekIsWorkedOut() {
+    assertTrue(result("What day of the week is 2030-03-20?").startsWith("Wednesday 2030-03-20"))
+    assertTrue(result("Which day will 1 January 2031 be?").startsWith("Wednesday 2031-01-01"))
+    assertTrue(result("what day was 1 January 2000").startsWith("Saturday 2000-01-01"))
+    assertTrue(result("day of the week for 2030-12-25").startsWith("Wednesday 2030-12-25"))
+    assertTrue(result("أي يوم يصادف 20 مارس 2030؟").startsWith("Wednesday 2030-03-20"))
+    assertTrue(result("ما هو يوم 1 يناير 2031").startsWith("Wednesday 2031-01-01"))
+  }
+
+  @Test
   fun numbersThatAreNotSumsAreLeftAlone() {
     assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
