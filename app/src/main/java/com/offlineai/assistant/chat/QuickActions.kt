@@ -158,6 +158,20 @@ object Prompts {
         "that are joined or split wrongly, such as و written apart from the next word.",
     )
 
+  private val ME_AND = Regex("(?i)\\b(me and|i and|myself and)\\s+\\w+")
+
+  /**
+   * For English text that names the writer together with someone else ("me and my friend went"):
+   * a small model often turns it into "I and my friend", so the usual order is spelled out.
+   */
+  private fun englishGrammarHints(text: String): Array<String> =
+    if (TextLanguage.isArabic(text) || !ME_AND.containsMatchIn(text)) emptyArray()
+    else arrayOf(
+      "When the writer is named with other people, put the others first: \"my friend and I went\" " +
+        "when they do something, and \"with my friend and me\" after a word such as with, for or to. " +
+        "Never write \"I and\" or \"me and\" at the start of such a list.",
+    )
+
   fun build(
     action: QuickAction?,
     text: String,
@@ -225,6 +239,7 @@ object Prompts {
             "Correct the spelling, grammar and punctuation of the text below.",
             "Keep the meaning, the tone and the language exactly the same. Do not add or remove information and do not rewrite more than needed.",
             *arabicGrammarHints(body),
+            *englishGrammarHints(body),
             output,
           ),
           "Text:",
