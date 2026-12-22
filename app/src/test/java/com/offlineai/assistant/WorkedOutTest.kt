@@ -651,5 +651,12 @@ class WorkedOutTest {
     assertEquals("450", r("If I drive 45 km each way to work 5 days a week, how many km a week?"))
     assertEquals("500", r("How many km can I drive with 40 litres at 8 litres per 100 km?"))
     assertTrue(r("I sleep from 11:30 pm to 6 am, how many hours of sleep?").startsWith("6 hours 30 minutes"))
+    // The same in Arabic.
+    assertEquals("201.45", r("اشتريت 3 قمصان بسعر 79 درهم للواحد مع خصم 15%، كم أدفع؟"))
+    assertEquals("1.67", r("زجاجة 1.5 لتر بسعر 2.5 درهم، كم سعر اللتر؟"))
+    assertEquals("5416.67", r("إيجاري 65000 في السنة، كم في الشهر؟"))
+    assertEquals("154", r("الفاتورة 420 درهم مع 10% خدمة، كم على كل شخص من 3 أشخاص؟"))
+    assertTrue(r("أنام من 11:30 مساء إلى 6 صباحا، كم ساعة أنام؟").startsWith("6 hours 30 minutes"))
+    assertEquals("500", r("كم كيلومتر أقدر أقطع بـ 40 لتر إذا السيارة تستهلك 8 لتر لكل 100 كم؟"))
   }
 }
