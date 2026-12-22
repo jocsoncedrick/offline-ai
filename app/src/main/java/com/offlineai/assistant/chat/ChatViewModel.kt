@@ -466,21 +466,47 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   fun setPinned(id: String, on: Boolean) = repository.setPinned(id, on)
 
+  /**
+   * Chats deleted in the last few seconds, kept so Undo can put them back. Their photos and files
+   * are only removed once Undo is no longer offered (see [forgetDeleted]).
+   */
+  private val recentlyDeleted = java.util.concurrent.ConcurrentHashMap<String, Pair<Chat, Boolean>>()
+
   fun deleteChat(id: String) {
-    if (id == chatId) {
-      val running = job
-      newChat()
-      viewModelScope.launch {
-        running?.join()
-        removeFilesOf(repository.load(id))
-        repository.delete(id)
-      }
-    } else {
-      viewModelScope.launch {
-        removeFilesOf(repository.load(id))
-        repository.delete(id)
-      }
+    val pinned = repository.summaries.value.firstOrNull { it.id == id }?.pinned == true
+    val running = if (id == chatId) job else null
+    if (id == chatId) newChat()
+    viewModelScope.launch {
+      running?.join()
+      val chat = repository.load(id)
+      repository.delete(id)
+      if (chat != null) recentlyDeleted[id] = chat to pinned
     }
+  }
+
+  /** Puts back the chat [id] that was just deleted. */
+  fun undoDelete(id: String) {
+    viewModelScope.launch {
+      // The delete may still be finishing; wait for it briefly so Undo is never lost.
+      var kept = recentlyDeleted.remove(id)
+      var tries = 0
+      while (kept == null && tries++ < 20) {
+        kotlinx.coroutines.delay(50)
+        kept = recentlyDeleted.remove(id)
+      }
+      val (chat, pinned) = kept ?: return@launch
+      repository.restore(chat, pinned)
+    }
+  }
+
+  /** Undo is no longer offered for chat [id]: removes its photos and files for good. */
+  fun forgetDeleted(id: String) {
+    recentlyDeleted.remove(id)?.let { removeFilesOf(it.first) }
+  }
+
+  override fun onCleared() {
+    for (id in recentlyDeleted.keys.toList()) forgetDeleted(id)
+    super.onCleared()
   }
 
   /** Saves every chat to the file the person picked, then says how it went. */
@@ -662,6 +688,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       earlier,
       prompt,
       usesCalculator = action == null || action.usesCalculator,
+      temperature = action?.temperature ?: AppConfig.TEMPERATURE,
       images = imagesOf(attached),
       audio = audioOf(attached),
       question = if (longFiles.isEmpty()) body else LongText.opening(body),
@@ -727,6 +754,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       earlier,
       prompt,
       usesCalculator = action == null || action.usesCalculator,
+      temperature = action?.temperature ?: AppConfig.TEMPERATURE,
       images = imagesOf(userMessage.attachments),
       audio = audioOf(userMessage.attachments),
       question = if (longFiles.isEmpty()) userMessage.text else LongText.opening(userMessage.text),
@@ -761,6 +789,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     question: String = "",
     webWanted: Boolean = false,
     longFiles: List<Pair<String, String>> = emptyList(),
+    temperature: Double = AppConfig.TEMPERATURE,
   ) {
     val mine = ++generation
     val stopped = AtomicBoolean(false)
@@ -869,6 +898,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 emptyList(),
                 audio = listOf(AudioClip.wav(part)),
                 maxTokens = AudioPrompt.PART_TOKENS,
+                temperature = AppConfig.STEADY_TEMPERATURE,
               ) { piece -> synchronized(out) { out.append(piece) } }
               texts += at / AudioClip.SAMPLE_RATE to synchronized(out) { out.toString() }
               at += part.size
@@ -956,6 +986,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             images,
             audio = hear,
             think = think,
+            temperature = temperature,
             onThought = { piece ->
               if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
               val soFar = synchronized(thinking) { thinking.append(piece).toString() }
@@ -1082,6 +1113,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           LongText.notesPrompt(name, i + 1, parts.size, request, parts[i]),
           emptyList(),
           maxTokens = noteTokens,
+          temperature = AppConfig.STEADY_TEMPERATURE,
         ) { piece -> synchronized(sb) { sb.append(piece) } }
         written += i to synchronized(sb) { sb.toString() }
       }
@@ -1190,6 +1222,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         WebPrompt.queryRequest(question, lastQuestion, lastAnswer, Prompts.dateLine()),
         emptyList(),
         maxTokens = QUERY_TOKENS,
+        temperature = AppConfig.STEADY_TEMPERATURE,
       ) { piece -> synchronized(written) { written.append(piece) } }
     } catch (e: CancellationException) {
       throw e
@@ -1302,6 +1335,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         EarlierChat.prompt(usable?.text, add),
         emptyList(),
         maxTokens = EarlierChat.SUMMARY_TOKENS,
+        temperature = AppConfig.STEADY_TEMPERATURE,
       ) { piece -> synchronized(out) { out.append(piece) } }
     } catch (e: CancellationException) {
       throw e
