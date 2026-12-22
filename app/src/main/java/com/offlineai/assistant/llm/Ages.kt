@@ -20,6 +20,11 @@ internal object Ages {
   )
   private val UNTIL =
     Regex("^(?:how many )?days (?:until|till|to|left until|left to) $DATE(?: from (?:today|now)(?: \\(?\\d{4}-\\d{1,2}-\\d{1,2}\\)?)?)?\\??$")
+  private val WEEKDAY =
+    Regex(
+      "^(?:(?:what|which) (?:day of the week|weekday|day)(?: of the week)? (?:is|was|will|does|did|would)(?: it| the)?(?: be| fall| fall on)?(?: on)? $DATE(?: (?:be|fall on|fall))?" +
+        "|(?:the )?(?:day of (?:the )?week|weekday) (?:of|for|on) $DATE)\\??$"
+    )
   private val SINCE = Regex("^(?:how many )?days (?:since|from) $DATE(?: (?:to|until) (?:today|now))?\\??$")
 
   fun evaluate(text: String, today: LocalDate = LocalDate.now()): String? {
@@ -51,6 +56,18 @@ internal object Ages {
         days < 0 -> "${-days} ${dayWord(-days)} ago ($target was a ${weekday(target)})"
         else -> "$days ${dayWord(days)} from today ($today) to ${weekday(target)} $target" + weeks(days)
       }
+    }
+    WEEKDAY.matchEntire(t)?.let { m ->
+      val target = date(m.groupValues[1].ifEmpty { m.groupValues[2] })
+      val days = ChronoUnit.DAYS.between(today, target)
+      val whenText = when {
+        days == 0L -> "today"
+        days == 1L -> "tomorrow"
+        days == -1L -> "yesterday"
+        days < 0 -> "${-days} days ago"
+        else -> "$days days from today"
+      }
+      return "${weekday(target)} $target ($whenText)"
     }
     SINCE.matchEntire(t)?.let { m ->
       val from = date(m.groupValues[1])
