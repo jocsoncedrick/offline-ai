@@ -63,7 +63,7 @@ class CalendarEventTest {
   fun showsTheDayInWesternDigitsInArabicToo() {
     val e = CalendarEvent.parse("Dentist", "2026-12-22 10:00")!!
     assertEquals("Tue 22 Dec 2026, 10:00", e.whenText(Locale.ENGLISH))
-    val ar = e.whenText(Locale("ar"))
+    val ar = e.whenText(Locale.forLanguageTag("ar"))
     assertTrue(ar, ar.contains("22") && ar.contains("2026") && ar.contains("10:00"))
   }
 

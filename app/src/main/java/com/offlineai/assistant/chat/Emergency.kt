@@ -15,7 +15,7 @@ import java.util.Locale
  * itself.
  */
 object Emergency {
-  data class Line(val number: String, @StringRes val label: Int)
+  data class Line(val number: String, @param:StringRes val label: Int)
 
   /** The UAE's numbers, the same in every emirate. */
   val UAE =

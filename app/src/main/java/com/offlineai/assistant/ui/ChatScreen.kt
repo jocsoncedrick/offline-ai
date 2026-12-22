@@ -541,7 +541,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       topBar = {
         CenterAlignedTopAppBar(
           colors =
-            TopAppBarDefaults.centerAlignedTopAppBarColors(
+            TopAppBarDefaults.topAppBarColors(
               containerColor = MaterialTheme.colorScheme.background
             ),
           title = {
