@@ -26,6 +26,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -160,8 +162,7 @@ class PhoneTest {
       val box = hasTestTag(MESSAGE_BOX_TAG)
       waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
       checkLabels("the chat screen")
-      compose.onNode(box).performTextInput("What is the capital of the UAE?")
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, "What is the capital of the UAE?")
       waitForText("United Arab Emirates.")
       checkLabels("an answer")
       picture("a2-answer-largest-text")
@@ -227,8 +228,7 @@ class PhoneTest {
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     for ((n, q) in listOf("Oman visa", "Dubai metro", "Qatar visa").withIndex()) {
-      compose.onNode(box).performTextInput(q)
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, q)
       waitOrFail("answer ${n + 1}") {
         val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
         chat?.messages?.count { !it.fromUser && it.text.startsWith("Here is") } == n + 1
@@ -255,14 +255,12 @@ class PhoneTest {
       open()
       val box = hasTestTag(MESSAGE_BOX_TAG)
       waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-      compose.onNode(box).performTextInput("Remember that my car is a white Suzuki Swift")
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, "Remember that my car is a white Suzuki Swift")
       waitForText("remember that in every chat")
       assertTrue(app.profileStore.profile.value.notes.contains("My car is a white Suzuki Swift."))
       picture("r1-remembered")
       waitOrFail("the first answer") { shows("Noted.") }
-      compose.onNode(box).performTextInput("What car do I drive?")
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, "What car do I drive?")
       waitOrFail("the second answer") {
         app.engine.standInSystemForTests?.contains("white Suzuki Swift") == true
       }
@@ -280,8 +278,7 @@ class PhoneTest {
       open()
       val box = hasTestTag(MESSAGE_BOX_TAG)
       waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-      compose.onNode(box).performTextInput("Remember that my gym is in Al Barsha")
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, "Remember that my gym is in Al Barsha")
       waitForText("remember that in every chat")
       assertTrue(app.profileStore.profile.value.notes.contains("My gym is in Al Barsha."))
       picture("r2-remembered-undo")
@@ -301,8 +298,7 @@ class PhoneTest {
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNode(box).performTextInput("A free beach in Dubai?")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "A free beach in Dubai?")
     waitForText("Kite Beach is free")
     waitOrFail("the answer to finish") { shows("More options") }
     compose.onAllNodesWithContentDescription("More options").onLast().performClick()
@@ -545,8 +541,7 @@ class PhoneTest {
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     // The model sees the last four questions and answers; the sixth question pushes the first out.
     for (n in 1..6) {
-      compose.onNode(box).performTextInput(if (n == 1) "I'm going to Oman in March" else "Question $n")
-      compose.onNodeWithContentDescription("Send").performClick()
+      typeAndSend(box, if (n == 1) "I'm going to Oman in March" else "Question $n")
       // Older answers scroll out of sight, so count the answers in the saved chat.
       waitOrFail("answer $n") {
         val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
@@ -578,8 +573,7 @@ class PhoneTest {
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     // Far more than the model can hold at once, so it has to be read in parts.
     val long = (1..900).joinToString(" ") { "Camels can walk a long way across the desert, line $it." }
-    compose.onNode(box).performTextInput(long)
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, long)
     waitForText("The text is about camels in the desert.")
     assertTrue("The pasted text should be read in more than one part", notes.get() >= 2)
     assertTrue(notes.get() <= com.offlineai.assistant.chat.LongText.MAX_CHUNKS)
@@ -606,8 +600,7 @@ class PhoneTest {
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     app.sharedFiles.value = listOf(com.offlineai.assistant.chat.SharedFile(android.net.Uri.fromFile(file), isImage = false))
     waitForText("falcons.txt")
-    compose.onNode(box).performTextInput("What is this about?")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "What is this about?")
     waitForText("The file is about falcons.")
     val firstParts = notes.get()
     assertTrue("The file should be read in more than one part", firstParts >= 2)
@@ -625,8 +618,7 @@ class PhoneTest {
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNode(box).performTextInput("Write forty words")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Write forty words")
     waitForText("word3")
 
     // Switch away mid-answer, as when another app is opened, and come back later.
@@ -646,8 +638,7 @@ class PhoneTest {
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNode(box).performTextInput("Write two hundred words")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Write two hundred words")
     waitForText("word5")
     compose.onNodeWithContentDescription("Stop answering").performClick()
     waitForText("Stopped")
@@ -672,14 +663,12 @@ class PhoneTest {
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
 
-    compose.onNode(box).performTextInput("Write an email to sara@example.com about the January rent")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Write an email to sara@example.com about the January rent")
     waitForText("transfer it on Monday")
     waitOrFail("the Open in email app button") { shows("Open in email app") }
     picture("p18-email-button")
 
-    compose.onNode(box).performTextInput("Write a WhatsApp message to Ali saying I'm running late")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Write a WhatsApp message to Ali saying I'm running late")
     waitForText("See you soon.")
     // The virtual phone has no WhatsApp, so the button offers the phone's share menu instead.
     waitOrFail("the Send in WhatsApp or Send as a message button") {
@@ -695,8 +684,7 @@ class PhoneTest {
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
     compose.onNode(box).performTextClearance()
-    compose.onNode(box).performTextInput("Fix the grammar: me and my friend buyed two shirt")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Fix the grammar: me and my friend buyed two shirt")
     waitForText("My friend and I bought two shirts.")
     waitOrFail("the Copy corrected text button") { shows("Copy corrected text") }
     compose.onNodeWithContentDescription("Copy corrected text").performClick()
@@ -750,8 +738,7 @@ class PhoneTest {
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
-    compose.onNode(box).performTextInput("Tell me a long story")
-    compose.onNodeWithContentDescription("Send").performClick()
+    typeAndSend(box, "Tell me a long story")
     waitForText("part5")
     compose.onNodeWithContentDescription("Stop answering").performClick()
     waitForText("Stopped")
@@ -770,6 +757,17 @@ class PhoneTest {
     }
     picture("p24-answered-again")
     assertEquals(3, calls)
+  }
+
+  /**
+   * Types [text] into the message box and taps Send once the button is ready. On a slow virtual
+   * phone the tap could come before the typed text had reached the box, and nothing was sent.
+   */
+  private fun typeAndSend(box: SemanticsMatcher, text: String) {
+    compose.onNode(box).performTextInput(text)
+    val send = hasContentDescription("Send") and isEnabled()
+    waitOrFail("the Send button") { compose.onAllNodes(send).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(send).performClick()
   }
 
   private fun useStandIn(answer: (String) -> String) =
