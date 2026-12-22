@@ -51,4 +51,13 @@ class SpeedPayFractionsTest {
     assertEquals("52 weeks and 1 day (52 weeks and 2 days in a leap year)", worked("how many weeks in a year"))
     assertEquals("365 days (366 in a leap year)", worked("how many days in a year"))
   }
+
+  @Test
+  fun theSameAskedInArabic() {
+    assertEquals("1 hour 10 minutes (140 km at 120 km/h)", worked("كم يستغرق قطع 140 كم بسرعة 120 كم/س؟"))
+    assertEquals("120 km/h (300 km in 2 hours 30 minutes)", worked("ما السرعة المطلوبة لقطع 300 كم في 2.5 ساعة؟"))
+    assertEquals("52 weeks and 1 day (52 weeks and 2 days in a leap year)", worked("كم أسبوع في السنة؟"))
+    assertEquals("5 (the middle of 5 numbers in order)", worked("ما هو الوسيط لـ 4 و 9 و 2 و 7 و 5؟"))
+    assertEquals("7,920 AED (45 × 8 hours × 22 days)", worked("أكسب 45 درهم في الساعة 8 ساعات يوميا لمدة 22 يوم، كم أكسب؟"))
+  }
 }
