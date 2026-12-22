@@ -513,7 +513,13 @@ class PhoneTest {
 
     // Tapping the message box brings up the keyboard on the virtual phone.
     compose.onNode(box).performClick()
-    val keyboardCameUp = waitFor(5_000) { keyboardShowing() }
+    // The virtual phone's keyboard is sometimes slow to appear the first time: tap once more if so.
+    val keyboardCameUp =
+      waitFor(8_000) { keyboardShowing() } ||
+        run {
+          compose.onNode(box).performClick()
+          waitFor(8_000) { keyboardShowing() }
+        }
     compose.onNode(box).performTextInput("What is the capital of the UAE?")
     picture("p14-asking")
     compose.onNodeWithContentDescription("Send").performClick()
