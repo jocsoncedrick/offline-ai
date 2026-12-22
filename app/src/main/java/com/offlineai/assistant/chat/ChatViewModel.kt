@@ -639,6 +639,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val body =
       text.trim().ifEmpty {
         when {
+          // A scanned PDF arrives as a picture of its first page: what it says matters, not how it looks.
+          attached.any { it.isImage && it.name.lowercase().endsWith(".pdf") } -> words(R.string.read_scanned_page)
           attached.any { it.isImage } -> words(R.string.describe_photo)
           attached.any { it.isAudio } -> words(R.string.describe_audio)
           attached.isNotEmpty() -> words(R.string.summarise_file)
