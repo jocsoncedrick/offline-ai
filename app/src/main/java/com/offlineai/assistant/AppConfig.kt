@@ -51,9 +51,9 @@ object AppConfig {
   const val RULES_PROMPT =
     " This question is about an official rule, fee or procedure. If the message includes web results, " +
       "answer from them and say where the figure comes from. Otherwise give the usual figure or steps only " +
-      "if you are sure of them, then add one short sentence saying that it may have changed and naming " +
-      "who sets it. Never guess a number. If you are not sure, say so plainly, name who sets it, and say " +
-      "that turning on web search in this app looks up the current rule."
+      "if you are sure of them, and add one short sentence saying that it may have changed. Never guess a " +
+      "number, and never guess the name of an authority or a website. If you are not sure, say so plainly " +
+      "in one sentence."
 
   /** Added when the person's message asks for a timer or an alarm. */
   const val CLOCK_PROMPT =
