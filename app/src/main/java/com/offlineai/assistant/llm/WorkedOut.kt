@@ -1269,6 +1269,18 @@ object WorkedOut {
   /** "150 ml 6 times a day, how many ml a day?" is "150 * 6". */
   private val AMOUNT_N_TIMES_A_DAY =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(ml|millilitres?|milliliters?|g|grams?|cups?|glasses?|pages?|km|minutes?)\\s+(once|twice|three times|four times|five times|six times|\\d+\\s+times)\\s+(?:a|per|each)\\s+day\\b")
+  /** "40 AED a day for a nanny 6 days a week, how much a month?" is "round(40 * 6 * 52 / 12, 2)". */
+  private val A_DAY_DAYS_A_WEEK =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:a|per|each)\\s+day\\b[^?!\\d]{0,25}?(?<![\\d.])(\\d)\\s+days?\\s+(?:a|per|each)\\s+week\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
+  /** "5 litres of paint for one room, how much for 4 rooms at 35 per litre?" is "5 * 4 * 35". */
+  private val QTY_PER_ROOM_AT =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(?:litres?|liters?|l|kg|tins?|cans?|bags?|boxes?)\\b[^?!\\d]{0,25}?\\b(?:for|per)\\s+(?:one|a|each|1)\\s+([a-z]+?)s?\\b[^?!\\d]{0,20}?(?<![\\d.])(\\d+)\\s+\\2s?\\b[^?!\\d]{0,10}?\\b(?:at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s*(?:per|a|each|/)\\s*(?:litre|liter|l|kg|tin|can|bag|box)\\b")
+  /** "450 in January, 620 in February and 380 in March, what's my average?" is "average of 450, 620 and 380". */
+  private val MONTHLY_AVG =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:in|on|for)\\s+(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week\\s+\\d)\\b")
+  /** "95000 a year and a 1 bedroom is 70000, what's the difference per month?" is "round((95000 - 70000) / 12, 2)". */
+  private val YEARLY_DIFF_MONTH =
+    Regex("(?i)(?<![\\d.])(\\d[\\d,]{3,})\\s*(?:aed|dhs)?\\s+(?:a|per)\\s+year\\s+and\\s+[a-z0-9 -]{0,30}?\\b(?:is|costs?|for)\\s+(?:aed\\s*)?(\\d[\\d,]{3,})\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -2038,6 +2050,19 @@ object WorkedOut {
       val per = Regex("(?i)\\b(?:a|per|in a|each)\\s+(day|week|month|year)\\b").findAll(t).lastOrNull()?.groupValues?.get(1)?.lowercase() ?: "day"
       val mult = when (per) { "week" -> " * 7"; "month" -> " * 30"; "year" -> " * 365"; else -> "" }
       return "${m.groupValues[1]} * $n$mult"
+    }
+    if (numCount == 2) A_DAY_DAYS_A_WEEK.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", ""); val d = m.groupValues[2]
+      if (d.toInt() in 1..7) return if (m.groupValues[3].lowercase() == "year") "$a * $d * 52" else "round($a * $d * 52 / 12, 2)"
+    }
+    if (numCount == 3) QTY_PER_ROOM_AT.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[3]} * ${m.groupValues[4].replace(",", "")}" }
+    if (numCount in 3..6 && Regex("(?i)\\baverage\\b|\\bmean\\b").containsMatchIn(t)) {
+      val vals = MONTHLY_AVG.findAll(t).map { it.groupValues[1].replace(",", "") }.toList()
+      if (vals.size == numCount) return "average of ${vals.dropLast(1).joinToString(", ")} and ${vals.last()}"
+    }
+    if (numCount in 2..4 && Regex("(?i)\\bdifference\\b|\\bhow much (?:more|less|cheaper)\\b|\\bsave\\b").containsMatchIn(t) && Regex("(?i)\\b(?:a|per|each)\\s+month\\b").containsMatchIn(t)) YEARLY_DIFF_MONTH.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "").toLong(); val b = m.groupValues[2].replace(",", "").toLong()
+      return "round(${maxOf(a, b) - minOf(a, b)} / 12, 2)"
     }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
