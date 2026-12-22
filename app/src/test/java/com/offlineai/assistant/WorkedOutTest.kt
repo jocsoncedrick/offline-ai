@@ -103,7 +103,7 @@ class WorkedOutTest {
   fun theNoteAsksForTheExactResult() {
     val note = WorkedOut.note(WorkedOut.find("How much is 350 AED plus VAT?")!!)
     assertTrue(note.contains("367.50 AED"))
-    assertTrue(note.contains("give it first, exactly"))
+    assertTrue(note.contains("give that exact figure first"))
     val tip = WorkedOut.note(WorkedOut.find("What's 18% tip on 260 split between 4?")!!)
     assertTrue(tip.contains("the answer is 76.70 each for 4:"))
     assertTrue(WorkedOut.note(WorkedOut.find("A pizza costs 45 and I have 200, how many can I buy?")!!).contains("\"200 / 45\""))
