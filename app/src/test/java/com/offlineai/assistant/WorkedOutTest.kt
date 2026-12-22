@@ -990,4 +990,14 @@ class WorkedOutTest {
   @Test fun videosAtFasterSpeed() {
     assertEquals("107 minutes + 0 minutes", WorkedOut.find("I have 2 hours 40 minutes of videos to watch at 1.5x speed, how long will it take?")?.expression)
   }
+
+  @Test fun salaryLessSpendingForAYear() {
+    assertEquals("(12000 - 9000) * 12", WorkedOut.find("My salary is 12000 and I spend 9000, how much do I save a year?")?.expression)
+  }
+  @Test fun pizzaSplitWithTip() {
+    assertEquals("split 48 between 5 with 10% tip", WorkedOut.find("A pizza costs 48 and we are 5 people, how much each with 10% tip?")?.expression)
+  }
+  @Test fun priceBeforeVatWithRateWritten() {
+    assertEquals("1575 including VAT", WorkedOut.find("I paid 1575 including 5% VAT, what was the price before VAT?")?.expression)
+  }
 }

@@ -1152,6 +1152,15 @@ object WorkedOut {
   /** "2 hours 40 minutes of videos at 1.5x speed" is "107 minutes + 0 minutes". */
   private val VIDEO_AT_SPEED =
     Regex("(?i)(?<![\\d.])(?:(\\d+)\\s*(?:hours?|hrs?|h)\\s*(?:and\\s+)?)?(?:(\\d+)\\s*(?:minutes?|mins?|m)\\b)?[^?!\\d]{0,40}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*x\\s*(?:speed)?\\b")
+  /** "My salary is 12000 and I spend 9000, how much do I save a year?" is "(12000 - 9000) * 12". */
+  private val SALARY_SPEND_YEAR =
+    Regex("(?i)(?:salary is|salary of|earn|make|income is|راتبي|راتب)\\s*(?:aed\\s*)?(\\d[\\d,]*)\\b[^?!\\d]{0,25}?\\b(?:spend|spent|expenses are)\\s+(?:aed\\s*)?(\\d[\\d,]*)\\b[^?!\\d]{0,35}?\\b(?:a|per|in a|each|every)\\s+year\\b")
+  /** "A pizza costs 48 and we are 5 people, how much each with 10% tip?" is the split phrase. */
+  private val SPLIT_WITH_TIP_EACH =
+    Regex("(?i)\\b(?:costs?|is|bill is|bill was|came to)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d%]{0,25}?(?<![\\d.])(\\d+)\\s+(?:people|persons|friends|of us)\\b[^?!\\d%]{0,25}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tip|service)\\b")
+  /** "I paid 1575 including 5% VAT, what was the price before VAT?" is "1575 including VAT". */
+  private val PAID_INCL_VAT_PCT =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:including|incl\\.?|inclusive of|with)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*vat\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1818,6 +1827,15 @@ object WorkedOut {
     if (numCount in 2..3 && Regex("(?i)\\bspeed\\b|\\d\\s*x\\b").containsMatchIn(t) && Regex("(?i)\\bhow long\\b|\\bhow much time\\b").containsMatchIn(t)) VIDEO_AT_SPEED.find(t)?.let { m ->
       val h = m.groupValues[1].toIntOrNull() ?: 0; val mi = m.groupValues[2].toIntOrNull() ?: 0; val sp = m.groupValues[3].toDouble()
       if (h + mi > 0 && sp in 0.25..4.0 && sp != 1.0) return "${Math.round((h * 60 + mi) / sp)} minutes + 0 minutes"
+    }
+    if (numCount == 2 && Regex("(?i)\\bsave\\b|راتب").containsMatchIn(t)) SALARY_SPEND_YEAR.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "").toLongOrNull(); val b = m.groupValues[2].replace(",", "").toLongOrNull()
+      if (a != null && b != null && a > b) return "($a - $b) * 12"
+    }
+    if (numCount == 3 && Regex("(?i)\\beach\\b|\\bper person\\b|\\bper head\\b").containsMatchIn(t)) SPLIT_WITH_TIP_EACH.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]} with ${m.groupValues[3]}% tip" }
+    if (numCount == 2 && Regex("(?i)\\b(?:before|without|excluding|ex)\\s+vat\\b").containsMatchIn(t)) PAID_INCL_VAT_PCT.find(t)?.let { m ->
+      val r = m.groupValues[2]; val n = m.groupValues[1].replace(",", "")
+      return if (r == "5") "$n including VAT" else "round($n / (1 + $r / 100), 2)"
     }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
