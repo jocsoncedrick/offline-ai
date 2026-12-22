@@ -34,6 +34,7 @@ internal object Dates {
   /** The answer if [text] is a date sum, or null if it is not one. */
   private val LEAP = Regex("^(?:is |was |will )?(?:(\\d{4}) |this year |it )?(?:be )?a leap year\\??$")
   private val MONTH_DAYS = Regex("^how many days (?:are |is )?(?:there )?in (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|this month)(?: (?:of )?(\\d{4}))?\\??$")
+  private val YEAR_PARTS = Regex("^how many (days|weeks|months|hours) (?:are |is )?(?:there )?in (?:a|one) year\\??$")
   private val MONTHS = linkedMapOf(
     "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4, "may" to 5, "jun" to 6,
     "jul" to 7, "aug" to 8, "sep" to 9, "oct" to 10, "nov" to 11, "dec" to 12,
@@ -45,6 +46,14 @@ internal object Dates {
       val year = m.groupValues[1].ifEmpty { today.year.toString() }.toInt()
       return if (java.time.Year.isLeap(year.toLong())) "Yes, $year is a leap year: February has 29 days and the year 366"
       else "No, $year is not a leap year: February has 28 days and the year 365"
+    }
+    YEAR_PARTS.matchEntire(t)?.let { m ->
+      return when (m.groupValues[1]) {
+        "days" -> "365 days (366 in a leap year)"
+        "weeks" -> "52 weeks and 1 day (52 weeks and 2 days in a leap year)"
+        "months" -> "12 months"
+        else -> "8760 hours (8784 in a leap year)"
+      }
     }
     MONTH_DAYS.matchEntire(t)?.let { m ->
       val month = MONTHS.entries.firstOrNull { m.groupValues[1].startsWith(it.key) }?.value

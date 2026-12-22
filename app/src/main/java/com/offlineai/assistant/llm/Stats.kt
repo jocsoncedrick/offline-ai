@@ -12,9 +12,11 @@ import java.math.RoundingMode
 internal object Stats {
   private const val NUM = "-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?"
   private const val LIST = "((?:$NUM)(?:\\s*(?:,|and|&|\\+)?\\s*(?:and\\s+)?$NUM){1,49})"
-  private val AVERAGE = Regex("^(?:what is |what's |find |work out )?(?:the )?(average|mean|sum|total) (?:of )?$LIST\\??$")
+  private val AVERAGE = Regex("^(?:what is |what's |find |work out )?(?:the )?(average|mean|sum|total|median|range|mode) (?:of )?$LIST\\??$")
   private val ROOT = Regex("^(?:what is |what's )?(?:the )?(square|cube) root of ($NUM)\\??$")
   private val POWER = Regex("^(?:what is |what's )?($NUM) (squared|cubed)\\??$")
+  private val POWER_OF = Regex("^(?:what is |what's )?($NUM) (?:to the power of|to the|raised to(?: the power of)?) (\\d{1,3})(?:st|nd|rd|th)?(?: power)?\\??$")
+  private val FACTORIAL = Regex("^(?:what is |what's )?(?:the )?(?:factorial of (\\d{1,3})|(\\d{1,3}) factorial)\\??$")
   private val ROUND = Regex("^round ($NUM) to (\\d{1,2}) (?:decimal places?|decimals?|dp|places?)\\??$")
   private val ITEM = Regex(NUM)
 
@@ -25,6 +27,26 @@ internal object Stats {
       val numbers = numbers(m.groupValues[2]) ?: return null
       if (numbers.size < 2) return null
       val sum = numbers.fold(BigDecimal.ZERO, BigDecimal::add)
+      when (m.groupValues[1]) {
+        "median" -> {
+          val sorted = numbers.sorted()
+          val mid = sorted.size / 2
+          val median = if (sorted.size % 2 == 1) sorted[mid] else sorted[mid - 1].add(sorted[mid]).divide(BigDecimal(2))
+          return "${show(median)} (the middle of ${numbers.size} numbers in order)"
+        }
+        "range" -> {
+          val lo = numbers.minOrNull()!!
+          val hi = numbers.maxOrNull()!!
+          return "${show(hi.subtract(lo))} (${show(hi)} − ${show(lo)})"
+        }
+        "mode" -> {
+          val counts = numbers.groupingBy { it.stripTrailingZeros() }.eachCount()
+          val top = counts.values.maxOrNull()!!
+          if (top < 2) return "No number comes up more than once"
+          val modes = counts.filterValues { it == top }.keys.sorted()
+          return modes.joinToString(" and ") { show(it) } + " (comes up $top times)"
+        }
+      }
       return if (m.groupValues[1] == "average" || m.groupValues[1] == "mean") {
         val avg = sum.divide(BigDecimal(numbers.size), 10, RoundingMode.HALF_UP)
         "${show(avg)} (${show(sum)} ÷ ${numbers.size} numbers)"
@@ -45,6 +67,19 @@ internal object Stats {
     POWER.matchEntire(t)?.let { m ->
       val n = number(m.groupValues[1]) ?: return null
       return show(n.pow(if (m.groupValues[2] == "squared") 2 else 3))
+    }
+    POWER_OF.matchEntire(t)?.let { m ->
+      val n = number(m.groupValues[1]) ?: return null
+      val p = m.groupValues[2].toInt()
+      if (p > 400) return null
+      return n.pow(p).toPlainString()
+    }
+    FACTORIAL.matchEntire(t)?.let { m ->
+      val n = m.groupValues[1].ifEmpty { m.groupValues[2] }.toInt()
+      if (n > 170) throw Calculator.CalcException("That factorial is too big to show")
+      var f = java.math.BigInteger.ONE
+      for (i in 2..n) f = f.multiply(java.math.BigInteger.valueOf(i.toLong()))
+      return f.toString()
     }
     ROUND.matchEntire(t)?.let { m ->
       val n = number(m.groupValues[1]) ?: return null
