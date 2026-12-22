@@ -156,6 +156,8 @@ class PromptCheckDump {
     calc("calc-weekday", "What day of the week is 1 January 2031?")
     calc("calc-weekday-ar", "أي يوم يصادف 20 مارس 2030؟")
     calc("calc-from-today", "What date is 90 days from today?")
+    calc("calc-ramadan", "How many days until Ramadan?")
+    calc("calc-ramadan-ar", "كم يوم باقي على رمضان؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }

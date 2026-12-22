@@ -70,6 +70,18 @@ class WorkedOutTest {
   }
 
   @Test
+  fun timesAndIslamicDatesNeedNoNumbers() {
+    assertTrue(result("What time is it in London?").contains("in London"))
+    assertTrue(result("How many days until Ramadan?").contains("Ramadan"))
+    assertTrue(result("What is today's date in Hijri?").contains("AH"))
+    assertTrue(result("كم يوم باقي على رمضان؟").contains("Ramadan"))
+    assertTrue(result("ما هو التاريخ الهجري اليوم؟").contains("AH"))
+    assertEquals(null, WorkedOut.find("How many days until my visa expires?"))
+    assertEquals(null, WorkedOut.find("What time is the meeting?"))
+    assertEquals(null, WorkedOut.find("Tell me a joke"))
+  }
+
+  @Test
   fun numbersThatAreNotSumsAreLeftAlone() {
     assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
