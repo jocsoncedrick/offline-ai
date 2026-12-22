@@ -520,7 +520,7 @@ object WorkedOut {
   /** "3 people share 1250 AED rent" and "water bill 180 split between 3 flatmates" are "split 1250 between 3". */
   private val SHARE_PEOPLE =
     Regex("(?i)\\b(\\d+)\\s+(?:people|persons|friends|flatmates|roommates|of us|colleagues)\\s+(?:share|split|divide)\\s+(?:a\\s+|the\\s+)?(?:aed\\s*)?($NUM)")
-  private val SPLIT_AFTER = Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:split|shared|divided)\\s+(?:equally\\s+)?(?:between|among|by)\\s+(\\d+)\\b")
+  private val SPLIT_AFTER = Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:split|shared)\\s+(?:equally\\s+)?(?:between|among)\\s+(\\d+)\\b")
   /** "A pack of 24 bottles costs 18 AED, price per bottle?" is "18 / 24". */
   private val PACK_PRICE =
     Regex("(?i)\\b(?:pack|box|bag|set|carton|case|crate|tray|bundle|roll)\\s+of\\s+(\\d+)\\s+([a-z]+?)(?:e?s)?\\s+(?:costs?|is|for|at|sells for|priced at)\\s+(?:aed\\s*)?($NUM)")
