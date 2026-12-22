@@ -114,6 +114,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     mobileDataAnswer?.complete(allow)
   }
 
+  private val _savedAnswers = MutableStateFlow<List<ChatMatch>>(emptyList())
+  /** Answers the person saved, for Saved answers in the side menu. */
+  val savedAnswers: StateFlow<List<ChatMatch>> = _savedAnswers
+
   private val _searchResults = MutableStateFlow<List<ChatMatch>?>(null)
   /** Chats matching the search box in the history list, or null while the box is empty. */
   val searchResults: StateFlow<List<ChatMatch>?> = _searchResults
@@ -160,7 +164,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     // Saved, renamed or deleted chats change the results of a search that is still open.
     viewModelScope.launch {
-      repository.summaries.collect { if (searchQuery.isNotEmpty()) search(searchQuery) }
+      repository.summaries.collect {
+        if (searchQuery.isNotEmpty()) search(searchQuery)
+        _savedAnswers.value = repository.savedAnswers()
+      }
     }
   }
 
@@ -538,6 +545,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         store.deleteUnused(keep, now = System.currentTimeMillis() + 1, minAgeMs = 0)
       }
     }
+  }
+
+  /** Saves an answer under Saved answers, or takes it off that list if it is already there. */
+  fun toggleSaved(messageId: String) {
+    if (isAnswering) return
+    val list = _messages.value
+    val target = list.firstOrNull { it.id == messageId && !it.fromUser } ?: return
+    val updated = list.map { if (it.id == messageId) it.copy(saved = !target.saved) else it }
+    _messages.value = updated
+    _notice.value = words(if (target.saved) R.string.answer_unsaved else R.string.answer_saved)
+    val id = chatId
+    val created = createdAt
+    viewModelScope.launch { save(id, created, updated) }
   }
 
   /** Thumbs up or down on an answer. Pressing the same rating again clears it. */

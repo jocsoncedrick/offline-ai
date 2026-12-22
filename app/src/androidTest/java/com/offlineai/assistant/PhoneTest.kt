@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
@@ -78,6 +80,7 @@ class PhoneTest {
   @After fun close() {
     scenario?.close()
     com.offlineai.assistant.model.Device.mobileDataForTests = null
+    com.offlineai.assistant.model.Heat.statusForTests = null
     runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
@@ -210,7 +213,68 @@ class PhoneTest {
     picture("p1-first-launch")
   }
 
+  /** Find in this chat counts the matches and steps between them. */
+  @Test fun findInThisChatStepsThroughMatches() {
+    withStandInModel()
+    useStandIn { prompt -> "Here is what I know about ${prompt.substringAfterLast("\n").trim()}." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    for ((n, q) in listOf("Oman visa", "Dubai metro", "Qatar visa").withIndex()) {
+      compose.onNode(box).performTextInput(q)
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitOrFail("answer ${n + 1}") {
+        val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
+        chat?.messages?.count { !it.fromUser && it.text.startsWith("Here is") } == n + 1
+      }
+    }
+    compose.onNodeWithContentDescription("Find in this chat").performClick()
+    compose.onNode(hasSetTextAction() and hasText("Find in this chat")).performTextInput("VISA")
+    waitForText("4 of 4")
+    compose.onNodeWithContentDescription("Earlier match").performClick()
+    waitForText("3 of 4")
+    picture("s1-find-in-chat")
+    compose.onNodeWithContentDescription("Close find").performClick()
+    compose.waitForIdle()
+    assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
+  }
+
   /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  /** An answer saved from its menu shows under Saved answers in the side menu and opens again. */
+  @Test fun savedAnswerCanBeFoundInTheSideMenu() {
+    withStandInModel()
+    useStandIn { "Kite Beach is free and open all day." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextInput("A free beach in Dubai?")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("Kite Beach is free")
+    waitOrFail("the answer to finish") { shows("More options") }
+    compose.onAllNodesWithContentDescription("More options").onLast().performClick()
+    compose.onNodeWithText("Save answer").performClick()
+    waitForText("Find it under Saved answers")
+    compose.onNodeWithContentDescription("Chat history and settings").performClick()
+    waitForText("Saved answers (1)")
+    compose.onNodeWithText("Saved answers (1)").performClick()
+    waitForText("Back to chats")
+    picture("v1-saved-answers")
+    compose.onNodeWithText("Back to chats").assertExists()
+  }
+
+  /** A very hot phone gets a notice that answers may be slower, which can be put away. */
+  @Test fun aHotPhoneSaysAnswersMayBeSlower() {
+    withStandInModel()
+    com.offlineai.assistant.model.Heat.statusForTests = android.os.PowerManager.THERMAL_STATUS_SEVERE
+    open()
+    waitForText("Your phone is very hot")
+    picture("h1-hot-phone-notice")
+    compose.onNodeWithText("Got it").performClick()
+    waitOrFail("the notice to go") {
+      compose.onAllNodes(hasText("Your phone is very hot", substring = true)).fetchSemanticsNodes().isEmpty()
+    }
+  }
+
   @Test fun mobileDataDownloadAsksFirstWithTheSize() {
     com.offlineai.assistant.model.Device.mobileDataForTests = true
     open()
@@ -234,6 +298,8 @@ class PhoneTest {
       .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
     assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
     compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
+  }
+
   /** The faster answers switch is off at first, and turning it on is kept. */
   @Test fun fasterAnswersSwitchIsOffUntilTurnedOn() {
     withStandInModel()

@@ -96,6 +96,21 @@ class ChatRepository(context: Context) {
         .sortedByDescending { it.summary.updatedAt }
     }
 
+  /** Every answer marked as saved, newest chat first, each with a short piece of its text. */
+  suspend fun savedAnswers(): List<ChatMatch> =
+    withContext(Dispatchers.IO) {
+      dir.listFiles { f -> f.name.endsWith(".json") }
+        .orEmpty()
+        .flatMap { f ->
+          try {
+            SavedAnswers.of(Chat.fromJson(JSONObject(f.readText())))
+          } catch (e: Exception) {
+            emptyList()
+          }
+        }
+        .sortedByDescending { it.summary.updatedAt }
+    }
+
   /**
    * The ids of every photo, recording and file that a saved chat uses. Returns null if any chat
    * can't be read, so nothing is cleared away on a guess.

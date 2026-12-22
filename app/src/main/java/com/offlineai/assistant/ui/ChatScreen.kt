@@ -5,6 +5,9 @@ import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Search
+import com.offlineai.assistant.chat.ChatFind
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,6 +108,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val darkNow = MaterialTheme.colorScheme.background.luminance() < 0.5f
   val summaries by vm.summaries.collectAsStateWithLifecycle()
   val searchResults by vm.searchResults.collectAsStateWithLifecycle()
+  val savedAnswers by vm.savedAnswers.collectAsStateWithLifecycle()
   val notice by vm.notice.collectAsStateWithLifecycle()
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
   val openChatId by vm.openChatId.collectAsStateWithLifecycle()
@@ -128,6 +132,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val listState = rememberLazyListState()
   // A search result to show once its chat is open: the chat's id and the message's id.
   var jumpTo by remember { mutableStateOf<Pair<String, String>?>(null) }
+  // "Find in this chat": whether the bar is open, its words, and which match is shown.
+  var finding by rememberSaveable { mutableStateOf(false) }
+  var findQuery by rememberSaveable { mutableStateOf("") }
+  var findIndex by remember { mutableStateOf(0) }
 
   // The message box starts with any text left unsent last time.
   var input by rememberSaveable { mutableStateOf(app.drafts.text) }
@@ -420,8 +428,25 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
 
   // Keep the newest message in view.
   LaunchedEffect(messages.size, answering, openChatId) {
-    if (jumpTo == null) listState.scrollToItem(0)
+    if (jumpTo == null && !finding) listState.scrollToItem(0)
   }
+
+  // Find in this chat: the newest match first, then earlier and later ones.
+  val findMatches = remember(messages, findQuery) { ChatFind.matches(messages, findQuery, ::plainAnswer) }
+  LaunchedEffect(findMatches) { findIndex = findMatches.lastIndex.coerceAtLeast(0) }
+  val currentMatch = if (finding) findMatches.getOrNull(findIndex) else null
+  LaunchedEffect(currentMatch) {
+    val id = currentMatch ?: return@LaunchedEffect
+    val at = messages.indexOfFirst { it.id == id }
+    if (at < 0) return@LaunchedEffect
+    // The list is drawn newest first, after the answer being written, if there is one.
+    listState.animateScrollToItem(messages.size - 1 - at + if (streaming != null) 1 else 0)
+  }
+  val closeFind = {
+    finding = false
+    findQuery = ""
+  }
+  LaunchedEffect(openChatId) { closeFind() }
 
   // Opening a search result shows the message that matched, not the end of the chat.
   LaunchedEffect(messages, openChatId, jumpTo) {
@@ -435,6 +460,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   }
 
   BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+  BackHandler(enabled = finding && !drawerState.isOpen) { closeFind() }
 
   ModalNavigationDrawer(
     drawerState = drawerState,
@@ -442,6 +468,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       HistoryDrawer(
         summaries = summaries,
         searchResults = searchResults,
+        savedAnswers = savedAnswers,
         query = historyQuery,
         onQueryChange = {
           historyQuery = it
@@ -548,6 +575,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             }
           },
           actions = {
+            if (messages.isNotEmpty() && !finding) {
+              IconButton(onClick = { finding = true }) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.find_in_chat))
+              }
+            }
             IconButton(onClick = startNewChat) {
               Icon(Icons.Outlined.AddComment, contentDescription = stringResource(R.string.start_new_chat))
             }
@@ -558,11 +590,34 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       contentWindowInsets = WindowInsets.safeDrawing,
     ) { inner ->
       Column(modifier = Modifier.padding(inner).fillMaxSize()) {
+        if (finding) {
+          FindBar(
+            query = findQuery,
+            onQueryChange = { findQuery = it },
+            current = findIndex,
+            total = findMatches.size,
+            onOlder = {
+              if (findMatches.isNotEmpty()) findIndex = (findIndex - 1 + findMatches.size) % findMatches.size
+            },
+            onNewer = { if (findMatches.isNotEmpty()) findIndex = (findIndex + 1) % findMatches.size },
+            onClose = closeFind,
+          )
+        }
         EngineBanner(
           engineState,
           onRetry = { app.loadModel(ignoreLowMemory = true) },
           onRedownload = { app.modelStore.active.value?.let { app.modelStore.delete(it) } },
         )
+        val heat by remember { com.offlineai.assistant.model.Heat.statuses(context) }
+          .collectAsStateWithLifecycle(initialValue = com.offlineai.assistant.model.Heat.status(context))
+        var heatDismissed by remember { mutableStateOf(false) }
+        LaunchedEffect(heat) { if (!com.offlineai.assistant.model.Heat.isHot(heat)) heatDismissed = false }
+        if (com.offlineai.assistant.model.Heat.isHot(heat) && !heatDismissed) {
+          HotPhoneNotice(
+            critical = com.offlineai.assistant.model.Heat.isCritical(heat),
+            onDismiss = { heatDismissed = true },
+          )
+        }
         if (suggestNewChat) {
           LongChatNotice(onNewChat = startNewChat, onDismiss = { vm.dismissNewChatSuggestion() })
         }
@@ -619,7 +674,14 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                 item(key = "streaming") { StreamingMessage(live, streamingThought, status) }
               }
               items(newestFirst, key = { it.id }) { message ->
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Column(
+                  verticalArrangement = Arrangement.spacedBy(18.dp),
+                  modifier =
+                    if (message.id == currentMatch) {
+                      Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        .padding(8.dp)
+                    } else Modifier,
+                ) {
                 val heading = dayHeadings[message.id]
                 if (heading != null) DayHeading(heading)
                 if (message.fromUser) {
@@ -670,6 +732,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },
                     onRate = { vm.rate(message.id, it) },
+                    onToggleSaved = { vm.toggleSaved(message.id) },
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = {
                       hideKeyboard()

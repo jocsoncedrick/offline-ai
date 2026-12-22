@@ -63,6 +63,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.UnfoldMore
@@ -213,6 +215,7 @@ fun AssistantMessage(
   onRegenerate: () -> Unit,
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
+  onToggleSaved: () -> Unit = {},
   onSpeak: () -> Unit,
   /** Asks the AI to carry on with an answer that was stopped part-way. */
   onContinue: () -> Unit = {},
@@ -317,6 +320,7 @@ fun AssistantMessage(
       onRegenerate = onRegenerate,
       onReport = onReport,
       onRate = onRate,
+      onToggleSaved = onToggleSaved,
       onSpeak = onSpeak,
       onFollowUp = onFollowUp,
     )
@@ -334,6 +338,7 @@ private fun AnswerActions(
   onRegenerate: () -> Unit,
   onReport: () -> Unit,
   onRate: (Int) -> Unit,
+  onToggleSaved: () -> Unit = {},
   onSpeak: () -> Unit,
   onFollowUp: (String) -> Unit,
 ) {
@@ -415,6 +420,16 @@ private fun AnswerActions(
               onClick = {
                 more = false
                 onSpeak()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(if (message.saved) R.string.unsave_answer else R.string.save_answer)) },
+              leadingIcon = {
+                Icon(if (message.saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, null)
+              },
+              onClick = {
+                more = false
+                onToggleSaved()
               },
             )
             DropdownMenuItem(
@@ -845,6 +860,25 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) }
         TextButton(onClick = onNewChat) { Text(stringResource(R.string.new_chat)) }
       }
+    }
+  }
+}
+
+/** Says the phone is hot, so slower answers are not a surprise. [critical] is for a phone close to closing apps. */
+@Composable
+fun HotPhoneNotice(critical: Boolean, onDismiss: () -> Unit) {
+  Surface(
+    color = MaterialTheme.colorScheme.errorContainer,
+    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    shape = RoundedCornerShape(16.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+  ) {
+    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+      Text(
+        stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot),
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.got_it)) }
     }
   }
 }
