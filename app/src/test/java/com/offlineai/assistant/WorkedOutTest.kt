@@ -695,6 +695,11 @@ class WorkedOutTest {
     assertEquals("4.75", r("كيس أرز 20 كيلو بسعر 95 درهم، كم سعر الكيلو؟"))
     assertEquals("8.33", r("عندي 15000 درهم وأصرف 1800 في الشهر، كم شهر تكفيني؟"))
     assertEquals("2500", r("كم أوفر كل شهر عشان يكون عندي 60000 بعد سنتين؟"))
+    // Minutes as a fraction of an hour, monthly pay by the hour, a share of pay saved, a recipe for more.
+    assertEquals("3/4 (0.75)", r("How much is 45 minutes as a fraction of an hour?"))
+    assertEquals("45.67", r("I earn 9500 a month, what is that per hour if I work 48 hours a week?"))
+    assertEquals("21600", r("If I save 15% of 12000 every month, how much in a year?"))
+    assertEquals("625", r("A recipe needs 250 g flour for 4 people, how much for 10 people?"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }

@@ -766,6 +766,24 @@ object WorkedOut {
 
   /** "A recipe for 4 people needs 300 g, how much for 6 people?" is "300 / 4 * 6". */
   private val SERVES = "(?:people|persons|servings|guests|portions|kids|adults)"
+  /** "250 g flour for 4 people, how much for 10 people?" is "250 / 4 * 10". */
+  private val RECIPE_AMOUNT_FIRST =
+    Regex("(?i)\\b(?:needs?|uses?|takes?|calls for|requires?|is)\\s+($NUM)\\s*(?:g|grams?|kg|kilos?|ml|l|litres?|liters?|cups?|tbsp|tsp|spoons?|eggs?|pieces?|cloves?)?\\b[^?!]{0,30}?\\bfor\\s+(\\d+)\\s+$SERVES\\b[^?!]{0,40}?\\bfor\\s+(\\d+)\\s+$SERVES\\b")
+
+  /** "9500 a month, 48 hours a week, per hour?" is "round(9500 * 12 / (48 * 52), 2)". */
+  private val MONTH_PAY_WEEK_HOURS =
+    Regex("(?i)\\b(?:earn|make|get|salary is|paid|pay is)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs?|dirhams?)?\\s*(?:a|per|each|every)\\s+month\\b[^?!]{0,40}?\\b(\\d+(?:\\.\\d+)?)\\s*(?:hours?|hrs?)\\s+(?:a|per|each|every)\\s+week\\b")
+  private val PER_HOUR_ASK = Regex("(?i)\\b(?:per hour|an hour|hourly|each hour|by the hour)\\b")
+
+  /** "save 15% of 12000 every month, how much in a year?" is "12000 * 15 / 100 * 12". */
+  private val PERCENT_EACH_MONTH =
+    Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*%\\s+of\\s+(?:my\\s+)?(?:salary\\s+(?:of\\s+)?)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs?|dirhams?)?\\s+(?:every|each|a|per)\\s+month\\b")
+  private val IN_A_YEAR_ASK = Regex("(?i)\\b(?:in a year|in one year|a year|per year|each year|yearly|in 12 months)\\b")
+
+  /** "45 minutes as a fraction of an hour" is "45/60 + 0/1", which keeps the fraction exact. */
+  private val MINUTES_FRACTION =
+    Regex("(?i)\\b(\\d{1,3})\\s*(?:minutes?|mins?)\\s+(?:as\\s+)?(?:a\\s+)?(?:fraction|part)\\s+of\\s+an?\\s+hour\\b|(?i)\\bwhat\\s+fraction\\s+of\\s+an\\s+hour\\s+is\\s+(\\d{1,3})\\s*(?:minutes?|mins?)\\b")
+
   private val RECIPE_SCALE =
     Regex("(?i)\\bfor\\s+(\\d+)(?:\\s+$SERVES)?\\b[^?!]{0,40}?\\b(?:needs?|uses?|takes?|calls for|is|requires?)\\s+($NUM)\\b[^?!]{0,40}?\\bfor\\s+(\\d+)\\s+$SERVES\\b")
 
@@ -1207,6 +1225,14 @@ object WorkedOut {
         return base + parts.joinToString(" + ") + fees
       }
     }
+    MINUTES_FRACTION.find(t)?.let { m -> return "${m.groups[1]?.value ?: m.groupValues[2]}/60 + 0/1" }
+    if (PER_HOUR_ASK.containsMatchIn(t)) {
+      MONTH_PAY_WEEK_HOURS.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} * 12 / (${m.groupValues[2]} * 52), 2)" }
+    }
+    if (IN_A_YEAR_ASK.containsMatchIn(t)) {
+      PERCENT_EACH_MONTH.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]} / 100 * 12" }
+    }
+    RECIPE_AMOUNT_FIRST.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]} * ${m.groupValues[3]}" }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
     if (FUEL_ASK.containsMatchIn(t) && FUEL_PRICE.find(t) == null && !Regex("(?i)\\b(?:cost|costs|price|spend)\\b").containsMatchIn(t)) {
