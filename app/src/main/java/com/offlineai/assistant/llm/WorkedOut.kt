@@ -44,6 +44,12 @@ object WorkedOut {
       Regex("كم\\s+(?:قيمة\\s+)?(?:الشيك|كل\\s+شيك|الدفعة|كل\\s+دفعة)(?!\\p{L})") to " how much is each cheque ",
       Regex("(?<!\\p{L})(?:حبتين|حبتان)(?!\\p{L})") to " 2 tablets ",
       Regex("(\\d+)\\s*(?:حبات|حبة|حبوب|قرص|أقراص|اقراص)(?!\\p{L})") to " $1 tablets ",
+      Regex("كم\\s+(?:ثانية|ثانيه)\\s+في\\s+(?:ال)?(?:ساعة|ساعه)") to " how many seconds in an hour ",
+      Regex("كم\\s+(?:ثانية|ثانيه)\\s+في\\s+(?:ال)?يوم") to " how many seconds in a day ",
+      Regex("كم\\s+(?:دقيقة|دقيقه)\\s+في\\s+(?:ال)?يوم") to " how many minutes in a day ",
+      Regex("(?:اشتريت|شريت|اشتريته|اشتريتها)\\s+(?:\\p{L}+\\s+)?(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)\\s*(?:درهم)?\\s*(?:و\\s*)?(?:بعتها|بعته|بعت|بعتهم)\\s+(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)") to " i bought it for $1 and sold it for $2 ",
+      Regex("كم\\s+(?:نسبة|نسبه)\\s+(?:الخسارة|الخساره|الربح)") to " how much in percent ",
+      Regex("(?:أوقف|اوقف|أصف|اصف|أترك|اترك)\\s+(?:السيارة\\s+)?(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة|ساعه)\\s+(?:في|ب)\\s*(?:ال)?يوم") to " park $1 hours a day ",
       // Dates with Arabic month names, days left, age from a birth date, time in a job, BMI, pages a day and a bus every few minutes.
       Regex("(\\d{1,2})\\s*(?:يناير)(?!\\p{L})") to "$1 january ",
       Regex("(\\d{1,2})\\s*(?:فبراير)(?!\\p{L})") to "$1 february ",
@@ -841,6 +847,17 @@ object WorkedOut {
 
   /** "I want 6000 in 6 months, how much should I save every week?" reads as "save every week to have 6000 in 6 months". */
   /** A date written as "15 March 2027", "March 15, 2027" or "2027-03-15". */
+  /** "Battery at 35% and charges 1% per minute, how long to 100%?" is 65 minutes. */
+  private val CHARGE_RATE =
+    Regex("(?i)\\b(?:at|is|on|has)\\s+(\\d{1,2})\\s*%.{0,40}?\\b(?:charges?|fills?|goes up|gains?|adds?|charging at)\\s+(?:by\\s+|about\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:a|per|each|every)\\s+(minute|min|hour)\\b(?=.*\\bhow long\\b)")
+  /** "104 F, what is it in Celsius?" and the other way round. */
+  private val TEMP_F_TO_C =
+    Regex("(?i)(?<![\\d.])(-?\\d+(?:\\.\\d+)?)\\s*°?\\s*(?:f|fahrenheit)\\b(?=.*\\b(?:celsius|centigrade|c)\\b)")
+  private val TEMP_C_TO_F =
+    Regex("(?i)(?<![\\d.])(-?\\d+(?:\\.\\d+)?)\\s*°?\\s*(?:c|celsius|centigrade)\\b(?=.*\\b(?:fahrenheit|f)\\b)")
+  /** "Parking is 4 AED an hour, 9 hours a day, 5 days a week" is 4 * 9 * 5 a week. */
+  private val HOUR_DAY_WEEK =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:an|a|per|each)\\s+hour\\b.{0,40}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(?:hours?\\s+)?(?:a|per|each|every)\\s+day\\b.{0,20}?(?<![\\d.])([1-7])\\s+days?\\s+(?:a|per|each|every)\\s+week\\b")
   /** "I have 450 AED and spend 35 a day, how many full days?" rounds down: 12. */
   private val FULL_DAYS_LAST =
     Regex("(?i)\\bhave\\s+(?:aed\\s*)?($NUM)\\b.{0,30}?\\b(?:spend|use|eat|drink|need)s?\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|[\\p{L}]+)?\\s+(?:a|per|each|every)\\s+day\\b(?=.*\\b(?:full|whole|complete)\\s+days\\b)")
@@ -1257,6 +1274,26 @@ object WorkedOut {
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
+    if (numCount <= 3) CHARGE_RATE.find(t)?.let { m ->
+      val from = m.groupValues[1].toDouble()
+      val target = Regex("(?i)\\bto\\s+(\\d{1,3})\\s*%").find(t.substring(m.range.last))?.groupValues?.get(1)?.toDouble() ?: 100.0
+      val rate = m.groupValues[2].toDouble()
+      if (target > from && rate > 0) {
+        val perHour = m.groupValues[3].lowercase().startsWith("h")
+        val minutes = Math.round((target - from) / rate * (if (perHour) 60 else 1))
+        return "$minutes minutes + 0 minutes"
+      }
+    }
+    if (numCount == 1 && !Regex("(?i)\\b(?:to|into)\\s+°?(?:c|f|celsius|fahrenheit|centigrade)\\b").containsMatchIn(t)) {
+      TEMP_F_TO_C.find(t)?.let { m -> return "${m.groupValues[1]} fahrenheit to celsius" }
+      TEMP_C_TO_F.find(t)?.let { m -> return "${m.groupValues[1]} celsius to fahrenheit" }
+    }
+    if (numCount == 3) HOUR_DAY_WEEK.find(t)?.let { m ->
+      val rest = t.substring(m.range.last + 1)
+      if (!MONTH_WORD.containsMatchIn(rest) && !YEAR_WORD.containsMatchIn(rest)) {
+        return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} * ${m.groupValues[3]}"
+      }
+    }
     SAVE_PERCENT_OF.find(t)?.let { m ->
       val months = if (m.groupValues[4].lowercase().startsWith("y")) "${m.groupValues[3]} * 12" else m.groupValues[3]
       return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]} / 100 * $months"
