@@ -61,6 +61,8 @@ class WorkedOutTest {
     assertTrue(result("كم سعر 350 درهم مع ضريبة القيمة المضافة؟").startsWith("367.50 AED"))
     assertEquals("34.5", result("كم ١٥% من ٢٣٠؟"))
     assertEquals("كم سعر 350 درهم مع ضريبة القيمة المضافة", WorkedOut.find("كم سعر 350 درهم مع ضريبة القيمة المضافة؟")!!.expression)
+    assertTrue(result("كم القسط الشهري لقرض 120000 درهم بفائدة 3.5% لمدة 5 سنوات؟").startsWith("2183.01 AED a month"))
+    assertTrue(result("كم مكافأة نهاية الخدمة؟ راتبي الأساسي 9000 درهم وعملت 4 سنوات و3 أشهر").contains("26775.00 AED"))
     assertNull(WorkedOut.find("كم عمرك؟"))
     assertNull(WorkedOut.find("أريد السفر 300 كم غدا"))
   }
