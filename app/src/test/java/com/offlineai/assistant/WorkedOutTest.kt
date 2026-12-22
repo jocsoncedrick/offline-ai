@@ -462,6 +462,15 @@ class WorkedOutTest {
     assertEquals("2460", result("If 1 euro is 4.1 AED how much is 600 euro?"))
   }
 
+  @Test
+  fun recipesRatesAndKiloPricesInArabic() {
+    assertEquals("450", result("وصفة لـ 4 أشخاص تحتاج 300 غرام أرز، كم أحتاج لـ 6 أشخاص؟"))
+    assertEquals("917.5", result("الدولار الواحد = 3.67 درهم، كم 250 دولار؟"))
+    assertEquals("2460", result("اليورو يساوي 4.1 درهم، كم 600 يورو؟"))
+    assertEquals("35", result("3 كيلو تفاح بـ 21 درهم، كم سعر 5 كيلو؟"))
+    assertTrue(result("كم دولار في 500 درهم").startsWith("136.15 USD"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test
