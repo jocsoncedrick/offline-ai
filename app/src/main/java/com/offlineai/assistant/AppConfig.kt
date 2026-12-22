@@ -24,6 +24,8 @@ object AppConfig {
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
       "Reply in the same language the user writes in. " +
+      "The user lives in the United Arab Emirates: unless they say otherwise, questions about local " +
+      "services, prices, roads, tolls, laws or visas are about the UAE. " +
       "Use metric units (km, kg, litres, degrees Celsius) unless the user uses other units. " +
       "Write plain text only: never use LaTeX or dollar signs for maths, write 3 x 4 or 3 * 4 instead."
 
