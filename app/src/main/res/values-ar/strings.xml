@@ -572,7 +572,6 @@
     <string name="new_find">ابحث عن كلمة في المحادثة المفتوحة بزر البحث في الأعلى.</string>
     <string name="new_smaller">أصبح حجم التطبيق نصف ما كان عليه، فتُنزَّل التحديثات أسرع.</string>
     <string name="new_faster">جرّب «إجابات أسرع» في إعدادات النموذج. الميزة متوقفة حتى تشغّلها.</string>
-    <string name="new_heat">عندما يسخن هاتفك كثيرًا، يخبرك التطبيق أن الإجابات قد تكون أبطأ.</string>
     <string name="save_answer">حفظ الإجابة</string>
     <string name="unsave_answer">إزالة من المحفوظات</string>
     <string name="answer_saved">تم الحفظ. ستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
@@ -586,4 +585,7 @@
     <string name="undo">تراجع</string>
     <string name="attach_pdf_scan_page">%1$s ملف ممسوح ضوئيًا، لذا سينظر إليه الذكاء الاصطناعي كصورة.</string>
     <string name="attach_pdf_scan_first_page">%1$s ملف ممسوح ضوئيًا من %2$s صفحات. سينظر الذكاء الاصطناعي إلى الصفحة الأولى كصورة. لتسأل عن صفحة أخرى، التقط صورة لها.</string>
+    <string name="new_scanned_pdf">أرفق ملف PDF ممسوحًا ضوئيًا وسيقرأ الذكاء الاصطناعي صفحته الأولى كصورة.</string>
+    <string name="new_undo">حذفت محادثة بالخطأ؟ اضغط تراجع مباشرة بعدها.</string>
+    <string name="new_copy_corrected">بعد تصحيح القواعد، ينسخ زر «نسخ النص المصحح» نصك المصحح فقط.</string>
 </resources>
