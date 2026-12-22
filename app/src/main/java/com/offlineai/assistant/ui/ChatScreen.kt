@@ -764,7 +764,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                       val index = messages.indexOfFirst { it.id == message.id }
                       val question =
                         messages.take(index.coerceAtLeast(0)).lastOrNull { it.fromUser }?.text
-                      shareAnswerPicture(context, question, message.text)
+                      shareAnswerPicture(context, question, message.text, usedWeb = message.sources.isNotEmpty())
                     },
                     onRegenerate = { vm.regenerate() },
                     onReport = { reportTarget = message },

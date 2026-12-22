@@ -199,7 +199,7 @@
     <string name="delete_bigger">حذف النموذج الأكبر</string>
     <string name="about">حول التطبيق</string>
     <string name="about_wrong">قد تكون إجابات الذكاء الاصطناعي خاطئة أو قديمة. تحقّق من أي أمر مهم من مصدر موثوق.</string>
-    <string name="about_private">تُحفظ محادثاتك على هذا الهاتف فقط ولا تُضمَّن في النسخ الاحتياطية. يُستخدم الإنترنت لتنزيل نموذج الذكاء الاصطناعي فقط، وللبحث عن التحديثات إن فعّلت ذلك.</string>
+    <string name="about_private">تُحفظ محادثاتك على هذا الهاتف فقط ولا تُضمَّن في النسخ الاحتياطية للهاتف. يُستخدم الإنترنت لتنزيل نموذج الذكاء الاصطناعي، وللبحث عن التحديثات إن فعّلت ذلك، وعند تشغيل البحث على الويب لإرسال بضع كلمات بحث أو فتح رابط لصقته. لا تُرسل محادثاتك نفسها أبدًا.</string>
     <string name="version">الإصدار %1$s</string>
     <string name="delete_bigger_title">حذف النموذج الأكبر؟</string>
     <string name="delete_bigger_text">يحرّر هذا مساحة التخزين. يمكنك تنزيله مرة أخرى لاحقًا.</string>
@@ -521,6 +521,7 @@
     <string name="you_pick_who">تختار المستلم وترسلها بنفسك</string>
     <string name="share_as_picture">مشاركة كصورة</string>
     <string name="picture_footer">أجاب عنه Off-Grid AI بدون إنترنت</string>
+    <string name="picture_footer_web">أجاب عنه Off-Grid AI بمساعدة بحث على الويب</string>
     <string name="picture_failed">تعذّر إنشاء الصورة. جرّب المشاركة كنص.</string>
     <string name="phone_assistant">مساعد الهاتف</string>
     <string name="phone_assistant_detail">اختر Off-Grid AI كتطبيق المساعد الرقمي، ليفتح الضغط المطوّل على الزر الجانبي محادثة جديدة. في سامسونج، اضبط الزر الجانبي على المساعد الرقمي أيضاً.</string>
