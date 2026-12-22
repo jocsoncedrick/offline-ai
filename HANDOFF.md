@@ -514,6 +514,30 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   (`chat/CorrectedText.kt`).
 - Undo after deleting a chat: "Chat deleted · Undo" shows for a few seconds, over the side menu.
   The chat's photos and files are only removed once Undo has gone (`ChatViewModel.forgetDeleted`).
+- Steadier answers (#232): jobs that must keep to the given text (summaries, to-do lists, grammar,
+  translation, sums) and the app's helper jobs use temperature 0.3; ordinary chat keeps 1.0.
+- Scanned PDFs (#236, #239): a PDF with no text layer has its first page sent to the model as a
+  picture, with a note that it is a scan. A scanned PDF sent alone gets a default question.
+- Undo after "Remember that …" (#243): "Remembered · Undo" takes the fact back out of the notes.
+- Quick switch back (#244): the model stays loaded for 60 seconds after the app goes to the
+  background (was 5), unless Android asks for memory back.
+- Faster chat list (#247, `chat/ChatHead.kt`): the side menu reads only the start of each chat
+  file, and saved answers re-read only chats that changed.
+- WhatsApp exports (#248, `chat/WhatsAppText.kt`): the date is given once per day, times are left
+  out, and "<Media omitted>" or deleted-message lines dropped, so more of a chat fits.
+- Answer again on a long file (#249) reads it in parts again, like the first answer.
+- Subtitle files (#250, `chat/SubtitleText.kt`): .srt and .vtt are read as plain lines with a time
+  mark every 5 minutes; cue numbers, timings and repeats are dropped.
+- Chat can't be saved (#251): if saving fails (for example a full phone), a notice says so once.
+- Phone tests (#253): `typeAndSend` waits for the Send button to turn on before tapping, which
+  fixed two flaky tests.
+- Screen readers (#254, `ui/AnswerAnnouncer.kt`): TalkBack says "Writing your answer" and "Your
+  answer is ready".
+- Backup password (`chat/BackupLock.kt`, `ui/BackupPasswordDialogs.kt`): backing up asks for an
+  optional password (6 or more characters, typed twice). A locked file starts with `OGAILCK1`, then
+  a salt and nonce; the key comes from PBKDF2-SHA256 (210,000 rounds) and the zip is sealed with
+  AES-256-GCM in 64 KB pieces, the last one marked so a cut-off file is refused. Restore asks for
+  the password only when the file is locked. A forgotten password can't be recovered.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
