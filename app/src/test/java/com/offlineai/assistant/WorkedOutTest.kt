@@ -285,4 +285,20 @@ class WorkedOutTest {
     assertTrue(WorkedOut.find("حصلت على 45 من 60، كم النسبة المئوية؟")!!.result.startsWith("75%"))
     assertEquals("750", WorkedOut.find("راتبي 15000 درهم، كم 5% منه؟")?.result)
   }
+
+  @Test
+  fun weeksMonthsBetweenMixedTimesScreensAndDiscounts() {
+    assertEquals("10 weeks and 4 days (74 days)", result("How many weeks between 2027-01-10 and 2027-03-25?"))
+    assertEquals("7 months and 26 days (238 days)", result("How many months between 2026-12-20 and 2027-08-15?"))
+    assertEquals("36 years, 7 months and 8 days (13371 days)", result("How many years between 1990-05-14 and 2026-12-22?"))
+    // "1 day and 7 hours in hours" once kept only the last part and gave 7 hours.
+    assertEquals("31 hours", result("1 day and 7 hours in hours"))
+    assertEquals("53 hours", result("How many hours in 2 days and 5 hours?"))
+    assertEquals("200 minutes", result("3 hours and 20 minutes in minutes"))
+    // A time sum stays a time sum.
+    assertTrue(result("2 hours 45 minutes + 1 hour 30 minutes").startsWith("4 hours 15 minutes"))
+    assertEquals("139.7 cm", result("55 inch TV in cm"))
+    assertTrue(result("240 minus 20% discount").startsWith("192.00"))
+    assertTrue(result("399 with 25% off").startsWith("299.25"))
+  }
 }

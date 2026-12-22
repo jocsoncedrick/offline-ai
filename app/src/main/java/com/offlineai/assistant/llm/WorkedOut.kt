@@ -287,8 +287,46 @@ object WorkedOut {
    * wake up at 6:15 am, how long" is "how long from 11:30 pm to 6:15 am"; "my kids are 4, 7 and
    * 10, what's their average age" is "average of 4, 7 and 10"; "1/3 plus 1/4" is "1/3 + 1/4".
    */
+  /** "1 day and 7 hours", "2 hours, 30 minutes": parts of one length of time. */
+  private val TIME_PART = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b")
+  private val TIME_PARTS =
+    Regex("(?i)\\d+(?:\\.\\d+)?\\s*(?:weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?:\\s*(?:,|and|,\\s*and)?\\s*\\d+(?:\\.\\d+)?\\s*(?:weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b)+")
+  private val TIME_TARGET = Regex("(?i)\\b(?:in|to|into) (?:weeks|days|hours|minutes|seconds)\\b|^\\s*how many (?:weeks|days|hours|minutes|seconds)\\b")
+  private val SECONDS = mapOf("w" to 604800L, "d" to 86400L, "h" to 3600L, "m" to 60L, "s" to 1L)
+  private val UNIT_NAME = mapOf("w" to "weeks", "d" to "days", "h" to "hours", "m" to "minutes", "s" to "seconds")
+
+  /** "55 inch TV in cm" is "55 inches in cm". */
+  private val SCREEN = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:inch(?:es)?|in|\"|'')\\s+(?:tv|television|screen|monitor|laptop|tablet|phone|display)s?\\b")
+
+  /** "240 minus 20% discount", "399 with 25% off" are "20% off 240". */
+  private val DISCOUNT =
+    Regex("(?i)($NUM)\\s+(?:minus|less|with|after|at|-)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:discount|off)\\b")
+
+  /**
+   * "1 day and 7 hours" as one amount in its smallest unit ("31 hours"), but only when the
+   * question converts it, so "2 hours 45 minutes + 1 hour 30 minutes" stays a time sum.
+   */
+  private fun joinTimeParts(text: String): String {
+    if (!TIME_TARGET.containsMatchIn(text) || text.contains('+') || Regex("\\d\\s+-\\s+\\d").containsMatchIn(text)) return text
+    return TIME_PARTS.replace(text) { whole ->
+      val parts = TIME_PART.findAll(whole.value).map { p ->
+        val key = p.groupValues[2].lowercase().let { if (it.startsWith("mi")) "m" else it.take(1) }
+        java.math.BigDecimal(p.groupValues[1]) to key
+      }.toList()
+      if (parts.map { it.second }.distinct().size != parts.size) return@replace whole.value
+      val smallest = parts.minByOrNull { SECONDS.getValue(it.second) }!!.second
+      val total = parts.fold(java.math.BigDecimal.ZERO) { acc, (n, k) ->
+        acc + n.multiply(java.math.BigDecimal(SECONDS.getValue(k) / SECONDS.getValue(smallest)))
+      }
+      "${total.stripTrailingZeros().toPlainString()} ${UNIT_NAME.getValue(smallest)}"
+    }
+  }
+
   internal fun everyday(text: String): String {
     var t = text
+    t = joinTimeParts(t)
+    t = SCREEN.replace(t, "$1 inches")
+    t = DISCOUNT.replace(t, "$2% off $1")
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
     val items = EACH_ITEM.findAll(t).toList()
     if (items.isNotEmpty() && (items.size > 1 || TOTAL_ASK.containsMatchIn(t))) {

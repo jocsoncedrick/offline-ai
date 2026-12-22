@@ -19,6 +19,8 @@ internal object Dates {
   private const val DATE = "(\\d{4}-\\d{1,2}-\\d{1,2})"
   private val BETWEEN =
     Regex("^(?:number of )?days (?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
+  private val SPAN_BETWEEN =
+    Regex("^(?:how many |number of )?(weeks|months|years) (?:are )?(?:there )?(?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
   private val WORKING_BETWEEN =
     Regex("^(?:number of )?(?:working|work|business) days (?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
   private val WORKING_ADD =
@@ -93,6 +95,34 @@ internal object Dates {
     BETWEEN.matchEntire(t)?.let { m ->
       val days = ChronoUnit.DAYS.between(date(m.groupValues[1]), date(m.groupValues[2]))
       return if (days == 1L || days == -1L) "$days day" else "$days days"
+    }
+    // "weeks between 2027-01-10 and 2027-03-25": whole weeks and the days left over.
+    SPAN_BETWEEN.matchEntire(t)?.let { m ->
+      var a = date(m.groupValues[2])
+      var b = date(m.groupValues[3])
+      if (b.isBefore(a)) a = b.also { b = a }
+      val days = ChronoUnit.DAYS.between(a, b)
+      fun n(v: Long, one: String) = "$v ${if (v == 1L) one else one + "s"}"
+      return when (m.groupValues[1]) {
+        "weeks" -> {
+          val w = days / 7
+          val d = days % 7
+          n(w, "week") + (if (d > 0) " and " + n(d, "day") else "") + " (${n(days, "day")})"
+        }
+        "months" -> {
+          val p = java.time.Period.between(a, b)
+          val months = p.toTotalMonths()
+          n(months, "month") + (if (p.days > 0) " and " + n(p.days.toLong(), "day") else "") + " (${n(days, "day")})"
+        }
+        else -> {
+          val p = java.time.Period.between(a, b)
+          listOfNotNull(
+            n(p.years.toLong(), "year"),
+            if (p.months > 0) n(p.months.toLong(), "month") else null,
+            if (p.days > 0) n(p.days.toLong(), "day") else null,
+          ).joinToString(", ").replace(Regex(", (?=[^,]*$)"), " and ") + " (${n(days, "day")})"
+        }
+      }
     }
     WORKING_BETWEEN.matchEntire(t)?.let { m ->
       var a = date(m.groupValues[1])
