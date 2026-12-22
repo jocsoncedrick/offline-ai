@@ -1126,7 +1126,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val text =
-          synchronized(written) { written.toString() }.trim().let { answer ->
+          CorrectedText.dropUnchanged(synchronized(written) { written.toString() }.trim()).let { answer ->
             val note = saidNote
             if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
           }
