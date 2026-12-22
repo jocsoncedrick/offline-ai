@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("وزني\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كغ|كجم)?\\s+و\\s*(?:أبي|ابي|أبغى|ابغى|أريد|اريد|بدي|ودي)\\s+(?:أوصل|اوصل|أصير|اصير|أنزل|انزل)\\s+(?:ل|إلى|الى)?\\s*(\\d+(?:\\.\\d+)?)") to " i weigh $1 kg and want to get to $2 kg ",
+      Regex("(?:نزلت|نزل|أنزل|انزل|خسرت|أخسر|اخسر)\\s+(?:نص|نصف)\\s+(?:كيلو|كغ)\\s+(?:بالأسبوع|بالاسبوع|في الأسبوع|في الاسبوع|كل أسبوع|كل اسبوع|أسبوعيا|اسبوعيا)") to " lose 0.5 kg a week ",
+      Regex("كم\\s+(?:أسبوع|اسبوع)\\s+(?:أحتاج|احتاج|يبيلي|يحتاج)") to " how many weeks ",
       Regex("كم\\s+(?:يكلف|تكلف|سعر|حق)\\s+(\\d+)\\s+(?:\\p{L}+)\\s+(?:إذا|اذا|لو)\\s+(?:ال)?\\p{L}+\\s+(?:ب\\s*|سعرها\\s+|سعره\\s+)?(\\d+(?:\\.\\d+)?)") to " how much do $1 items cost at $2 each ",
       Regex("(?:عندي|في|فيه)\\s+(\\d+)\\s+(?:سؤال|اسئلة|أسئلة)\\s+و\\s*(?:جاوبت|حليت|أجبت|اجبت)\\s+(?:على\\s+)?(\\d+)\\s*(?:صح|صحيح|منها)?[^؟?\\d]{0,10}?(?:كم\\s+)?(?:النسبة|نسبة|نسبتي)") to " $2 out of $1, what percentage ",
       Regex("القسط\\s+(\\d+)\\s+(?:لمدة|ل|على)\\s+(\\d+)\\s+(?:شهر|شهور|أشهر|اشهر)[^؟?\\d]{0,10}?(?:المبلغ\\s+)?(?:الكلي|الإجمالي|الاجمالي|كله)") to " $1 a month for $2 months, what is the total ",
@@ -1034,6 +1037,12 @@ object WorkedOut {
   /** "Bread costs 6.5 and I buy 3 loaves a week, how much a year?" is "6.5 * 3 * 52". */
   private val BUY_N_A_WEEK =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d]{0,20}?\\b(?:buy|get|use|need|eat|drink)\\s+(\\d+)\\s*[a-z]*\\s+(?:a|per|each|every)\\s+week\\b[^?!\\d]{0,25}?\\b(?:a|per|each|in a)\\s+(month|year)\\b")
+  /** "I weigh 92 kg and want to get to 80, if I lose 0.5 kg a week how many weeks?" is "ceil((92 - 80) / 0.5)". */
+  private val WEIGHT_GOAL_WEEKS =
+    Regex("(?i)\\b(?:weigh|weight is|am)\\s+($NUM)\\s*(?:kg|kilos?|lbs?|pounds)?\\b[^?!\\d]{0,30}?\\b(?:get to|reach|be|go down to|down to)\\s+($NUM)\\s*(?:kg|kilos?|lbs?|pounds)?\\b[^?!\\d]{0,20}?\\b(?:lose|losing|drop|dropping|lost)\\s+($NUM)\\s*(?:kg|kilos?|lbs?|pounds)?\\s+(?:a|per|each|every)\\s+(week|month)\\b")
+  /** "A 65 inch TV is 3299, the 55 inch is 2199, how much more is the bigger one?" is "3299 - 2199". */
+  private val SIZE_THEN_PRICE = Regex("(?i)(?<![\\d.])\\d+(?:\\.\\d+)?\\s*(?:inch(?:es)?|gb|tb|kg|litres?|liters?|ml|seater)\\b[^?!\\d]{0,20}?\\b(?:is|costs?|for|at)\\s+(?:aed\\s*)?($NUM)\\b")
+  private val MORE_ASK = Regex("(?i)\\b(?:how much more|how much cheaper|how much less|difference|how much extra|price gap)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1600,6 +1609,17 @@ object WorkedOut {
     if (numCount == 2) BUY_N_A_WEEK.find(t)?.let { m ->
       val per = if (m.groupValues[3].lowercase() == "year") " * 52" else " * 52 / 12"
       return "round(${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]}$per, 2)"
+    }
+    if (numCount == 3) WEIGHT_GOAL_WEEKS.find(t)?.let { m ->
+      val from = m.groupValues[1].toDouble(); val to = m.groupValues[2].toDouble(); val step = m.groupValues[3].toDouble()
+      if (step > 0 && from != to) return "ceil(${if (from > to) "(${m.groupValues[1]} - ${m.groupValues[2]})" else "(${m.groupValues[2]} - ${m.groupValues[1]})"} / ${m.groupValues[3]})"
+    }
+    if (numCount == 4 && MORE_ASK.containsMatchIn(t)) {
+      val prices = SIZE_THEN_PRICE.findAll(t).map { it.groupValues[1].replace(",", "") }.toList()
+      if (prices.size == 2) {
+        val (a, b) = if (prices[0].toDouble() >= prices[1].toDouble()) prices[0] to prices[1] else prices[1] to prices[0]
+        return "$a - $b"
+      }
     }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
