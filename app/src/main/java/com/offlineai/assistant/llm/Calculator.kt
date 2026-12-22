@@ -34,21 +34,23 @@ object Calculator {
   fun evaluate(expression: String): String {
     if (expression.isBlank()) throw CalcException("The expression is empty")
     if (expression.length > 500) throw CalcException("The expression is too long")
-    Clocks.evaluate(westernDigits(expression))?.let { return it }
-    Hijri.evaluate(westernDigits(expression))?.let { return it }
-    Sun.evaluate(westernDigits(expression))?.let { return it }
-    Gratuity.evaluate(westernDigits(expression))?.let { return it }
-    Ages.evaluate(westernDigits(expression))?.let { return it }
-    Loan.evaluate(westernDigits(expression))?.let { return it }
-    Savings.evaluate(westernDigits(expression))?.let { return it }
-    Growth.evaluate(westernDigits(expression))?.let { return it }
-    Words.evaluate(westernDigits(expression))?.let { return it }
-    Vat.evaluate(westernDigits(expression))?.let { return it }
-    Bill.evaluate(westernDigits(expression))?.let { return it }
-    Prices.evaluate(westernDigits(expression))?.let { return it }
-    Trip.evaluate(westernDigits(expression))?.let { return it }
-    Percents.evaluate(westernDigits(expression))?.let { return it }
-    Dates.evaluate(westernDigits(expression))?.let { return it }
+    // Dates in words ("20 March 2027") are read as YYYY-MM-DD, the form the date sums use.
+    val text = NaturalDates.toIso(westernDigits(expression))
+    Clocks.evaluate(text)?.let { return it }
+    Hijri.evaluate(text)?.let { return it }
+    Sun.evaluate(text)?.let { return it }
+    Gratuity.evaluate(text)?.let { return it }
+    Ages.evaluate(text)?.let { return it }
+    Loan.evaluate(text)?.let { return it }
+    Savings.evaluate(text)?.let { return it }
+    Growth.evaluate(text)?.let { return it }
+    Words.evaluate(text)?.let { return it }
+    Vat.evaluate(text)?.let { return it }
+    Bill.evaluate(text)?.let { return it }
+    Prices.evaluate(text)?.let { return it }
+    Trip.evaluate(text)?.let { return it }
+    Percents.evaluate(text)?.let { return it }
+    Dates.evaluate(text)?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {
       val (amount, convert, unit) = conversion

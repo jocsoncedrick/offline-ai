@@ -36,6 +36,8 @@ class WorkedOutTest {
     assertTrue(result("How old am I if I was born on 14 May 1990?").contains("years"))
     assertTrue(result("How many days until 20 March 2030?").contains("2030-03-20"))
     assertEquals("73 days", result("How many days between 1 January 2027 and 15 March 2027?"))
+    // The way the model itself tends to write it.
+    assertTrue(result("days until 2030-03-20 from today 2026-12-22").contains("2030-03-20"))
     assertTrue(result("What is 20% off 350 AED?").startsWith("280.00 AED"))
     assertTrue(result("350 AED with 25% off").startsWith("262.50 AED"))
   }
@@ -46,7 +48,6 @@ class WorkedOutTest {
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
     assertNull(WorkedOut.find("Call me at 050-123-4567"))
     assertNull(WorkedOut.find("Is 2024-2025 a leap year?"))
-    assertNull(WorkedOut.find("days until 2027-03-20 from today 2026-12-22"))
     assertNull(WorkedOut.find("Write a short poem about the sea"))
     assertNull(WorkedOut.find("Can 5 people come in May?"))
   }
