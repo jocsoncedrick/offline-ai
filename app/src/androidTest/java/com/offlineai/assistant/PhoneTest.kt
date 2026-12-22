@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
@@ -231,6 +233,7 @@ class PhoneTest {
     waitForText("4 of 4")
     compose.onNodeWithContentDescription("Earlier match").performClick()
     waitForText("3 of 4")
+    waitOrFail("the keyboard to close") { !keyboardShowing() }
     picture("s1-find-in-chat")
     compose.onNodeWithContentDescription("Close find").performClick()
     compose.waitForIdle()
@@ -263,9 +266,32 @@ class PhoneTest {
     }
   }
 
+  /** An answer saved from its menu shows under Saved answers in the side menu and opens again. */
+  @Test fun savedAnswerCanBeFoundInTheSideMenu() {
+    withStandInModel()
+    useStandIn { "Kite Beach is free and open all day." }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextInput("A free beach in Dubai?")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("Kite Beach is free")
+    waitOrFail("the answer to finish") { shows("More options") }
+    compose.onAllNodesWithContentDescription("More options").onLast().performClick()
+    compose.onNodeWithText("Save answer").performClick()
+    waitForText("Find it under Saved answers")
+    compose.onNodeWithContentDescription("Chat history and settings").performClick()
+    waitForText("Saved answers (1)")
+    compose.onNodeWithText("Saved answers (1)").performClick()
+    waitForText("Back to chats")
+    picture("v1-saved-answers")
+    compose.onNodeWithText("Back to chats").assertExists()
+  }
+
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
     withStandInModel()
+    useStandIn { "OK." }
     com.offlineai.assistant.model.Heat.statusForTests = android.os.PowerManager.THERMAL_STATUS_SEVERE
     open()
     waitForText("Your phone is very hot")
