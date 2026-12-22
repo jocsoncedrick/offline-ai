@@ -21,7 +21,6 @@ object WhatsNew {
       R.string.new_remember,
       R.string.new_long_chats,
       R.string.new_faster,
-      R.string.new_backup_password,
     )
 
   private const val PREFS = "whats_new"
