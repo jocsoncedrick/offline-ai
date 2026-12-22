@@ -14,6 +14,8 @@ class RememberThisTest {
     assertEquals("I'm vegetarian.", RememberThis.fact("please remember: I'm vegetarian."))
     assertEquals("I work in Dubai Marina.", RememberThis.fact("Keep in mind that I work in Dubai Marina!"))
     assertEquals("My son is called Leo.", RememberThis.fact("Note that  my son\nis called Leo"))
+    // "Note:" is usually an instruction for this one message, not a fact to keep.
+    assertNull(RememberThis.fact("Note: the file is in Arabic. Summarise it"))
   }
 
   @Test
