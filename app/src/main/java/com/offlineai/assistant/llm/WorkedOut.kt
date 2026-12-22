@@ -114,6 +114,18 @@ object WorkedOut {
       // "من" mean something else further down.
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:مساءً|مساءا|مساء|م)(?=\\s|$|[؟?.,،])") to "$1 pm ",
+      // Landing times, prices a night, and download times.
+      Regex("(?:تقلع|تغادر|تنطلق|تبدأ|يبدأ|ينطلق|يغادر|يقلع)\\s+(?:في\\s+)?(?:ال)?(?:الساعة\\s+|ساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})") to " leaves at $1 ",
+      Regex("(?:تستغرق|تأخذ|مدتها|تدوم|مدته|يستغرق|يدوم)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة)\\s*و\\s*(\\d{1,2})\\s*(?:دقيقة|دقائق)") to " takes $1 hours $2 minutes ",
+      Regex("(?:تستغرق|تأخذ|مدتها|تدوم|مدته|يستغرق|يدوم)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة)") to " takes $1 hours ",
+      Regex("متى\\s+(?:تصل|تهبط|نصل|أصل|اصل|ينتهي|تنتهي|يصل)|(?:في\\s+)?(?:أي|اي)\\s+ساعة\\s+(?:تصل|تهبط|نصل|ينتهي|تنتهي)") to " what time does it arrive ",
+      Regex("(?:لليلة|في\\s+الليلة|الليلة\\s+الواحدة|لكل\\s+ليلة)") to " a night ",
+      Regex("(\\d+)\\s*(?:ليالي|ليال|ليلة)") to " $1 nights ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:ميجابت|ميغابت|ميجا\\s+بت|ميغا\\s+بت)(?:\\s*(?:في|/)\\s*(?:الثانية|ث))?") to " $1 Mbps ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:جيجابايت|غيغابايت|جيجا|غيغا|جيغا)") to " $1 GB ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:ميجابايت|ميغابايت|ميجا|ميغا)") to " $1 MB ",
+      Regex("كم\\s+(?:يستغرق|تستغرق|يأخذ|وقت)\\s+(?:ال)?(?:تنزيل|تحميل|نقل)") to " how long to download ",
+      Regex("(?<=download[^\\n]{0,60})بسرعة") to " at ",
       Regex("كم\\s+(?:يوم|أيام|يوما)\\s+عمل\\s+(?:باقية?\\s+)?(?:حتى|إلى|الى|لغاية|على)") to " how many working days until ",
       Regex("رأس\\s+(?:ال)?سنة(?:\\s+(?:ال)?ميلادية)?|(?:ال)?سنة\\s+(?:ال)?جديدة|(?:ال)?عام\\s+(?:ال)?جديد") to " new year ",
       Regex("(?:ال)?كريسماس|عيد\\s+(?:ال)?ميلاد\\s+(?:ال)?مجيد") to " christmas ",
@@ -240,10 +252,23 @@ object WorkedOut {
   fun find(question: String): Result? {
     if (question.any { it in '\u0600'..'\u06FF' }) {
       // The note quotes the question as asked, not the English it was read as.
-      return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))
+      return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))?.let { flightNote(question, it, english(question)) }
     }
-    return search(question)
+    return search(question)?.let { flightNote(question, it, question) }
   }
+
+  private fun flightNote(question: String, r: Result, english: String): Result =
+    run {
+      // A flight's landing time is by the clock where it left; the local time there may differ.
+      val sum = Regex("(?i)\\b\\d{1,2}(?::\\d{2})?(?: [ap]m)? \\+ ").containsMatchIn(r.expression) || Regex("(?i)\\bleaves at\\b").containsMatchIn(english)
+      if (FLIGHT.containsMatchIn(question) && sum && Regex("(?i)\\b[ap]m\\b|:\\d{2}").containsMatchIn(r.result)) {
+        r.copy(result = "${r.result} by the clock where it left (the local time where it lands may differ)")
+      } else {
+        r
+      }
+    }
+
+  private val FLIGHT = Regex("(?i)\\b(?:flight|fly|flying|plane|land|lands|landing)\\b|الطائرة|طائرة|تقلع|تهبط|الرحلة الجوية|رحلة الطيران")
 
   /** "1.2 million" is 1200000, "50k" is 50000, "half of 375" is 0.5 of 375. */
   private val SCALE = Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(million|mln|billion|bn|thousand|k)(?![\\p{L}])")
@@ -478,6 +503,16 @@ object WorkedOut {
   private val TRIP_KM = Regex("(?i)\\b(?:for|drive|driving|trip of|journey of|travel)\\s+(?:a\\s+)?($NUM)\\s*(?:km|kms|kilomet(?:re|er)s?)\\b")
 
   /** "2 eggs per cake, how many eggs for 7 cakes?" is "2 * 7". */
+  /** "Electricity costs 0.38 per kWh, how much for 450 kWh?" is "0.38 * 450". */
+  private val UNIT_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|each|/|for (?:one|1|each|every))\\s+(kwh|units?|litres?|liters?|kg|kilos?|hours?|nights?|days?|kms?|gb|minutes?|sqm|square met(?:re|er)s?|met(?:re|er)s?|sq ?ft|square feet|kilowatt hours?)\\b")
+  private val UNIT_PRICE_ASK = Regex("(?i)\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b")
+
+  /** "The flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?" is "2:45 pm + 7 hours 20 minutes". */
+  private val LEAVES_TAKES =
+    Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for)\\s+(?:about\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
+  private val ARRIVE_ASK = Regex("(?i)\\b(?:what time|when)\\b.{0,30}\\b(?:land|arrive|arrival|get there|reach|finish|end|be done|be back|over)\\b|\\b(?:arrival|landing|finish|end) time\\b")
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -713,6 +748,19 @@ object WorkedOut {
       val from = Regex.escape(m.groupValues[1])
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
+    }
+    if (ARRIVE_ASK.containsMatchIn(t)) {
+      LEAVES_TAKES.find(t)?.let { m -> return "${m.groupValues[1].trim()} + ${m.groupValues[2].trim()}" }
+    }
+    // Pay and spending with something taken off ("how much is left") is more than one price times an amount.
+    if (UNIT_PRICE_ASK.containsMatchIn(t) && !Regex("(?i)\\b(?:left|remain|remaining|save|saving|spend|spent|earn|earned|salary|minus|per\\s+100\\s*km|drive|trip|journey)\\b").containsMatchIn(t)) {
+      UNIT_PRICE.find(t)?.let { m ->
+        val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
+        val amounts =
+          Regex("(?i)(?<![\\d.])($NUM)\\s*(${Regex.escape(unit)}[a-z]*)\\b").findAll(t)
+            .filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
+        if (amounts.size == 1) return "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}"
+      }
     }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
