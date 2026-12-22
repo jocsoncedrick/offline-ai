@@ -496,21 +496,13 @@
     <string name="email_you_send">You check it and send it yourself</string>
     <string name="no_mail_app_found">No email app was found on this phone.</string>
     <string name="whats_new_title">New in this version</string>
-    <string name="new_background">Answers keep going when you switch apps or swipe the app away, and you can stop one from its notification.</string>
-    <string name="new_buttons">Answers can add to your calendar, set a timer or alarm, open Maps, open an email in your email app, or send a message in WhatsApp.</string>
-    <string name="new_links">Paste a web link and ask about the page. Links and phone numbers in answers can be tapped.</string>
-    <string name="new_look">Pick a light or dark look, and use the app in Arabic, in Settings.</string>
-    <string name="new_files">Voice notes, recordings and old Word, Excel and PowerPoint files can be read, and you can share several files at once.</string>
-    <string name="new_widget">Open Off-Grid AI from a home screen widget, quick settings, or as your phone\'s assistant.</string>
     <string name="got_it">Got it</string>
     <string name="send_in_whatsapp">Send in WhatsApp</string>
     <string name="send_as_message">Send as a message</string>
     <string name="you_pick_who">You pick who gets it and send it yourself</string>
-    <string name="new_calculator">Dirham, riyal and dollar conversions work offline, and the calculator knows more units, such as tyre pressure and gold in tolas.</string>
     <string name="share_as_picture">Share as picture</string>
     <string name="picture_footer">Answered offline by Off-Grid AI</string>
     <string name="picture_failed">Couldn\'t make the picture. Try sharing as text.</string>
-    <string name="new_picture">Share an answer as a picture from its ⋯ menu.</string>
     <string name="phone_assistant">Phone assistant</string>
     <string name="phone_assistant_detail">Pick Off-Grid AI as your digital assistant app, so pressing and holding the side button opens a new chat. On Samsung, set the side button to Digital assistant too.</string>
     <string name="phone_assistant_on">Off-Grid AI is your phone\'s assistant. Press and hold the side button to start a new chat.</string>
@@ -527,7 +519,6 @@
     <string name="sos_coastguard">Coastguard</string>
     <string name="sos_detail">Tapping a number opens your phone app. Nothing is dialled until you press call.</string>
     <string name="sos_call">Call %1$s, %2$s</string>
-    <string name="new_emergency">Urgent questions show the UAE emergency numbers straight away, before the answer.</string>
     <string name="closed_memory">Off-Grid AI was closed last time because your phone ran low on memory.</string>
     <string name="closed_memory_detail">Closing other apps, or choosing the smaller model in Settings, can help.</string>
     <string name="closed_crash">Off-Grid AI closed unexpectedly last time.</string>
@@ -554,4 +545,10 @@
     <string name="faster_answers_unsupported">This AI model could not start with faster answers, so the switch was turned back off.</string>
     <string name="phone_hot">Your phone is very hot, so answers may come more slowly. Keeping it out of the sun and taking off its case helps it cool down.</string>
     <string name="phone_too_hot">Your phone is too hot and may close apps to cool down. Let it cool before asking for long answers.</string>
+    <string name="new_remember">Say “remember that …” and every chat after that knows it. You can see and delete what it knows in Settings.</string>
+    <string name="new_long_chats">Long chats keep a short summary of how they started, so the AI still knows what you said at the beginning.</string>
+    <string name="new_find">Find a word in the chat you have open with the search button at the top.</string>
+    <string name="new_smaller">The app is half the size it was, so updates download faster.</string>
+    <string name="new_faster">Try “Faster answers” in the model settings. It is off until you turn it on.</string>
+    <string name="new_heat">When your phone gets very hot, the app tells you answers may be slower.</string>
 </resources>
