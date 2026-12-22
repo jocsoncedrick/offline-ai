@@ -700,6 +700,23 @@ object WorkedOut {
     return null
   }
 
+  /**
+   * The line shown under the answer. The helper sums are tidied ("625/1000 + 0/1" is "625/1000",
+   * "how many at 45 with 200" is "200 / 45"), and a whole question in Arabic, or a long one, shows
+   * only the result, since the sum reads left to right.
+   */
+  fun shown(r: Result): String {
+    var e = r.expression.trim().removeSuffix("?").trim()
+    e = e.replace(Regex(" \\+ 0/1$"), "").replace(Regex(" \\+ 0 minutes$"), "")
+    e = Regex("^how many at (\\S+) with (\\S+)$").replace(e, "$2 / $1")
+    e = Regex("(?i)^(?:how much is|what is|what's|whats|convert|calculate|work out)\\s+").replace(e, "")
+    // A long result already says what was worked out.
+    if (Regex("\\p{IsArabic}").containsMatchIn(e) || e.length > 60 || r.result.length > 60 || e.equals(r.result, true)) {
+      return r.result
+    }
+    return "$e = ${r.result}"
+  }
+
   /** A line for the system prompt with the worked-out sum. */
   fun note(r: Result): String =
     " The app's calculator already worked this out from the question: \"${r.expression}\" = ${r.result}. " +
