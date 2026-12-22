@@ -286,8 +286,10 @@ class PhoneTest {
     for (n in 1..6) {
       compose.onNode(box).performTextInput(if (n == 1) "I'm going to Oman in March" else "Question $n")
       compose.onNodeWithContentDescription("Send").performClick()
+      // Older answers scroll out of sight, so count the answers in the saved chat.
       waitOrFail("answer $n") {
-        compose.onAllNodes(hasText("Noted.")).fetchSemanticsNodes().size == n
+        val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
+        chat?.messages?.count { it.text == "Noted." } == n && compose.onAllNodes(hasText("Noted.")).fetchSemanticsNodes().isNotEmpty()
       }
     }
     val id = app.chats.summaries.value.first().id
