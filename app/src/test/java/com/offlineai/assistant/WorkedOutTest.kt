@@ -1017,4 +1017,20 @@ class WorkedOutTest {
   @Test fun arabicMonthlySalaryForAYear() {
     assertEquals("102000", result("راتبي 8500 شهريا، كم في السنة؟"))
   }
+
+  @Test fun rentGoesUpByPercent() {
+    assertEquals("increase 6000 by 5%", WorkedOut.find("My rent is 6000 a month and goes up 5% next year, what will it be?")?.expression)
+  }
+  @Test fun membershipPerWeek() {
+    assertEquals("round(2100 / (12 * 52 / 12), 2)", WorkedOut.find("A 12 month gym membership is 2100, how much per week?")?.expression)
+  }
+  @Test fun hoursToReadABook() {
+    assertEquals("round(450 / 30, 2)", WorkedOut.find("I read 30 pages an hour, how long for a 450 page book?")?.expression)
+  }
+  @Test fun villaEachPerNight() {
+    assertEquals("round(3300 / 2 / 6, 2)", WorkedOut.find("We are 6 friends and the villa costs 3300 for 2 nights, how much each per night?")?.expression)
+  }
+  @Test fun threeItemPrices() {
+    assertEquals("total of 45, 72.5 and 19.99", WorkedOut.find("I bought 3 items at 45, 72.5 and 19.99, how much did I spend?")?.expression)
+  }
 }

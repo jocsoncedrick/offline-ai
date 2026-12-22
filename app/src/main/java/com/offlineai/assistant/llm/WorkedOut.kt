@@ -1170,6 +1170,21 @@ object WorkedOut {
   /** "I drive 60 km a day, 22 days a month, how many km a month?" is "60 * 22". */
   private val KM_A_DAY_DAYS =
     Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(km|kms|kilometres|kilometers|miles|steps|pages|calls)\\s+(?:a|per|each)\\s+day\\b\\s*,?\\s*(?:and\\s+|for\\s+)?(\\d+)\\s+days?\\s+(?:a|per|each|in a)\\s+(?:month|week)\\b")
+  /** "My rent is 6000 a month and goes up 5% next year" is "increase 6000 by 5%". */
+  private val AMOUNT_GOES_UP_PCT =
+    Regex("(?i)(?<![\\d.])(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|dhs)?\\s*(?:a|per|each)\\s+(?:month|year)\\b[^?!\\d%]{0,30}?\\b(goes up|go up|increases?|rises?|is raised|goes down|go down|drops?|decreases?)\\s+(?:by\\s+)?(\\d+(?:\\.\\d+)?)\\s*%")
+  /** "A 12 month gym membership is 2100, how much per week?" is "round(2100 / (12 * 52 / 12), 2)". */
+  private val N_MONTH_MEMBERSHIP =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s*-?\\s*months?\\s+[a-z ]{0,25}?\\b(?:is|costs?|for|was)\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,25}?\\b(?:a|per|each)\\s+(week|day|month)\\b")
+  /** "I read 30 pages an hour, how long for a 450 page book?" is "round(450 / 30, 2)" hours. */
+  private val PAGES_AN_HOUR_BOOK =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s*pages?\\s+(?:an|a|per|each)\\s+hour\\b[^?!\\d]{0,30}?(?<![\\d.])(\\d+)\\s*-?\\s*pages?\\b")
+  /** "6 friends and the villa costs 3300 for 2 nights, how much each per night?" is "round(3300 / 2 / 6, 2)". */
+  private val GROUP_NIGHTS_EACH =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+(?:friends|people|persons|of us|adults|colleagues)\\b[^?!\\d]{0,30}?\\b(?:costs?|is|was)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\s+for\\s+(\\d+)\\s+nights?\\b")
+  /** "I bought 3 items at 45, 72.5 and 19.99" is "total of 45, 72.5 and 19.99". */
+  private val N_ITEMS_AT_LIST =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+(?:items|things|products|gifts)\\s+(?:at|for|costing)\\s+(?:aed\\s*)?($NUM)\\s*,\\s*($NUM)\\s*,?\\s*and\\s+($NUM)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1852,6 +1867,22 @@ object WorkedOut {
       if (a.toDouble() <= b.toDouble()) return "$a as a percent of $b"
     }
     if (numCount == 2) KM_A_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[3]}" }
+    if (numCount == 2) AMOUNT_GOES_UP_PCT.find(t)?.let { m ->
+      val down = Regex("(?i)down|drop|decrease").containsMatchIn(m.groupValues[2])
+      return "${if (down) "decrease" else "increase"} ${m.groupValues[1].replace(",", "")} by ${m.groupValues[3]}%"
+    }
+    if (numCount == 2) N_MONTH_MEMBERSHIP.find(t)?.let { m ->
+      val n = m.groupValues[1]; val p = m.groupValues[2].replace(",", "")
+      if (n.toInt() in 2..60) return when (m.groupValues[3].lowercase()) { "week" -> "round($p / ($n * 52 / 12), 2)"; "day" -> "round($p / ($n * 365 / 12), 2)"; else -> "round($p / $n, 2)" }
+    }
+    if (numCount == 2) PAGES_AN_HOUR_BOOK.find(t)?.let { m -> return "round(${m.groupValues[2]} / ${m.groupValues[1]}, 2)" }
+    if (numCount == 3 && Regex("(?i)\\beach\\b|\\bper person\\b|\\bper head\\b").containsMatchIn(t)) GROUP_NIGHTS_EACH.find(t)?.let { m ->
+      val people = m.groupValues[1]; val p = m.groupValues[2].replace(",", ""); val nights = m.groupValues[3]
+      return if (Regex("(?i)\\b(?:per|a|each)\\s+night\\b").containsMatchIn(t)) "round($p / $nights / $people, 2)" else "round($p / $people, 2)"
+    }
+    if (numCount == 4) N_ITEMS_AT_LIST.find(t)?.let { m ->
+      if (m.groupValues[1] == "3") return "total of ${m.groupValues[2].replace(",", "")}, ${m.groupValues[3].replace(",", "")} and ${m.groupValues[4].replace(",", "")}"
+    }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
