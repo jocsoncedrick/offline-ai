@@ -484,6 +484,16 @@ class WorkedOutTest {
     assertEquals("3499 / 6 = 583.17", shown("The TV is 3499 AED, if I pay in 6 instalments how much each month?"))
   }
 
+  @Test
+  fun downPaymentsSpeedScoresWeeklyTotalsAndDaysFromToday() {
+    assertEquals("17000", result("A car costs 85000 and I pay 20% down, how much is the down payment?"))
+    assertTrue(result("If a train goes 300 km in 2.5 hours, what's its speed?").startsWith("120 km/h"))
+    assertTrue(result("I got 42 out of 50 in the test, what is my score in percent?").startsWith("84%"))
+    assertEquals("2600", result("If I save 50 AED a week, how much in a year?"))
+    assertTrue(result("The shirt was 150 now it's 105, what's the discount?").contains("30%"))
+    assertTrue(WorkedOut.find("How many days between today and 15 February?")!!.expression.startsWith("how many days until"))
+  }
+
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
 
   @Test

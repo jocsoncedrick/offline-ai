@@ -343,7 +343,7 @@ object WorkedOut {
   private val WHAT_PERCENT = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+(?:is|are|was)\\s+($NUM)\\s+(?:of|out of|from|in)\\s+($NUM)")
   private val WHAT_PERCENT_OF = Regex("(?i)\\bwhat\\s+(?:percent(?:age)?|%)\\s+of\\s+($NUM)\\s+(?:is|are|was)\\s+($NUM)")
   private val OUT_OF_PERCENT =
-    Regex("(?i)\\b($NUM)\\s+(?:out of|of)\\s+($NUM)\\b[^?\\d]{0,25}?\\b(?:as\\s+a|in|what(?:'s| is)?(?:\\s+the)?|which)\\s+(?:percent(?:age)?|%)[^?]*")
+    Regex("(?i)\\b($NUM)\\s+(?:out of|of)\\s+($NUM)\\b[^?\\d]{0,40}?\\b(?:as\\s+a|in|what(?:'s| is)?(?:\\s+the)?|which)\\s+(?:percent(?:age)?|%)[^?]*")
   private val OF_IT = Regex("(?i)($NUM\\s*%)\\s+of\\s+(?:it|that|this|them)\\b")
   private val BARE_OF = Regex("^\\s*\\d[\\d,]*(?:\\.\\d+)?\\s+of\\s+\\d[\\d,]*(?:\\.\\d+)?\\s*$")
   private val TRAILING_PURPOSE = Regex("(?i)(?:\\s+|,\\s*)(?:for (?:my|the|a|an|our) [a-z ]{2,20}|please|thanks|thank you|rounded(?: off)?)\\s*([?.!]?)\\s*$")
@@ -409,6 +409,18 @@ object WorkedOut {
   private val TURN_AGE =
     Regex("(?i)\\bborn in\\s+((?:19|20)\\d\\d)\\b[^?!\\d]{0,30}?\\b(?:when|what year|which year)\\b[^?!\\d]{0,20}?\\b(?:turn|be|reach)\\s+(\\d{1,3})\\b")
 
+  /** "A car costs 85000 and I pay 20% down" is "20% of 85000". */
+  private val DOWN_PAYMENT =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:down|deposit|down ?payment|advance|upfront|up front)\\b")
+
+  /** "If a train goes 300 km in 2.5 hours, what's its speed?" is "speed for 300 km in 2.5 hours". */
+  private val SPEED_ASK = Regex("(?i)\\b(?:speed|how fast|km/h|kmh|average speed)\\b")
+  private val DISTANCE_IN_TIME = Regex("(?i)($NUM\\s*(?:km|kms|kilomet(?:re|er)s?|miles?)\\s+in\\s+\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|minutes?|mins?)(?:\\s+(?:and\\s+)?\\d+\\s*(?:minutes?|mins?))?)")
+
+  /** "I save 50 a week, how much in a year?" is "50 * 52". */
+  private val WEEKLY_TO =
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+week\\b.{0,40}?\\bhow (?:much|many)(?:\\s+[a-z]+)?\\s+(?:in a|a|per|each|every|in one)\\s+(year|month)\\b")
+
   /** "My flight is at 3 pm, I need 2 hours at the airport, when do I leave?" is "3 pm - 2 hours". */
   private val LEAVE_BEFORE =
     Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|minutes?|mins?)\\b(?:\\s+(?:and\\s+)?(\\d+)\\s*(minutes?|mins?))?.{0,50}?\\bwhen (?:do|should|must|shall|will) (?:i|we) (?:leave|go|start|set off|head out|wake up)\\b")
@@ -461,7 +473,7 @@ object WorkedOut {
     Regex("(?i)\\bbought\\b.{0,25}?\\bfor\\s+(?:aed\\s*)?($NUM)\\b.{0,20}?\\bsold\\b.{0,10}?\\bfor\\s+(?:aed\\s*)?($NUM)\\b(.{0,40})")
   /** "A shirt was 150, now 120, what's the discount?" */
   private val WAS_NOW =
-    Regex("(?i)\\bwas\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:,|and|but)?\\s*(?:it'?s\\s+|it is\\s+)?now\\s+(?:aed\\s*)?($NUM)\\b.{0,30}?\\b(?:discount|percent|%|off|saving|cheaper)\\b")
+    Regex("(?i)\\bwas\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:,|and|but)?\\s*(?:it'?s\\s+|it is\\s+)?now\\s+(?:it'?s\\s+|it is\\s+|is\\s+)?(?:aed\\s*)?($NUM)\\b.{0,30}?\\b(?:discount|percent|%|off|saving|cheaper)\\b")
 
   /** "Salary 9500, rent 4000, food 1500, what's left?" */
   private val INCOME_FIRST = Regex("(?i)\\b(?:salary|income|earn|budget|i have|have|pay|paid)\\s*(?:is|of)?\\s*(?:aed\\s*)?($NUM)")
@@ -725,6 +737,14 @@ object WorkedOut {
         return "$n * ${price.groupValues[1].replace(",", "")} * $days"
       }
     }
+    DOWN_PAYMENT.find(t)?.let { m -> return "${m.groupValues[2]}% of ${m.groupValues[1].replace(",", "")}" }
+    if (SPEED_ASK.containsMatchIn(t)) DISTANCE_IN_TIME.find(t)?.let { m -> return "speed for ${m.groupValues[1]}" }
+    WEEKLY_TO.find(t)?.let { m ->
+      if (Regex(NUM).findAll(t).count() == 1) {
+        val n = m.groupValues[1].replace(",", "")
+        return if (m.groupValues[2].lowercase() == "year") "$n * 52" else "round($n * 52 / 12, 2)"
+      }
+    }
     MONTH_TO_DAY.find(t)?.let { m ->
       if (Regex(NUM).findAll(t).count() == 1) return "round(${m.groupValues[1].replace(",", "")} * 12 / 365, 2)"
     }
@@ -756,6 +776,7 @@ object WorkedOut {
     t = POWER_WORD.replace(t) { "${it.groupValues[1]}^${if (it.groupValues[2].lowercase() == "squared") 2 else 3}" }
     t = DAYS_OLD.replace(t, "days since ")
     t = Regex("(?i)\\buntil midnight\\b").replace(t, "until 12 am")
+    t = Regex("(?i)\\bbetween (?:today|now) and\\b").replace(t, "until")
     t = Regex("(?i)\\buntil noon\\b").replace(t, "until 12 pm")
     t = DAY_ON.replace(t, "what day is ")
     if (DURATION_ASK.containsMatchIn(t)) {
