@@ -1123,4 +1123,20 @@ class WorkedOutTest {
   @Test fun amountSixTimesADay() {
     assertEquals("150 * 6", WorkedOut.find("My baby drinks 150 ml 6 times a day, how many ml a day?")?.expression)
   }
+
+  @Test fun aDayDaysAWeekForAMonth() {
+    assertEquals("round(40 * 6 * 52 / 12, 2)", WorkedOut.find("I pay 40 AED a day for a nanny 6 days a week, how much a month?")?.expression)
+  }
+
+  @Test fun paintPerRoomTimesRooms() {
+    assertEquals("5 * 4 * 35", WorkedOut.find("5 litres of paint for one room, how much for 4 rooms at 35 per litre?")?.expression)
+  }
+
+  @Test fun averageOfMonths() {
+    assertEquals("average of 450, 620 and 380", WorkedOut.find("I saved 450 in January, 620 in February and 380 in March, what's my average?")?.expression)
+  }
+
+  @Test fun yearlyRentDifferencePerMonth() {
+    assertEquals("round(25000 / 12, 2)", WorkedOut.find("A 2 bedroom flat is 95000 a year and a 1 bedroom is 70000, what's the difference per month?")?.expression)
+  }
 }
