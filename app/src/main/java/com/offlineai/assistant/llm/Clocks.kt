@@ -46,6 +46,22 @@ internal object Clocks {
       "dallas" to "America/Chicago", "texas" to "America/Chicago", "canada" to "America/Toronto",
       "brazil" to "America/Sao_Paulo", "australia" to "Australia/Sydney",
       "new zealand" to "Pacific/Auckland", "utc" to "UTC", "gmt" to "UTC",
+      // Arabic names of common places.
+      "دبي" to "Asia/Dubai", "أبوظبي" to "Asia/Dubai", "ابوظبي" to "Asia/Dubai", "أبو ظبي" to "Asia/Dubai",
+      "الشارقة" to "Asia/Dubai", "الإمارات" to "Asia/Dubai", "لندن" to "Europe/London",
+      "باريس" to "Europe/Paris", "برلين" to "Europe/Berlin", "روما" to "Europe/Rome",
+      "مدريد" to "Europe/Madrid", "إسطنبول" to "Europe/Istanbul", "اسطنبول" to "Europe/Istanbul",
+      "موسكو" to "Europe/Moscow", "نيويورك" to "America/New_York", "واشنطن" to "America/New_York",
+      "لوس أنجلوس" to "America/Los_Angeles", "تورونتو" to "America/Toronto", "الرياض" to "Asia/Riyadh",
+      "جدة" to "Asia/Riyadh", "مكة" to "Asia/Riyadh", "السعودية" to "Asia/Riyadh", "الدوحة" to "Asia/Qatar",
+      "قطر" to "Asia/Qatar", "الكويت" to "Asia/Kuwait", "المنامة" to "Asia/Bahrain", "البحرين" to "Asia/Bahrain",
+      "مسقط" to "Asia/Muscat", "عمان" to "Asia/Muscat", "القاهرة" to "Africa/Cairo", "مصر" to "Africa/Cairo",
+      "بيروت" to "Asia/Beirut", "دمشق" to "Asia/Damascus", "بغداد" to "Asia/Baghdad",
+      "مانيلا" to "Asia/Manila", "الفلبين" to "Asia/Manila", "مومباي" to "Asia/Kolkata",
+      "دلهي" to "Asia/Kolkata", "الهند" to "Asia/Kolkata", "كراتشي" to "Asia/Karachi",
+      "باكستان" to "Asia/Karachi", "دكا" to "Asia/Dhaka", "كاتماندو" to "Asia/Kathmandu",
+      "طوكيو" to "Asia/Tokyo", "بكين" to "Asia/Shanghai", "الصين" to "Asia/Shanghai",
+      "سنغافورة" to "Asia/Singapore", "جاكرتا" to "Asia/Jakarta", "سيدني" to "Australia/Sydney",
     )
 
   /** Every city in the time zone data, by its name in lower case ("new york" for America/New_York). */

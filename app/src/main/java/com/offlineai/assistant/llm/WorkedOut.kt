@@ -36,6 +36,15 @@ object WorkedOut {
       // "من" mean something else further down.
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:مساءً|مساءا|مساء|م)(?=\\s|$|[؟?.,،])") to "$1 pm ",
+      Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
+      Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
+      Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?شهر\\s*[,،]?\\s*كم\\s+(?:شهرا?|أشهر|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a month, how long until i have $2 ",
+      Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?أسبوع\\s*[,،]?\\s*كم\\s+(?:أسبوعا?|أسابيع|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a week, how long until i have $2 ",
+      Regex("(?:ارتفع|ارتفعت|زاد|زادت|انخفض|انخفضت|نقص|نقصت|تغير|تغيرت|صار|أصبح)\\s+(?:[^\\s\\d]+\\s+){0,2}من\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:إلى|الى|ل)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s*[,،.]?\\s*(?:كم|ما)\\s+(?:هي\\s+)?(?:ال)?نسبة(?:\\s+(?:ال)?(?:مئوية|زيادة|تغير|انخفاض))?") to " the price went from $1 to $2, what percent ",
+      Regex("(?:ال)?نصف\\s+(?=\\d)") to " half of ",
+      Regex("(?:ال)?ربع\\s+(?=\\d)") to " a quarter of ",
+      Regex("(?:ال)?ثلث\\s+(?=\\d)") to " a third of ",
+      Regex("ضعف\\s+(?=\\d)") to " double ",
       Regex("(\\d)\\s*(?:كم|كيلو(?:متر)?)\\s*(?:/\\s*(?:س|ساعة)|في\\s+(?:ال)?ساعة|بال?ساعة)") to "$1 km/h ",
       Regex("(?:^|\\s)(?:ل)?(?:قطع|قيادة|سياقة|السفر|سفر|مشي|المشي)(?=\\s+\\d)") to " cover ",
       Regex("بسرعة|على\\s+سرعة") to " at ",
@@ -98,6 +107,8 @@ object WorkedOut {
       Regex("عيد\\s+(?:ال)?فطر") to " eid al-fitr ",
       Regex("عيد\\s+(?:ال)?[أا]ضحى") to " eid al-adha ",
       Regex("رمضان") to " ramadan ",
+      Regex("(\\d)\\s*(?:مليون|ملايين)") to "$1 million ",
+      Regex("(\\d)\\s*(?:ألف|آلاف|الف)") to "$1 thousand ",
       Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري\\s+(?:لل|ل)?(?:ال)?يوم|(?:تاريخ\\s+)?اليوم\\s+(?:بال|ب|في\\s+ال|ال)?هجري") to " hijri date today ",
       Regex("(?:ال)?تاريخ\\s+(?:ال)?هجري|(?:ال)?هجري") to " hijri ",
       Regex("(\\d)\\s*(?:يوما|يوم|أيام)") to "$1 days ",
@@ -120,8 +131,37 @@ object WorkedOut {
     return search(question)
   }
 
+  /** "1.2 million" is 1200000, "50k" is 50000, "half of 375" is 0.5 of 375. */
+  private val SCALE = Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(million|mln|billion|bn|thousand|k)(?![\\p{L}])")
+  private val SHARE_WORD =
+    Regex("(?i)\\b(half|a half|a quarter|quarter|a third|one third|two thirds|three quarters|double|twice|triple)\\s+(?:of\\s+)?(?=\\d)")
+
+  internal fun plainNumbers(text: String): String {
+    val scaled =
+      SCALE.replace(text) { m ->
+        val factor =
+          when (m.groupValues[2].lowercase()) {
+            "million", "mln" -> "1000000"
+            "billion", "bn" -> "1000000000"
+            else -> "1000"
+          }
+        java.math.BigDecimal(m.groupValues[1]).multiply(java.math.BigDecimal(factor)).stripTrailingZeros().toPlainString()
+      }
+    return SHARE_WORD.replace(scaled) { m ->
+      when (m.groupValues[1].lowercase()) {
+        "half", "a half" -> "1/2 of "
+        "a quarter", "quarter" -> "1/4 of "
+        "a third", "one third" -> "1/3 of "
+        "two thirds" -> "2/3 of "
+        "three quarters" -> "3/4 of "
+        "double", "twice" -> "2 * "
+        else -> "3 * "
+      }
+    }
+  }
+
   private fun search(question: String): Result? {
-    val q = NaturalDates.toIso(question.trim())
+    val q = NaturalDates.toIso(plainNumbers(question.trim()))
     if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
