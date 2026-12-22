@@ -54,6 +54,9 @@ object WorkedOut {
       Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
       Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
+      Regex("(?:بـ|ب|بسعر|على)\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم)?\\s*(?:للواحد|لكل\\s+واحد|للقطعة|لكل\\s+قطعة|الواحد|للحبة|الحبة|لكل\\s+حبة)") to " at $1 each ",
+      Regex("كم\\s+(?:سعر|ثمن|يكلف|تكلف|تكلفة)\\s+(?=\\d)") to " how much for ",
+      Regex("كم\\s+(?:هو\\s+)?(?:ال)?(?:إجمالي|اجمالي)|كم\\s+دفعت|كم\\s+(?:ال)?حساب") to " total ",
       Regex("(?:أنام|نمت|أبدأ|ابدأ|بدأت|أخرج|خرجت|أغادر|غادرت|أطلع|طلعت)(?:\\s+(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " start at ",
       Regex("(?:أستيقظ|استيقظ|استيقظت|أصحو|اصحى|صحيت|أنتهي|انتهي|انتهيت|أخلص|خلصت|أصل|وصلت|أرجع|رجعت)(?:\\s+(?:من\\s+)?(?:ال)?[^\\s\\d]+)?\\s+(?:(?:في|على)\\s+)?(?:الساعة\\s+)?(?=\\d)") to " finish at ",
       Regex("كم\\s+ساعة(?!\\s+(?:من|بين|في|ب)\\s)") to " how many hours ",
@@ -263,7 +266,7 @@ object WorkedOut {
   private val WORD_SIGN = Regex("(?i)(?<=\\d)\\s+(plus|minus|divided by)\\s+(?=\\d)")
 
   private val EACH_ITEM =
-    Regex("(?i)\\b(\\d+)\\s+(?:[a-z]+\\s+){1,3}?(?:at|for|@)\\s*(?:aed\\s*|dhs\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|dhs|dirhams?)?\\s+(?:each|apiece|a piece|per piece)\\b")
+    Regex("(?i)\\b(\\d+)\\s+(?:[^\\s\\d,]+\\s+){1,3}?(?:at|for|@)\\s*(?:aed\\s*|dhs\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|dhs|dirhams?)?\\s+(?:each|apiece|a piece|per piece)\\b")
   private val TOTAL_ASK = Regex("(?i)\\b(?:total|altogether|in all|all together|how much (?:is|did|do|will|in|for)|what did i pay)\\b")
   private val SPLIT_NOUN =
     Regex("(?i)\\bsplit\\s+(\\d[\\d,]*(?:\\.\\d+)?\\s*(?:aed|dhs|dirhams?)?)\\s+(?:(?!between|among|by|for\\b)[a-z]+\\s+){1,2}(between|among|by)\\b")

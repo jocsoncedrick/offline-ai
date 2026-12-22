@@ -266,5 +266,7 @@ class WorkedOutTest {
     assertTrue(WorkedOut.find("Split 1250 rent between 3 people")!!.result.startsWith("416.67 each for 3"))
     assertEquals("356 F", WorkedOut.find("Convert 180 C to F for my oven")?.result)
     assertEquals(null, WorkedOut.find("I have 2 kids at school each day, how many trips?"))
+    assertEquals("507", WorkedOut.find("اشتريت 3 قمصان بـ 89 درهم للواحد و 2 بنطلون بـ 120 درهم للواحد، كم المجموع؟")?.result)
+    assertEquals("72", WorkedOut.find("كم سعر 4 قهوة بـ 18 درهم للواحد؟")?.result)
   }
 }
