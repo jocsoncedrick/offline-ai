@@ -21,4 +21,26 @@ object CorrectedText {
     val unquoted = text.removeSurrounding("\"").removeSurrounding("“", "”").trim()
     return unquoted.ifEmpty { null }
   }
+
+  /** "old → new" in a list of changes, with any bullet, number or quotes around either side. */
+  private val CHANGE = Regex("""^\s*(?:[-*•]|\d+[.)])?\s*(.+?)\s*(?:→|->|=>)\s*(.+?)\s*(?:\(.*\))?\s*$""")
+
+  /**
+   * [answer] with any listed change that changes nothing ("أنا → أنا") left out, since the AI
+   * sometimes lists a word it left as it was. Answers without a list of changes come back as they are.
+   */
+  fun dropUnchanged(answer: String): String {
+    if (of(answer) == null) return answer
+    val lines = answer.lines()
+    val at = lines.indexOfFirst { HEADING.matches(it) }
+    val kept =
+      lines.filterIndexed { i, line ->
+        if (i >= at) return@filterIndexed true
+        val m = CHANGE.matchEntire(line) ?: return@filterIndexed true
+        bare(m.groupValues[1]) != bare(m.groupValues[2])
+      }
+    return kept.joinToString("\n")
+  }
+
+  private fun bare(s: String): String = s.trim().trim('"', '“', '”', '\'', '*', '`').trim()
 }
