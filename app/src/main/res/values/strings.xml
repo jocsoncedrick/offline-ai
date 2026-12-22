@@ -277,6 +277,7 @@
     <string name="copy">Copy</string>
     <string name="edit_ask_again">Edit and ask again</string>
     <string name="save_as_template">Save as template</string>
+    <string name="calculator_got">**The calculator got %1$s**, which differs from the answer below.</string>
     <string name="by_calculator">Worked out by the calculator</string>
     <string name="stopped">Stopped</string>
     <string name="continue_answer">Continue</string>

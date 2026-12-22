@@ -569,6 +569,42 @@ class ScreenshotTest {
     save("66-shopping-and-fraction-sums")
   }
 
+  /** When the model gets the sum wrong, the app puts the calculator's figure first. */
+  @Test fun calculatorFigureAboveAWrongAnswer() {
+    val q = "How much is 1 kg of mangoes if 250 g costs 6 AED?"
+    val sum = com.offlineai.assistant.llm.WorkedOut.find(q)!!
+    show(dark = false) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        UserMessage(
+          ChatMessage("q", true, q, now),
+          canEdit = true,
+          onCopy = {},
+          onEdit = {},
+          onSaveTemplate = {},
+        )
+        AssistantMessage(
+          ChatMessage(
+            "a",
+            false,
+            "**The calculator got ${com.offlineai.assistant.llm.WorkedOut.differsFigure(sum)}**, which differs from the answer below.\n\n" +
+              "1 kg of mangoes costs about 1.56 AED.",
+            now,
+            calculations = listOf(com.offlineai.assistant.llm.WorkedOut.shown(sum)),
+          ),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+    save("82-calculator-figure-above-wrong-answer")
+  }
+
   @Test fun oldOfficeFilesWithChequeSplit() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
