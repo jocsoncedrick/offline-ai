@@ -91,7 +91,12 @@ class ScreenshotTest {
         val text = c.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
         val description = c.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("").orEmpty()
         val editable = c.contains(SemanticsProperties.EditableText)
-        text.isBlank() && description.isBlank() && !editable
+        // A link inside a sentence is read out with that sentence, which holds its words.
+        val inLinkedText =
+          node.parent?.config?.getOrNull(SemanticsProperties.Text).orEmpty().any {
+            it.getLinkAnnotations(0, it.length).isNotEmpty()
+          }
+        text.isBlank() && description.isBlank() && !editable && !inLinkedText
       }
     assertTrue(
       "$screen has ${unlabelled.size} button(s) a screen reader can't name, at " +
