@@ -640,6 +640,66 @@ class WorkedOutTest {
   }
 
   @Test
+  fun coffeesLunchBreaksFlightsRecipesTermsDiscountsLoansAndRaises() {
+    fun r(q: String) = WorkedOut.find(q)!!.result
+    assertEquals("1350", r("I drink 3 cups of coffee a day at 15 AED each, how much a month?"))
+    assertEquals("13:35", r("I have 45 minutes for lunch starting at 12:50, when do I need to be back?"))
+    assertTrue(r("A flight is 7 hours 40 minutes and leaves at 23:15, what time does it land?").startsWith("06:55 the next day"))
+    assertEquals("1500", r("A recipe for 4 needs 600 g rice, how much for 10 people?"))
+    assertEquals("5400", r("I pay 1800 AED school fees per term, 3 terms a year, how much a year?"))
+    assertEquals("787.5", r("What is 30% off 1250 AED, and then another 10% off?"))
+    assertEquals("40", r("I paid 480 AED for 12 months of Netflix, how much a month?"))
+    assertEquals("1555.56", r("A loan of 50000 at 4% flat for 3 years, what is the monthly payment?"))
+    assertEquals("25", r("If a car does 14 km per litre, how many litres for 350 km?"))
+    assertTrue(r("What is 18% tip on a 320 AED bill split between 4?").startsWith("94.40 each"))
+    assertTrue(r("My salary went from 9000 to 10350, what percent raise is that?").startsWith("up 15%"))
+    // The same in Arabic.
+    assertEquals("1350", r("أشرب 3 أكواب قهوة في اليوم بسعر 15 درهم، كم في الشهر؟"))
+    assertEquals("13:35", r("عندي 45 دقيقة للغداء تبدأ الساعة 12:50، متى أرجع؟"))
+    assertEquals("5400", r("أدفع 1800 درهم رسوم مدرسة لكل فصل، 3 فصول في السنة، كم في السنة؟"))
+    assertEquals("787.5", r("خصم 30% على 1250 درهم ثم خصم إضافي 10%، كم السعر؟"))
+    assertEquals("40", r("دفعت 480 درهم مقابل 12 شهر نتفليكس، كم في الشهر؟"))
+    assertEquals("1555.56", r("قرض 50000 بفائدة ثابتة 4% لمدة 3 سنوات، كم القسط الشهري؟"))
+    assertEquals("25", r("سيارة تمشي 14 كم لكل لتر، كم لتر أحتاج لـ 350 كم؟"))
+    assertTrue(r("الفاتورة 320 درهم مع بقشيش 18% مقسمة على 4، كم على كل شخص؟").startsWith("94.40 each"))
+    assertEquals("17:30", r("If I start work at 8:30 and work 9 hours, when do I finish?"))
+    assertEquals("1307.78", r("My bill is 1,245.50 AED, how much with 5% VAT?"))
+    assertEquals("50000", r("My car service is every 10000 km and I'm at 43500, when is the next one?"))
+    assertEquals("34.5", r("I bought 3 kg apples at 7.5 AED a kg and 2 kg bananas at 6 AED a kg, total?"))
+    assertEquals((34 + 2040 - java.time.LocalDate.now().year).toString(), r("I am 34, how old will I be in 2040?"))
+    // An allowance in kg is not a second item: only the extra kg is charged.
+    assertEquals("60", r("My suitcase weighs 31 kg, the allowance is 30 kg and excess is 60 AED per kg, how much do I pay?"))
+    assertEquals("2", r("If a pizza has 8 slices and 3 people eat 2 each, how many are left?"))
+    assertEquals("10800", r("I have 2 kids and spend 450 AED each a month on school transport, how much a year?"))
+    assertEquals("2500", r("How much do I need to save each month to have 60000 in 2 years?"))
+    assertEquals("0.5", r("I want to lose 6 kg in 12 weeks, how much per week?"))
+    assertEquals("0.4", r("My electricity bill was 680 AED for 1700 kWh, what is the price per kWh?"))
+    assertEquals("195", r("If I work 5 days a week, 9 hours a day, how many hours a month?"))
+    assertEquals("8.33", r("I have 15000 AED and spend 1800 a month, how many months will it last?"))
+    assertEquals("69457.5", r("If my rent goes up 5% each year from 60000, what will it be in 3 years?"))
+    assertEquals("378", r("What is 15% of 2400 plus 5% VAT?"))
+    assertEquals("9000", r("My salary is 18000, I spend 30% on rent and 20% on food, how much is left?"))
+    assertTrue(r("A shirt was 199 and is now 149, what percent off is that?").startsWith("down 25.13%"))
+    assertEquals("130.95", r("If I fill 45 litres at 2.91 AED, how much is it?"))
+    assertEquals("36000", r("How much is a 3% commission on a 1.2 million sale?"))
+    assertEquals("4", r("I need 2 litres of water a day, how many 500 ml bottles is that?"))
+    assertEquals("15", r("If 6 workers build a wall in 10 days, how long for 4 workers?"))
+    assertEquals("6807.35", r("How much is 25000 AED in USD at 3.6725?"))
+    assertEquals("4.75", r("A 20 kg bag of rice costs 95 AED, how much is 1 kg?"))
+    // The same sums asked in Arabic.
+    assertEquals("9000", r("راتبي 18000، أصرف 30% على الإيجار و20% على الأكل، كم يبقى؟"))
+    assertTrue(r("كان سعر القميص 199 والآن 149، كم نسبة الخصم؟").startsWith("down 25.13%"))
+    assertEquals("36000", r("عمولة 3% على بيع بقيمة 1200000 درهم، كم العمولة؟"))
+    assertEquals("4", r("أحتاج 2 لتر ماء في اليوم، كم قارورة 500 مل؟"))
+    assertEquals("15", r("6 عمال يبنون جدار في 10 أيام، كم يوم يحتاج 4 عمال؟"))
+    assertEquals("4.75", r("كيس أرز 20 كيلو بسعر 95 درهم، كم سعر الكيلو؟"))
+    assertEquals("8.33", r("عندي 15000 درهم وأصرف 1800 في الشهر، كم شهر تكفيني؟"))
+    assertEquals("2500", r("كم أوفر كل شهر عشان يكون عندي 60000 بعد سنتين؟"))
+    // A fuel price still makes it a trip cost, not litres.
+    assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
+  }
+
+  @Test
   fun sizesPeopleAreasServiceYearlyRentCommutesFuelRangeAndSleep() {
     fun r(q: String) = WorkedOut.find(q)!!.result
     assertEquals("201.45", r("I bought 3 shirts at 79 each and got 15% off, what do I pay?"))

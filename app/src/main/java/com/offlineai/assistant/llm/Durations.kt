@@ -46,7 +46,9 @@ internal object Durations {
       val end = clock(g[1], g[2], g[3]) ?: return null
       var minutes = end - (now.hour * 60 + now.minute)
       if (minutes < 0) minutes += 24 * 60
-      return length(minutes) + " from now (" + at(now.hour * 60 + now.minute, g[3].isEmpty()) + ")"
+      val from = " from now (" + at(now.hour * 60 + now.minute, g[3].isEmpty()) + ")"
+      if (askedMinutes(t) && minutes >= 60) return "$minutes minutes (" + length(minutes) + ")" + from
+      return length(minutes) + from
     }
     BETWEEN.matchEntire(t)?.let { m ->
       val g = m.groupValues
@@ -55,7 +57,10 @@ internal object Durations {
       var minutes = end - start
       val overnight = minutes < 0
       if (overnight) minutes += 24 * 60
-      return length(minutes) + decimal(minutes) + if (overnight) ", running past midnight" else ""
+      val past = if (overnight) ", running past midnight" else ""
+      // "How many minutes from 9:45 am to 2:10 pm?" wants minutes first: "265 minutes (4 hours 25 minutes)".
+      if (askedMinutes(t) && minutes >= 60) return "$minutes minutes (" + length(minutes) + ")" + past
+      return length(minutes) + decimal(minutes) + past
     }
     SUM.matchEntire(t)?.let { m ->
       var total = minutes(m.groupValues[1]) ?: return null
@@ -117,6 +122,8 @@ internal object Durations {
     val fromHours = h?.let { BigDecimal(it).multiply(BigDecimal(60)).setScale(0, RoundingMode.HALF_UP).toInt() } ?: 0
     return fromHours + (m?.toInt() ?: 0)
   }
+
+  private fun askedMinutes(t: String) = t.startsWith("how many minutes") || t.startsWith("minutes ")
 
   private fun length(total: Int): String {
     val h = total / 60
