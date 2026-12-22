@@ -16,6 +16,7 @@ class SpeedPayFractionsTest {
     assertEquals("240 km (3 hours at 80 km/h)", worked("how far can I drive in 3 hours at 80 km/h"))
     assertEquals("60 mph (150 miles in 2 hours 30 minutes)", worked("what is my average speed if I drove 150 miles in 2 hours 30 minutes"))
     assertNull(worked("I drove 140 km at 120 km/h and got a ticket what should I do"))
+    assertNull(worked("how long can I drive at 120 km/h before the 80 km zone"))
   }
 
   @Test
