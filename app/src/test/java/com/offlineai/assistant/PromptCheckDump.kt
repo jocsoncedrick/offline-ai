@@ -155,6 +155,7 @@ class PromptCheckDump {
     calc("calc-fuel-ar", "كم تكلفة البنزين لرحلة 300 كم إذا كانت السيارة تستهلك 7 لتر لكل 100 كم وسعر اللتر 2.85 درهم؟")
     calc("calc-weekday", "What day of the week is 1 January 2031?")
     calc("calc-weekday-ar", "أي يوم يصادف 20 مارس 2030؟")
+    calc("calc-from-today", "What date is 90 days from today?")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }

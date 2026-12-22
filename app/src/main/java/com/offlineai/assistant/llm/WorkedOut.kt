@@ -51,6 +51,11 @@ object WorkedOut {
       Regex("ذهابا?\\s+و\\s*(?:إيابا?|عودة)") to " return ",
       Regex("(\\d\\s*%)\\s*من\\s*(?=\\d)") to "$1 of ",
       Regex("(?:^|\\s)كم(?=\\s)") to " how much ",
+      Regex("(\\d)\\s*(?:يوما|يوم|أيام)") to "$1 days ",
+      Regex("(\\d)\\s*(?:أسابيع|أسبوعا|أسبوع)") to "$1 weeks ",
+      Regex("من\\s+(?:اليوم|الآن)") to " from today ",
+      Regex("قبل\\s+(\\d+\\s+(?:days|weeks|months|years))") to " $1 ago ",
+      Regex("بعد\\s+(\\d+\\s+(?:days|weeks|months|years))(?!\\s+from)") to " $1 from today ",
     )
 
   private fun english(text: String): String =

@@ -53,6 +53,16 @@ class WorkedOutTest {
   }
 
   @Test
+  fun datesCountedFromTodayAreWorkedOut() {
+    val today = java.time.LocalDate.now()
+    assertTrue(result("What date is 90 days from today?").startsWith(today.plusDays(90).toString()))
+    assertTrue(result("what was the date 30 days ago").startsWith(today.minusDays(30).toString()))
+    assertTrue(result("When is 2 weeks after 10 January 2031?").startsWith("2031-01-24"))
+    assertTrue(result("ما هو التاريخ بعد 90 يوم من اليوم؟").startsWith(today.plusDays(90).toString()))
+    assertTrue(result("ما التاريخ قبل 30 يوما؟").startsWith(today.minusDays(30).toString()))
+  }
+
+  @Test
   fun numbersThatAreNotSumsAreLeftAlone() {
     assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))

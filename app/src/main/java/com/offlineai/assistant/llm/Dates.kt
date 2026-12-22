@@ -27,9 +27,24 @@ internal object Dates {
   private val ADD =
     Regex("^$DATE\\s*([+-])\\s*(\\d{1,5})\\s*(days?|weeks?|months?|years?)\\??$")
 
+  private const val UNIT = "((?:working |work |business )?(?:days?|weeks?|months?|years?))"
+  private val RELATIVE = Regex("^(?:in )?(\\d{1,5}) $UNIT (from|after|before) (today|now|tomorrow|$DATE)\\??$")
+  private val AGO = Regex("^(\\d{1,5}) $UNIT ago\\??$")
+
   /** The answer if [text] is a date sum, or null if it is not one. */
-  fun evaluate(text: String): String? {
+  fun evaluate(text: String, today: LocalDate = LocalDate.now()): String? {
     val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    // "90 days from today", "2 weeks after 2027-01-10" and "30 days ago" are date sums too.
+    RELATIVE.matchEntire(t)?.let { m ->
+      val base = when (m.groupValues[4]) {
+        "today", "now" -> today
+        "tomorrow" -> today.plusDays(1)
+        else -> date(m.groupValues[4])
+      }
+      val sign = if (m.groupValues[3] == "before") "-" else "+"
+      return evaluate("$base $sign ${m.groupValues[1]} ${m.groupValues[2]}", today)
+    }
+    AGO.matchEntire(t)?.let { m -> return evaluate("$today - ${m.groupValues[1]} ${m.groupValues[2]}", today) }
     BETWEEN.matchEntire(t)?.let { m ->
       val days = ChronoUnit.DAYS.between(date(m.groupValues[1]), date(m.groupValues[2]))
       return if (days == 1L || days == -1L) "$days day" else "$days days"
