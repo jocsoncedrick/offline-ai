@@ -159,6 +159,8 @@ class PromptCheckDump {
     calc("calc-ramadan", "How many days until Ramadan?")
     calc("calc-ramadan-ar", "كم يوم باقي على رمضان؟")
     calc("calc-shift", "How many hours is my shift from 9:15 am to 5:40 pm?")
+    calc("calc-average-ar", "ما هو متوسط درجاتي 85 و 90 و 78؟")
+    calc("calc-shift-ar", "كم ساعة من 9:15 صباحا إلى 5:40 مساء؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }

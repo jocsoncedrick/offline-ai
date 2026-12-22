@@ -30,6 +30,24 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Sums of the calculator's own kinds, asked in Arabic. These come first, before "بنسبة" and
+      // "من" mean something else further down.
+      Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
+      Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:مساءً|مساءا|مساء|م)(?=\\s|$|[؟?.,،])") to "$1 pm ",
+      Regex("كم\\s+ساعة\\s+(?:من|بين)\\s+") to " hours from ",
+      Regex("(\\d(?:\\s*[ap]m)?)\\s+(?:إلى|الى|حتى)\\s+(?=\\d)") to "$1 to ",
+      Regex("(\\d)\\s+و\\s*(?=\\d)") to "$1 and ",
+      Regex("(\\d)\\s*(?:ساعات|ساعة)") to "$1 hours ",
+      Regex("(\\d)\\s*(?:دقائق|دقيقة)") to "$1 minutes ",
+      Regex("كم\\s+دقيقة\\s+(?:في|ب)\\s+") to " how many minutes in ",
+      Regex("كم\\s+ثانية\\s+(?:في|ب)\\s+") to " how many seconds in ",
+      Regex("كم\\s+ساعة\\s+(?:في|ب)\\s+") to " how many hours in ",
+      Regex("(?:ال)?متوسط\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " average of ",
+      Regex("(?:ال)?مجموع\\s+(?:[^\\s\\d]+\\s+){0,2}(?=\\d)") to " total of ",
+      Regex("(?:ال)?جذر\\s+(?:ال)?تربيعي\\s+(?:لـ|ل)?\\s*") to " square root of ",
+      Regex("(\\d)\\s*(?:هي|هو|تساوي|يساوي)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*من\\s+(?:كم|أي\\s+رقم|ماذا)") to "$1 is $2% of what",
+      Regex("زيادة\\s+(?:بنسبة\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|في|ل)\\s*") to " a $1% raise on ",
+      Regex("خصم\\s+(?:بنسبة\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من)\\s*") to " $1% off ",
       Regex("لتر\\s*(?:لكل|في|/)\\s*(?:ال)?100\\s*(?:كم|كيلو(?:متر)?)") to " l/100km ",
       Regex("(?:كم|كيلو(?:متر)?)\\s*(?:لكل|/)\\s*(?:ال)?لتر") to " km/l ",
       Regex("(\\d)\\s*(?:كم|كيلو(?:متر|مترات)?)(?=\\s|$|[؟?.,،])") to "$1 km ",
