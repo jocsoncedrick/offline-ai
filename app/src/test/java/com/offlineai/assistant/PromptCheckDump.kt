@@ -107,6 +107,20 @@ class PromptCheckDump {
     add("uae-visa", "How many days do I have to leave the UAE after my visa is cancelled?")
     add("uae-salik", "How much is a Salik toll gate charge?")
 
+    // A WhatsApp chat export, made shorter the way the app reads it, then summed up.
+    val whatsapp =
+      com.offlineai.assistant.chat.WhatsAppText.compact(
+        "20/12/2026, 09:12 - Messages and calls are end-to-end encrypted. No one outside of this chat can read them.\n" +
+          "20/12/2026, 09:12 - Sara: Building WhatsApp group: water will be off on Thursday 10am to 2pm for tank cleaning\n" +
+          "20/12/2026, 09:20 - Ahmed: Will the gym be open?\n" +
+          "20/12/2026, 09:31 - Sara: Gym and pool closed Thursday all day\n" +
+          "20/12/2026, 09:33 - Mark: <Media omitted>\n" +
+          "21/12/2026, 18:02 - Sara: Reminder: parking cards must be renewed at the security desk by 31 December, 100 AED\n" +
+          "21/12/2026, 18:05 - Ahmed: Can we pay by card?\n" +
+          "21/12/2026, 18:06 - Sara: Cash or card both fine\n"
+      )
+    steady("whatsapp-summary", com.offlineai.assistant.chat.AttachmentStore.withFiles("Sum up what I need to know from this group chat.", listOf("WhatsApp Chat with Building.txt" to whatsapp)))
+
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
     add("dinner-x3", "Suggest a quick dinner I can make tonight.", withNotes).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
