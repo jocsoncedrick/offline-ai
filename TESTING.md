@@ -384,3 +384,7 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
 26. **Height:** ask "What is 5 feet 8 inches in cm?" (172.72 cm, never 20.32 cm).
 27. **Average:** ask "What is the average of 85, 90 and 78?" (84.33).
 28. **Percent of what:** ask "30 is 20% of what?" (150).
+29. **Arabic sums:** ask "ما هو متوسط 85 و90 و78؟" and "كم ساعة من 9:15 صباحا إلى 5:40 مساء؟".
+    The answers should be in Arabic (84.33, and 8 hours 25 minutes).
+30. **Money:** ask "What is 15% of 1250 AED?" (187.50 AED) and "Split 1500 dhs between 3" (500 AED).
+31. **Leap year:** ask "Is 2028 a leap year?" (yes) and "هل 2028 سنة كبيسة؟".
