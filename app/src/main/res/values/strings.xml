@@ -539,4 +539,7 @@
     <string name="attach_rar">%1$s is a RAR file, which the app can\'t open. Save it as a .zip or .7z file and attach that instead.</string>
     <string name="attach_archive_locked">%1$s is locked with a password, so it can\'t be read. Unpack it on a computer and attach the files instead.</string>
     <string name="attach_archive_too_big">%1$s is bigger than 100 MB, so it can\'t be read. Attach the text files inside it instead.</string>
+    <string name="faster_answers">Faster answers (test)</string>
+    <string name="faster_answers_detail">The AI guesses a few words ahead and checks them, which can make answers quicker. It is new and not yet tried on your phone, so it is off by default. Switch it off if answers get worse or the app slows down.</string>
+    <string name="faster_answers_unsupported">This AI model could not start with faster answers, so the switch was turned back off.</string>
 </resources>
