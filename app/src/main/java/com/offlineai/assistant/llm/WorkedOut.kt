@@ -36,6 +36,13 @@ object WorkedOut {
       // "من" mean something else further down.
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:مساءً|مساءا|مساء|م)(?=\\s|$|[؟?.,،])") to "$1 pm ",
+      Regex("كم\\s+(?:يوم|أيام|يوما)\\s+عمل\\s+(?:باقية?\\s+)?(?:حتى|إلى|الى|لغاية|على)") to " how many working days until ",
+      Regex("رأس\\s+(?:ال)?سنة(?:\\s+(?:ال)?ميلادية)?|(?:ال)?سنة\\s+(?:ال)?جديدة|(?:ال)?عام\\s+(?:ال)?جديد") to " new year ",
+      Regex("(?:ال)?كريسماس|عيد\\s+(?:ال)?ميلاد\\s+(?:ال)?مجيد") to " christmas ",
+      Regex("(?:ال)?يوم\\s+(?:ال)?وطني(?:\\s+(?:ال)?إماراتي)?") to " national day ",
+      Regex("نهاية\\s+(?:ال)?(?:سنة|عام)") to " the end of the year ",
+      Regex("نهاية\\s+(?:ال)?شهر") to " the end of the month ",
+      Regex("^\\s*(?:ما|كم)\\s+(?:هو\\s+)?(?:تاريخ\\s+)?اليوم\\s*[؟?]?\\s*$|^\\s*(?:أي|اي)\\s+يوم\\s+(?:هو\\s+)?اليوم\\s*[؟?]?\\s*$") to " what day is it today ",
       Regex("كم\\s+الساعة\\s+(?:الآن\\s+)?(?:في|ب)\\s+") to " what time is it in ",
       Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
       Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?شهر\\s*[,،]?\\s*كم\\s+(?:شهرا?|أشهر|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a month, how long until i have $2 ",
@@ -137,8 +144,9 @@ object WorkedOut {
     Regex("(?i)\\b(half|a half|a quarter|quarter|a third|one third|two thirds|three quarters|double|twice|triple)\\s+(?:of\\s+)?(?=\\d)")
 
   internal fun plainNumbers(text: String): String {
+    val degrees = Regex("(?i)(\\d)\\s*(?:degrees?|deg|°)\\s*(celsius|centigrade|fahrenheit|c|f)\\b").replace(text, "$1 $2")
     val scaled =
-      SCALE.replace(text) { m ->
+      SCALE.replace(degrees) { m ->
         val factor =
           when (m.groupValues[2].lowercase()) {
             "million", "mln" -> "1000000"
@@ -160,8 +168,40 @@ object WorkedOut {
     }
   }
 
+  private val WORKING = Regex("(?i)\\b(?:working|work|business) days?\\b")
+
+  /**
+   * Days with a name become dates: "days until Christmas" is "days until 2026-12-25". "Working days
+   * until 31 January" counts from today, "days until my birthday on 15 March" is "days until 15
+   * March", and "what day is it today" asks for today's weekday.
+   */
+  internal fun namedDays(text: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    fun next(month: Int, day: Int): java.time.LocalDate {
+      val d = java.time.LocalDate.of(today.year, month, day)
+      return if (d.isBefore(today)) d.plusYears(1) else d
+    }
+    var t = text
+    t = Regex("(?i)\\b(until|till|to|before|for)\\s+(?:my|our|his|her|their|the)\\s+[a-z' ]{2,25}?\\s+(?:on|which is on|is on)\\s+(?=\\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)").replace(t, "$1 ")
+    t = Regex("(?i)\\b(until|till|to|before|for|left until|left to)\\s+(?:the\\s+)?(?:new year'?s?(?:\\s+day)?|new years? eve)").replace(t) { m ->
+      m.groupValues[1] + " " + (if (m.value.lowercase().contains("eve")) next(12, 31) else next(1, 1)).toString()
+    }
+    t = Regex("(?i)\\b(until|till|to|before|for|left until|left to)\\s+christmas(?:\\s+day)?").replace(t) { m -> m.groupValues[1] + " " + next(12, 25) }
+    t = Regex("(?i)\\b(until|till|to|before|for|left until|left to)\\s+(?:the\\s+)?(?:uae\\s+)?national day").replace(t) { m -> m.groupValues[1] + " " + next(12, 2) }
+    t = Regex("(?i)\\b(until|till|to|before)\\s+(?:the\\s+)?end of (?:the |this )?year|\\bleft in (?:the|this) year").replace(t) { m ->
+      (if (m.value.lowercase().startsWith("left")) "until " else m.groupValues[1] + " ") + java.time.LocalDate.of(today.year, 12, 31)
+    }
+    t = Regex("(?i)\\b(until|till|to|before)\\s+(?:the\\s+)?end of (?:the |this )?month|\\bleft in (?:the|this) month").replace(t) { m ->
+      (if (m.value.lowercase().startsWith("left")) "until " else m.groupValues[1] + " ") + today.withDayOfMonth(today.lengthOfMonth())
+    }
+    t = Regex("(?i)\\bdays\\s+(?:are\\s+)?left\\s+until\\b").replace(t, "days until")
+    t = Regex("(?i)\\bhow many weeks (until|till|to|before)\\b").replace(t, "how many days $1")
+    t = Regex("(?i)\\b((?:working|work|business) days)\\s+(?:are\\s+)?(?:left\\s+)?(?:until|till|to|before)\\s+").replace(t, "$1 between ${today} and ")
+    t = Regex("(?i)^\\s*(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:date|day)\\s+(?:is\\s+it\\s+)?today|^\\s*what\\s+day\\s+is\\s+(?:it\\s+)?today|^\\s*(?:what(?:'s| is)\\s+)?today'?s\\s+date|^\\s*what\\s+day\\s+is\\s+it(?=\\s*\\??\\s*$)").replace(t, "what day is $today")
+    return t
+  }
+
   private fun search(question: String): Result? {
-    val q = NaturalDates.toIso(plainNumbers(question.trim()))
+    val q = NaturalDates.toIso(namedDays(plainNumbers(question.trim())))
     if (q.length > LONGEST) return null
     val words = q.split(Regex("\\s+"))
     for (i in words.indices) {
@@ -188,6 +228,8 @@ object WorkedOut {
         } catch (e: Exception) {
           null
         } ?: continue
+      // "Working days until …" must never be answered with calendar days.
+      if (WORKING.containsMatchIn(q) && !result.contains("working day")) continue
       return Result(part, result)
     }
     return null

@@ -195,4 +195,30 @@ class WorkedOutTest {
     assertTrue(result("إذا وفرت 1500 درهم في الشهر، كم شهر حتى أجمع 20000؟").startsWith("14 months"))
     assertTrue(result("ارتفع الإيجار من 60000 إلى 66000، كم النسبة؟").startsWith("up 10%"))
   }
+
+  @Test
+  fun namedDaysBecomeDates() {
+    val day = java.time.LocalDate.of(2026, 12, 22)
+    assertEquals("how many days until 2026-12-25", WorkedOut.namedDays("how many days until Christmas", day))
+    assertEquals("how many days until 2027-01-01", WorkedOut.namedDays("how many days until New Year", day))
+    assertEquals("days until 2027-12-02", WorkedOut.namedDays("days until UAE National Day", day))
+    assertEquals("How many days until 15 March?", WorkedOut.namedDays("How many days until my birthday on 15 March?", day))
+    assertEquals("How many days until 2026-12-31?", WorkedOut.namedDays("How many days left in the year?", day))
+    assertEquals(
+      "How many working days between 2026-12-22 and 31 January?",
+      WorkedOut.namedDays("How many working days until 31 January?", day),
+    )
+    assertEquals("what day is 2026-12-22?", WorkedOut.namedDays("What day is it today?", day))
+    // Never calendar days for working days.
+    assertTrue(result("How many working days until 31 January?").contains("working days"))
+    assertEquals("86 Fahrenheit", result("Convert 30 degrees Celsius to Fahrenheit"))
+  }
+
+  @Test
+  fun namedDaysInArabic() {
+    assertTrue(result("كم يوم حتى رأس السنة؟").contains("-01-01"))
+    assertTrue(result("كم يوم باقي على الكريسماس؟").contains("-12-25"))
+    assertTrue(result("كم يوم عمل حتى 31 يناير؟").contains("working days"))
+    assertTrue(result("ما هو تاريخ اليوم؟").endsWith("(today)"))
+  }
 }
