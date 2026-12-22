@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextInput
@@ -151,7 +152,7 @@ class PhoneTest {
     InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
       "pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS"
     ).close()
-    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).performClick()
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).performScrollTo().performClick()
     waitForText("Use mobile data?")
     val size = com.offlineai.assistant.model.Device.formatSize(Models.E2B.sizeBytes)
     compose.onNodeWithText("This download is $size", substring = true).assertExists()
