@@ -295,6 +295,16 @@ object WorkedOut {
   private val SECONDS = mapOf("w" to 604800L, "d" to 86400L, "h" to 3600L, "m" to 60L, "s" to 1L)
   private val UNIT_NAME = mapOf("w" to "weeks", "d" to "days", "h" to "hours", "m" to "minutes", "s" to "seconds")
 
+  /** "18% tip on 260 split between 4" is "260 split between 4 with 18% tip". */
+  private val TIP_THEN_SPLIT =
+    Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*%\\s*(tip|service(?: charge)?)\\s+(?:on|for|of)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*,?\\s*(?:and\\s+)?split(?:\\s+it)?\\s+(?:between|among|by|in|into|for)\\s+(\\d+)")
+
+  /** "What day of the week was I born on 1992-07-15?" is "what day is 1992-07-15". */
+  private val DAY_ON = Regex("(?i)\\bwhat day(?: of the week)? (?:was|is|will|did|does)\\b[^?\\d]{0,40}?\\bon\\s+(?=\\d|[a-z]+ \\d)")
+
+  /** "3/8 as a decimal" is "3/8". */
+  private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
+
   /** "55 inch TV in cm" is "55 inches in cm". */
   private val SCREEN = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:inch(?:es)?|in|\"|'')\\s+(?:tv|television|screen|monitor|laptop|tablet|phone|display)s?\\b")
 
@@ -324,7 +334,10 @@ object WorkedOut {
 
   internal fun everyday(text: String): String {
     var t = text
+    TIP_THEN_SPLIT.find(t)?.let { m -> return "split ${m.groupValues[3]} between ${m.groupValues[4]} with ${m.groupValues[1]}% ${m.groupValues[2]}" }
     t = joinTimeParts(t)
+    t = DAY_ON.replace(t, "what day is ")
+    t = AS_DECIMAL.replace(t, "$1")
     t = SCREEN.replace(t, "$1 inches")
     t = DISCOUNT.replace(t, "$2% off $1")
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.

@@ -301,4 +301,18 @@ class WorkedOutTest {
     assertTrue(result("240 minus 20% discount").startsWith("192.00"))
     assertTrue(result("399 with 25% off").startsWith("299.25"))
   }
+
+  @Test
+  fun tipSplitsWorkingDaysInAMonthWeekdaysDecimalsAndDollars() {
+    // The tip was once dropped: 65 each instead of 76.70.
+    assertTrue(result("What's 18% tip on 260 split between 4?").startsWith("76.70 each for 4"))
+    assertTrue(result("How many working days in January 2027?").startsWith("21 working days in January 2027"))
+    assertTrue(result("What day of the week was I born on 1992-07-15?").startsWith("Wednesday 1992-07-15"))
+    assertTrue(result("What day was I born on July 15, 1992?").startsWith("Wednesday 1992-07-15"))
+    assertEquals("0.375", result("What is 3/8 as a decimal?"))
+    assertTrue(result("How much is 2500 USD in AED?").startsWith("9181.25 AED"))
+    assertTrue(result("Convert 1000 AED to dollars").startsWith("272.29 USD"))
+    // Floating currencies are left to the model.
+    assertNull(WorkedOut.find("100 EUR to AED"))
+  }
 }
