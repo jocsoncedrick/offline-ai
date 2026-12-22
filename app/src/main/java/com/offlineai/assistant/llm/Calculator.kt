@@ -53,6 +53,7 @@ object Calculator {
     Dates.evaluate(text)?.let { return it }
     Durations.evaluate(text)?.let { return it }
     Stats.evaluate(text)?.let { return it }
+    money(expression)?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {
       val (amount, convert, unit) = conversion
@@ -69,6 +70,38 @@ object Calculator {
         throw CalcException("That cannot be calculated")
       }
     return format(value)
+  }
+
+  private val CURRENCY =
+    Regex("(?i)(?<!\\p{L})(aed|dhs?|dirhams?|usd|dollars?|eur|euros?|gbp|sar|riyals?|inr|rupees?|php|pesos?)(?!\\p{L})|[$€£₹]")
+  private val CODES = mapOf(
+    "aed" to "AED", "dh" to "AED", "dhs" to "AED", "dirham" to "AED", "dirhams" to "AED",
+    "usd" to "USD", "dollar" to "USD", "dollars" to "USD", "$" to "USD",
+    "eur" to "EUR", "euro" to "EUR", "euros" to "EUR", "€" to "EUR", "gbp" to "GBP", "£" to "GBP",
+    "sar" to "SAR", "riyal" to "SAR", "riyals" to "SAR", "inr" to "INR", "rupee" to "INR",
+    "rupees" to "INR", "₹" to "INR", "php" to "PHP", "peso" to "PHP", "pesos" to "PHP",
+  )
+
+  /**
+   * Sums with one currency in them, "15% of 1250 AED" or "1500 dhs / 3", are worked out without
+   * the currency and shown with it, to 2 decimal places: "187.50 AED". Two different currencies
+   * are left alone, since that needs an exchange rate.
+   */
+  private fun money(expression: String): String? {
+    val found = CURRENCY.findAll(expression).map { CODES[it.value.lowercase()] }.toSet()
+    if (found.size != 1) return null
+    val code = found.single() ?: return null
+    val bare = CURRENCY.replace(expression, " ").replace(Regex("\\s+"), " ").trim()
+    if (bare.none { it.isDigit() } || bare.any { it.isLetter() && it !in "ofxpiOFXPI" }) return null
+    // An amount on its own ("50 AED") is no sum; it may be the end of "100 USD + 50 AED".
+    if (bare.none { it in "+-*/×÷^%" } && !Regex("(?i)\\bof\\b").containsMatchIn(bare)) return null
+    val value =
+      try {
+        Parser(normalise(bare)).parse()
+      } catch (e: Exception) {
+        return null
+      }
+    return value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " " + code
   }
 
   internal fun format(value: BigDecimal): String {
