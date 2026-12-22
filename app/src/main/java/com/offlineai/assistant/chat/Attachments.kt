@@ -79,7 +79,10 @@ class AttachmentStore(private val context: Context) {
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
         }
         .getOrNull()
-        ?.takeIf { it.isNotBlank() } ?: "file"
+        ?.takeIf { it.isNotBlank() }
+        // Some apps share a plain file path, which has no name to look up: its last part is the name.
+        ?: uri.lastPathSegment?.takeIf { uri.scheme == "file" && it.isNotBlank() }
+        ?: "file"
     return FileKinds.withExtension(name, runCatching { context.contentResolver.getType(uri) }.getOrNull())
   }
 

@@ -563,6 +563,39 @@ class PhoneTest {
     assertTrue(notes.get() <= com.offlineai.assistant.chat.LongText.MAX_CHUNKS)
   }
 
+  /** Answer again on a long attached file reads it in parts again, as the first answer did. */
+  @Test fun aLongFileIsReadInPartsAgainWhenAnsweredAgain() {
+    withStandInModel()
+    val notes = java.util.concurrent.atomic.AtomicInteger()
+    var finals = 0
+    useStandIn { prompt ->
+      if (prompt.startsWith("This is part")) {
+        notes.incrementAndGet()
+        "Falcons fly fast."
+      } else {
+        finals++
+        if (finals == 1) "The file is about falcons." else "Falcons again, read in parts."
+      }
+    }
+    val file = java.io.File(app.cacheDir, "falcons.txt")
+    file.writeText((1..900).joinToString("\n") { "Falcons are the fastest birds in the UAE, line $it." })
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    app.sharedFiles.value = listOf(com.offlineai.assistant.chat.SharedFile(android.net.Uri.fromFile(file), isImage = false))
+    waitForText("falcons.txt")
+    compose.onNode(box).performTextInput("What is this about?")
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("The file is about falcons.")
+    val firstParts = notes.get()
+    assertTrue("The file should be read in more than one part", firstParts >= 2)
+
+    waitOrFail("the Answer again button") { shows("Answer again") }
+    compose.onNode(hasContentDescription("Answer again") or hasText("Answer again"), useUnmergedTree = true).performClick()
+    waitForText("Falcons again, read in parts.")
+    assertTrue("Answer again should read the file in parts too", notes.get() >= firstParts * 2)
+  }
+
   @Test fun answerKeepsGoingWhileTheAppIsInTheBackground() {
     withStandInModel()
     val long = (1..40).joinToString(" ") { "word$it" } + " finished."

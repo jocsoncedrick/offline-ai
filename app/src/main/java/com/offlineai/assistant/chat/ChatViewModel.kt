@@ -654,33 +654,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       return false
     }
 
-    val plain = Prompts.build(action, body, options, extra, profileStore.profile.value)
-    var prompt = withFiles(plain, attached)
-    val limit = maxPromptTokens()
-    val size =
-      Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS +
-        attached.filter { it.isAudio }.sumOf { store.audioParts(it) } * AudioClip.TOKENS
-    var longFiles = emptyList<Pair<String, String>>()
-    if (size > limit) {
-      val files = attached.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
-      if (
-        files.isNotEmpty() && attached.none { it.isImage || it.isAudio } &&
-          Prompts.estimateTokens(plain) < limit / 2
-      ) {
-        // Too long to hold at once: the file is read in parts instead.
-        longFiles = files
-        prompt = plain
-      } else if (attached.isEmpty() && LongText.canReadInParts(action)) {
-        // A long pasted text is read in parts too, like a long file.
-        longFiles = listOf(LongText.PASTED_NAME to body)
-        val standIn = if (action == null) LongText.pastedStandIn(body) else LongText.IN_THE_NOTES
-        prompt = Prompts.build(action, standIn, options, extra, profileStore.profile.value)
-      } else {
-        val wordLimit = (limit * 0.6).toInt() / 50 * 50
-        _notice.value = words(R.string.too_long_text, wordLimit.toString())
-        return false
+    val (prompt, longFiles) =
+      when (val p = plan(action, body, options, extra, attached)) {
+        is Plan.Ready -> p
+        is Plan.TooLong -> {
+          _notice.value = words(R.string.too_long_text, p.wordLimit.toString())
+          return false
+        }
       }
-    }
 
     var earlier = _messages.value
     if (replaceFromId != null) earlier = earlier.takeWhile { it.id != replaceFromId }
@@ -727,6 +708,46 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       }
   }
 
+  /** How a message will be put to the model: whole, read in parts, or refused as too long. */
+  private sealed interface Plan {
+    data class Ready(val prompt: String, val longFiles: List<Pair<String, String>>) : Plan
+
+    data class TooLong(val wordLimit: Int) : Plan
+  }
+
+  private fun plan(
+    action: QuickAction?,
+    body: String,
+    options: Map<String, String>,
+    extra: String?,
+    attached: List<Attachment>,
+  ): Plan {
+    val plain = Prompts.build(action, body, options, extra, profileStore.profile.value)
+    val prompt = withFiles(plain, attached)
+    val limit = maxPromptTokens()
+    val size =
+      Prompts.estimateTokens(prompt) + attached.count { it.isImage } * IMAGE_TOKENS +
+        attached.filter { it.isAudio }.sumOf { store.audioParts(it) } * AudioClip.TOKENS
+    if (size <= limit) return Plan.Ready(prompt, emptyList())
+    val files = attached.filter { it.isText }.mapNotNull { a -> store.text(a)?.let { a.name to it } }
+    if (
+      files.isNotEmpty() && attached.none { it.isImage || it.isAudio } &&
+        Prompts.estimateTokens(plain) < limit / 2
+    ) {
+      // Too long to hold at once: the file is read in parts instead.
+      return Plan.Ready(plain, files)
+    }
+    if (attached.isEmpty() && LongText.canReadInParts(action)) {
+      // A long pasted text is read in parts too, like a long file.
+      val standIn = if (action == null) LongText.pastedStandIn(body) else LongText.IN_THE_NOTES
+      return Plan.Ready(
+        Prompts.build(action, standIn, options, extra, profileStore.profile.value),
+        listOf(LongText.PASTED_NAME to body),
+      )
+    }
+    return Plan.TooLong((limit * 0.6).toInt() / 50 * 50)
+  }
+
   /** Throws away the last answer and asks the model to answer the same message again. */
   fun regenerate() {
     if (isAnswering) return
@@ -740,31 +761,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     val userMessage = list[lastUserIndex]
     val earlier = list.subList(0, lastUserIndex)
-    _messages.value = earlier + userMessage
     val action = QuickAction.byId(userMessage.action)
-    var prompt =
-      withFiles(
-        Prompts.build(
-          action,
-          userMessage.text,
-          userMessage.options,
-          userMessage.extra,
-          profileStore.profile.value,
-        ),
-        userMessage.attachments,
-      )
-    // A long pasted text is read in parts again, as it was the first time.
-    var longFiles = emptyList<Pair<String, String>>()
-    if (
-      userMessage.attachments.isEmpty() &&
-        LongText.canReadInParts(action) &&
-        Prompts.estimateTokens(prompt) > maxPromptTokens()
-    ) {
-      longFiles = listOf(LongText.PASTED_NAME to userMessage.text)
-      val standIn =
-        if (action == null) LongText.pastedStandIn(userMessage.text) else LongText.IN_THE_NOTES
-      prompt = Prompts.build(action, standIn, userMessage.options, userMessage.extra, profileStore.profile.value)
-    }
+    // Planned the same way as the first time, so a long file or pasted text is read in parts again.
+    val (prompt, longFiles) =
+      when (
+        val p =
+          plan(action, userMessage.text, userMessage.options, userMessage.extra, userMessage.attachments)
+      ) {
+        is Plan.Ready -> p
+        is Plan.TooLong -> {
+          _notice.value = words(R.string.too_long_text, p.wordLimit.toString())
+          return
+        }
+      }
+    _messages.value = earlier + userMessage
     answer(
       earlier,
       prompt,
