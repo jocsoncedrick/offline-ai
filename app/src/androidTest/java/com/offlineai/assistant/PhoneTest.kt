@@ -231,6 +231,7 @@ class PhoneTest {
     waitForText("4 of 4")
     compose.onNodeWithContentDescription("Earlier match").performClick()
     waitForText("3 of 4")
+    waitOrFail("the keyboard to close") { !keyboardShowing() }
     picture("s1-find-in-chat")
     compose.onNodeWithContentDescription("Close find").performClick()
     compose.waitForIdle()
@@ -241,6 +242,7 @@ class PhoneTest {
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
     withStandInModel()
+    useStandIn { "OK." }
     com.offlineai.assistant.model.Heat.statusForTests = android.os.PowerManager.THERMAL_STATUS_SEVERE
     open()
     waitForText("Your phone is very hot")
