@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.platform.LocalResources
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -207,7 +208,7 @@ private fun progressText(done: Long, total: Long): String {
 /** "About 12 minutes left" and so on, in the app's language, or null before the speed is known. */
 @Composable
 private fun etaText(remaining: Long, bytesPerSecond: Double?): String? =
-  etaText(LocalContext.current.resources, DownloadEta.minutesLeft(remaining, bytesPerSecond))
+  etaText(LocalResources.current, DownloadEta.minutesLeft(remaining, bytesPerSecond))
 
 /** The words for [minutes] left; numbers stay in Western digits. */
 fun etaText(res: android.content.res.Resources, minutes: Long?): String? {

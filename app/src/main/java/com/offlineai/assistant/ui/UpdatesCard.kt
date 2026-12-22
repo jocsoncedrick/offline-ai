@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.platform.LocalResources
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import android.text.format.DateUtils
@@ -128,7 +129,7 @@ private fun updateResultText(result: String): String {
   if (result == com.offlineai.assistant.update.UpdateStore.FAILED) return stringResource(R.string.update_failed)
   val (templates, models) = com.offlineai.assistant.update.UpdateStore.counts(result) ?: return result
   if (templates == 0 && models == 0) return stringResource(R.string.update_nothing)
-  val res = LocalContext.current.resources
+  val res = LocalResources.current
   return stringResource(
     R.string.update_found,
     res.getQuantityString(R.plurals.new_templates_count, templates, templates.toString()),
