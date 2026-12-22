@@ -7,7 +7,7 @@ package com.offlineai.assistant.chat
  */
 object CorrectedText {
   private val HEADING =
-    Regex("""^[\s*#_]*(corrected text|corrected version|النص المصحح|النص المصحَّح|النص بعد التصحيح)[\s*_]*[:：]?[\s*_]*(.*)$""", RegexOption.IGNORE_CASE)
+    Regex("""^[\s*#_]*(corrected text|corrected version|النص المصحح|النص المصحَّح|النص بعد التصحيح)[\s*_]*[:：][\s*_]*(.*)$""", RegexOption.IGNORE_CASE)
   private val CHANGES = Regex("""^[\s*#_]*(changes|التغييرات|التعديلات)[\s*_]*[:：]""", RegexOption.IGNORE_CASE)
 
   /** The corrected text in [answer], or null when the answer has no list of changes before it. */
