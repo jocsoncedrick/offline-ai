@@ -1000,4 +1000,8 @@ class WorkedOutTest {
   @Test fun priceBeforeVatWithRateWritten() {
     assertEquals("1575 including VAT", WorkedOut.find("I paid 1575 including 5% VAT, what was the price before VAT?")?.expression)
   }
+
+  @Test fun arabicPricePerTin() {
+    assertEquals("50", WorkedOut.find("كم أدفع إذا اشتريت 4 علب بسعر 12.5 درهم للعلبة؟")?.result?.substringBefore(" "))
+  }
 }
