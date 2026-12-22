@@ -33,6 +33,15 @@ class EarlierChatTest {
   }
 
   @Test
+  fun aSummaryStillHoldsWhenMoreOfTheChatFits() {
+    // The summary went up to r3, but a shorter question lets r3 be shown again.
+    val saved = EarlierChat.Saved("r3", "summary")
+    val dropped = listOf(pair(1), pair(2))
+    assertEquals(emptyList<EarlierChat.Pair>(), EarlierChat.toAdd(saved, dropped, listOf("r3", "r4")))
+    assertTrue(EarlierChat.buildsOn(saved, dropped, listOf("r3", "r4")))
+  }
+
+  @Test
   fun aSummaryOfMessagesNoLongerThereIsStartedAgain() {
     // The chat was edited, so the answer the summary ended at is gone.
     val saved = EarlierChat.Saved("gone", "old summary")

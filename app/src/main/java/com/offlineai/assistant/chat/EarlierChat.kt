@@ -43,18 +43,21 @@ object EarlierChat {
 
   /**
    * What still has to be folded into the summary: the dropped pairs after the one [saved]
-   * already covers. Everything is redone when the saved summary covers an answer that is no
-   * longer among the dropped ones (the chat was edited, or a different set dropped out).
+   * already covers. Nothing, when [saved] reaches into the pairs still shown ([kept]): a shorter
+   * question let more of the chat fit, and the summary still holds, just with some overlap.
+   * Everything is redone when the saved summary covers an answer that is in neither list (the
+   * chat was edited).
    */
-  fun toAdd(saved: Saved?, dropped: List<Pair>): List<Pair> {
+  fun toAdd(saved: Saved?, dropped: List<Pair>, kept: List<String> = emptyList()): List<Pair> {
     if (dropped.isEmpty()) return emptyList()
+    if (saved != null && saved.coversId in kept) return emptyList()
     val at = saved?.let { s -> dropped.indexOfFirst { it.replyId == s.coversId } } ?: -1
     return if (at < 0) dropped else dropped.drop(at + 1)
   }
 
   /** Whether [saved] can be built on, rather than started again. */
-  fun buildsOn(saved: Saved?, dropped: List<Pair>): Boolean =
-    saved != null && dropped.any { it.replyId == saved.coversId }
+  fun buildsOn(saved: Saved?, dropped: List<Pair>, kept: List<String> = emptyList()): Boolean =
+    saved != null && (dropped.any { it.replyId == saved.coversId } || saved.coversId in kept)
 
   /** The request that asks the model to write or update the summary. */
   fun prompt(previous: String?, add: List<Pair>): String {

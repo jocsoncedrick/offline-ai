@@ -149,6 +149,15 @@ object Prompts {
    * @param options choices such as tone, length or language.
    * @param extra the optional second text (for Reply: what to say back).
    */
+  /** For Arabic text: the slips a quick Arabic proofread most often catches. */
+  private fun arabicGrammarHints(text: String): Array<String> =
+    if (!TextLanguage.isArabic(text)) emptyArray()
+    else arrayOf(
+      "The text is in Arabic, so the corrected text must stay in Arabic. Check the hamza on alif (أ, إ, آ), " +
+        "taa marbuta (ة) and alif maqsura (ى), the plural and case of a noun after a number, and letters " +
+        "that are joined or split wrongly, such as و written apart from the next word.",
+    )
+
   fun build(
     action: QuickAction?,
     text: String,
@@ -176,7 +185,8 @@ object Prompts {
             "Start with a line that begins \"Subject:\", then write the email with a greeting and a sign-off.",
             *signOffInstructions(me),
             "Use only the facts in the notes. Do not invent names, dates, prices or other details. Where something needed is missing, put a placeholder in square brackets such as [Name].",
-            "Write the email in the same language as the notes.",
+            if (TextLanguage.isArabic(body)) "The notes are in Arabic, so write the subject and the whole email in Arabic, starting with \"الموضوع:\"."
+            else "Write the email in the same language as the notes.",
             "Give only the email, with no explanation before or after it.",
           ),
           "Notes:",
@@ -190,7 +200,8 @@ object Prompts {
             "Write a reply to the message below, as if you were me.",
             if (wish.isEmpty()) "Write a polite, suitable reply."
             else "What I want to say in my reply: $wish",
-            "Match the language and the level of formality of the message I received.",
+            if (TextLanguage.isArabic(body)) "The message I received is in Arabic, so write the reply in Arabic, matching its level of formality."
+            else "Match the language and the level of formality of the message I received.",
             *replyNameInstructions(me),
             "Keep it brief and natural. Do not invent facts I did not give you.",
             "Give only the reply text, with no explanation before or after it.",
@@ -212,6 +223,7 @@ object Prompts {
           listOf(
             "Correct the spelling, grammar and punctuation of the text below.",
             "Keep the meaning, the tone and the language exactly the same. Do not add or remove information and do not rewrite more than needed.",
+            *arabicGrammarHints(body),
             output,
           ),
           "Text:",

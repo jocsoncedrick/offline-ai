@@ -956,7 +956,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           var earlierNote = ""
           if (pick.dropped.isNotEmpty()) {
             pick = buildHistory(earlier, promptTokens + EarlierChat.RESERVE_TOKENS)
-            val summary = earlierSummary(answeringChatId, pick.dropped, mine, stopped)
+            val summary = earlierSummary(answeringChatId, pick.dropped, pick.keptIds, mine, stopped)
             if (summary != null) earlierNote = EarlierChat.systemLine(summary)
             else pick = buildHistory(earlier, promptTokens)
           }
@@ -1293,7 +1293,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     if (_thinkHarder.value) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS
 
   /** The earlier messages the model is shown, and the older pairs that no longer fit. */
-  private class HistoryPick(val turns: List<Turn>, val dropped: List<EarlierChat.Pair>)
+  private class HistoryPick(
+    val turns: List<Turn>,
+    val dropped: List<EarlierChat.Pair>,
+    val keptIds: List<String> = emptyList(),
+  )
 
   /**
    * Picks the last few question-and-answer pairs to remind the model of, as long
@@ -1341,6 +1345,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     return HistoryPick(
       chosen.flatMap { listOf(it.asked, it.replied) },
       pairs.dropLast(kept).map { it.plain },
+      chosen.map { it.plain.replyId },
     )
   }
 
@@ -1351,12 +1356,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private suspend fun earlierSummary(
     chatId: String,
     dropped: List<EarlierChat.Pair>,
+    kept: List<String>,
     mine: Int,
     stopped: AtomicBoolean,
   ): String? {
     val saved = repository.loadEarlier(chatId)
-    val usable = saved?.takeIf { EarlierChat.buildsOn(it, dropped) }
-    val add = EarlierChat.toAdd(saved, dropped)
+    val usable = saved?.takeIf { EarlierChat.buildsOn(it, dropped, kept) }
+    val add = EarlierChat.toAdd(saved, dropped, kept)
     if (add.isEmpty()) return usable?.text
     if (stopped.get()) throw Stopped()
     if (mine == generation) _status.value = words(R.string.remembering_earlier)

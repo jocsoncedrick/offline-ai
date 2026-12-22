@@ -11,7 +11,8 @@ object RememberThis {
 
   private val english =
     Regex(
-      "^(?:please\\s+)?(?:remember|keep\\s+in\\s+mind|note)(?:\\s+that\\s+|\\s*:\\s*)(.+)$",
+      // "Note: answer in Arabic" is usually about this one message, so only "note that" counts.
+      "^(?:please\\s+)?(?:(?:remember|keep\\s+in\\s+mind)(?:\\s+that\\s+|\\s*:\\s*)|note\\s+that\\s+)(.+)$",
       setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
   private val arabic =

@@ -24,6 +24,8 @@ object AppConfig {
       "Keep your answers short, clear and polite. " +
       "If you are not sure about something, say so plainly instead of guessing. " +
       "Reply in the same language the user writes in. " +
+      "The user lives in the United Arab Emirates: unless they say otherwise, questions about local " +
+      "services, prices, roads, tolls, laws or visas are about the UAE. " +
       "Use metric units (km, kg, litres, degrees Celsius) unless the user uses other units. " +
       "Write plain text only: never use LaTeX or dollar signs for maths, write 3 x 4 or 3 * 4 instead."
 
@@ -96,8 +98,12 @@ object AppConfig {
   /** After this many messages the app suggests starting a new chat. */
   const val LONG_CHAT_MESSAGES = 20
 
-  /** How long the app waits in the background before unloading the model. */
-  const val UNLOAD_DELAY_MS = 5_000L
+  /**
+   * How long the app waits in the background before unloading the model. Long enough that a
+   * quick look at another app (copying a number, reading a message) doesn't mean waiting for the
+   * model to load again; Android asking for memory back unloads it sooner (see OfflineAiApp).
+   */
+  const val UNLOAD_DELAY_MS = 60_000L
 
   /** Extra free space wanted on top of the download size. */
   const val STORAGE_MARGIN_BYTES = 500_000_000L

@@ -48,8 +48,8 @@ private key.
   (3,659,530,240 bytes, needs 12 GB). Hugging Face reports both as not gated
   (Apache 2.0); this has not been test-downloaded yet.
 - GPU first, CPU fallback. If the GPU crashed the app twice, it is skipped.
-- The model loads when the app comes to the front and unloads 5 s after it goes
-  to the background. Only the last 4 question/answer pairs are sent as context.
+- The model loads when the app comes to the front and unloads 60 s after it goes
+  to the background (sooner if Android asks for memory back). Only the last 4 question/answer pairs are sent as context.
 - Calculator is exposed to the model as a function-calling tool
   (`llm/CalculatorTool.kt`, `llm/Calculator.kt`).
 - Chats are stored as JSON files in app-private storage; Android backup is off.
