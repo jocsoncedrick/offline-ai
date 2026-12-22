@@ -15,6 +15,10 @@ class RulesQuestionTest {
       "Parking fines in Sharjah",
       "كم غرامة استخدام الهاتف أثناء القيادة؟",
       "كيف أجدد الإقامة؟",
+      "Explain the VAT reverse charge in the UAE",
+      "What is the VAT registration threshold?",
+      "Do I need to pay corporate tax as a freelancer?",
+      "كيف أحصل على استرداد ضريبة القيمة المضافة للسياح؟",
     ).forEach { assertTrue(it, RulesQuestion.wanted(it)) }
   }
 
@@ -24,6 +28,7 @@ class RulesQuestionTest {
       "Suggest a quick dinner I can make tonight.",
       "Translate this into Arabic: see you tomorrow",
       "What is a fine-tuned model?",
+      "How much is 350 AED plus VAT?",
     ).forEach { assertFalse(it, RulesQuestion.wanted(it)) }
   }
 }
