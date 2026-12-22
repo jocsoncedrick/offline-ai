@@ -238,6 +238,31 @@ class PhoneTest {
   }
 
   /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  /** "Remember that …" is saved for every chat and is in what the AI is told next time. */
+  @Test fun rememberThatIsKeptForLaterAnswers() {
+    val before = app.profileStore.profile.value
+    try {
+      withStandInModel()
+      useStandIn { "Noted." }
+      open()
+      val box = hasTestTag(MESSAGE_BOX_TAG)
+      waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+      compose.onNode(box).performTextInput("Remember that my car is a white Suzuki Swift")
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitForText("remember that in every chat")
+      assertTrue(app.profileStore.profile.value.notes.contains("My car is a white Suzuki Swift."))
+      picture("r1-remembered")
+      waitOrFail("the first answer") { shows("Noted.") }
+      compose.onNode(box).performTextInput("What car do I drive?")
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitOrFail("the second answer") {
+        app.engine.standInSystemForTests?.contains("white Suzuki Swift") == true
+      }
+    } finally {
+      app.profileStore.save(before)
+    }
+  }
+
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
     withStandInModel()
