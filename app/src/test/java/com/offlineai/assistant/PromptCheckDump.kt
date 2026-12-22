@@ -39,7 +39,7 @@ class PromptCheckDump {
     val calculator =
       JSONObject()
         .put("type", "function")
-        .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorTool { _, _ -> }.getToolDescriptionJsonString()))
+        .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorSchema.JSON))
     fun calc(id: String, user: String) =
       add(id, user, base + AppConfig.CALCULATOR_PROMPT).also {
         cases.getJSONObject(cases.length() - 1).put("tools", JSONArray().put(calculator))
