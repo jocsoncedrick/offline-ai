@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import com.offlineai.assistant.ui.MESSAGE_BOX_TAG
 import androidx.compose.ui.test.hasAnyDescendant
@@ -73,6 +74,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    com.offlineai.assistant.model.Device.mobileDataForTests = null
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
     runBlocking { SEEDED.forEach { app.chats.delete(it) } }
@@ -138,6 +140,32 @@ class PhoneTest {
     waitForText("Welcome to Off-Grid AI")
     compose.onNodeWithText("One-time download").assertExists()
     picture("p1-first-launch")
+  }
+
+  /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  @Test fun mobileDataDownloadAsksFirstWithTheSize() {
+    com.offlineai.assistant.model.Device.mobileDataForTests = true
+    open()
+    waitForText("Welcome to Off-Grid AI")
+    // Without this, Android 13 and later would ask about notifications first.
+    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+      "pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS"
+    ).close()
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).performClick()
+    waitForText("Use mobile data?")
+    val size = com.offlineai.assistant.model.Device.formatSize(Models.E2B.sizeBytes)
+    compose.onNodeWithText("This download is $size", substring = true).assertExists()
+    compose.onNodeWithText("Download on mobile data").assertExists()
+    compose.onNodeWithText("Wait for Wi-Fi").assertExists()
+    picture("m1-mobile-data-question")
+    // Closing the question without choosing must not start a download.
+    InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    compose.waitForIdle()
+    assertTrue("Question should have closed", compose.onAllNodes(hasText("Use mobile data?")).fetchSemanticsNodes().isEmpty())
+    val work = androidx.work.WorkManager.getInstance(app)
+      .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
+    assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
   }
 
   @Test fun chatScreenMenuThemeAndSettings() {
