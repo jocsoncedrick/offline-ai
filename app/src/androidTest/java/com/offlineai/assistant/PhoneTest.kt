@@ -81,6 +81,7 @@ class PhoneTest {
     scenario?.close()
     com.offlineai.assistant.model.Device.mobileDataForTests = null
     com.offlineai.assistant.model.Heat.statusForTests = null
+    com.offlineai.assistant.model.Battery.powerForTests = null
     runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
@@ -274,6 +275,20 @@ class PhoneTest {
     compose.onNodeWithText("Got it").performClick()
     waitOrFail("the notice to go") {
       compose.onAllNodes(hasText("Your phone is very hot", substring = true)).fetchSemanticsNodes().isEmpty()
+    }
+  }
+
+  @Test fun aLowBatterySaysAnswersUseALotOfPower() {
+    withStandInModel()
+    useStandIn { "OK." }
+    com.offlineai.assistant.model.Battery.powerForTests =
+      com.offlineai.assistant.model.Battery.Power(9, charging = false, saver = false)
+    open()
+    waitForText("Your battery is at 9%")
+    picture("b1-low-battery-notice")
+    compose.onNodeWithText("Got it").performClick()
+    waitOrFail("the notice to go") {
+      compose.onAllNodes(hasText("Your battery is at", substring = true)).fetchSemanticsNodes().isEmpty()
     }
   }
 

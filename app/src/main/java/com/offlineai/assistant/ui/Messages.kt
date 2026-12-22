@@ -867,6 +867,12 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
 /** Says the phone is hot, so slower answers are not a surprise. [critical] is for a phone close to closing apps. */
 @Composable
 fun HotPhoneNotice(critical: Boolean, onDismiss: () -> Unit) {
+  PhoneNotice(stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot), onDismiss)
+}
+
+/** A warning about the phone itself, such as heat or a low battery, with a Got it button. */
+@Composable
+fun PhoneNotice(text: String, onDismiss: () -> Unit) {
   Surface(
     color = MaterialTheme.colorScheme.errorContainer,
     contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -874,10 +880,7 @@ fun HotPhoneNotice(critical: Boolean, onDismiss: () -> Unit) {
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
   ) {
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
-      Text(
-        stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot),
-        style = MaterialTheme.typography.bodyMedium,
-      )
+      Text(text, style = MaterialTheme.typography.bodyMedium)
       TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.got_it)) }
     }
   }

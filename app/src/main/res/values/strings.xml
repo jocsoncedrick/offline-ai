@@ -545,6 +545,8 @@
     <string name="faster_answers_unsupported">This AI model could not start with faster answers, so the switch was turned back off.</string>
     <string name="phone_hot">Your phone is very hot, so answers may come more slowly. Keeping it out of the sun and taking off its case helps it cool down.</string>
     <string name="phone_too_hot">Your phone is too hot and may close apps to cool down. Let it cool before asking for long answers.</string>
+    <string name="battery_low">Your battery is at %1$s%%. Answers use a lot of power, so short questions or plugging in help it last.</string>
+    <string name="battery_saver_on">Battery saver is on, so answers may come more slowly.</string>
     <string name="new_remember">Say “remember that …” and every chat after that knows it. You can see and delete what it knows in Settings.</string>
     <string name="new_long_chats">Long chats keep a short summary of how they started, so the AI still knows what you said at the beginning.</string>
     <string name="new_find">Find a word in the chat you have open with the search button at the top.</string>
