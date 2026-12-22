@@ -234,4 +234,13 @@ class WorkedOutTest {
     assertEquals("12.5", WorkedOut.find("What is 100 divided by 8?")?.result)
     assertEquals("175", WorkedOut.find("What is 250 minus 75?")?.result)
   }
+
+  @Test
+  fun everydayWordingsInArabic() {
+    assertEquals("6 hours 45 minutes (6.75 hours), running past midnight", WorkedOut.find("أنام الساعة 11:30 مساء وأستيقظ الساعة 6:15 صباحا، كم ساعة أنام؟")?.result)
+    assertEquals("8 hours 45 minutes (8.75 hours)", WorkedOut.find("أبدأ العمل الساعة 8:45 صباحا وأنتهي الساعة 5:30 مساء، كم ساعة أعمل؟")?.result)
+    assertTrue(WorkedOut.find("أعمار أولادي 4 و 7 و 10، ما متوسط أعمارهم؟")!!.result.startsWith("7 "))
+    assertEquals("12.5", WorkedOut.find("كم 100 مقسوم على 8؟")?.result)
+    assertEquals("175", WorkedOut.find("كم 250 ناقص 75؟")?.result)
+  }
 }
