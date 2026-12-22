@@ -76,6 +76,17 @@ jobs:
       - name: Name the app file
         run: cp app/build/outputs/apk/release/app-release.apk OfflineAI.apk
 
+      - name: Check the app file stays small
+        run: |
+          size=$(stat -c %s OfflineAI.apk)
+          echo "OfflineAI.apk is $((size / 1000000)) MB"
+          if unzip -l OfflineAI.apk | grep -q "org/bouncycastle/pqc/"; then
+            echo "::error title=APK size::Unused Bouncy Castle tables are back in the APK"; exit 1
+          fi
+          if [ "$size" -gt 75000000 ]; then
+            echo "::error title=APK size::OfflineAI.apk grew past 75 MB"; exit 1
+          fi
+
       - name: Keep the app file with this build
         uses: actions/upload-artifact@v6
         with:

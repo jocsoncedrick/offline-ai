@@ -61,8 +61,15 @@ android {
 
   packaging {
     jniLibs { pickFirsts.add("**/liblitertlm_jni.so") }
-    // The Apache libraries each carry the same licence files.
-    resources { excludes += listOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES") }
+    // The Apache libraries each carry the same licence files. The PDF reader brings Bouncy Castle
+    // for locked PDFs; its post-quantum data tables (about 4 MB) are never used by the app.
+    resources {
+      excludes +=
+        listOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "org/bouncycastle/pqc/**")
+    }
+    // The app is installed from a downloaded APK, so a smaller file matters more than the few
+    // seconds Android spends unpacking compressed code once at install time.
+    dex { useLegacyPackaging = true }
   }
 
   testOptions {
