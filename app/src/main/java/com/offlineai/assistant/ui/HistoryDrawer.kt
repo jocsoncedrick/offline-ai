@@ -39,6 +39,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -172,7 +175,24 @@ fun HistoryDrawer(
           }
         showingSaved ->
           LazyColumn(modifier = Modifier.weight(1f)) {
-            item(key = "back") { DrawerLink(stringResource(R.string.back_to_chats)) { showSaved = false } }
+            item(key = "back") {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+              ) {
+                IconButton(onClick = { showSaved = false }) {
+                  Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back_to_chats),
+                  )
+                }
+                Text(
+                  stringResource(R.string.saved_answers_title),
+                  style = MaterialTheme.typography.titleMedium,
+                  modifier = Modifier.semantics { heading() },
+                )
+              }
+            }
             items(savedAnswers, key = { "saved-" + it.messageId }) { match ->
               ChatRow(
                 summary = match.summary,

@@ -577,6 +577,7 @@
     <string name="answer_saved">تم الحفظ. ستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
     <string name="answer_unsaved">أُزيلت من الإجابات المحفوظة.</string>
     <string name="saved_answers">الإجابات المحفوظة (%1$s)</string>
+    <string name="saved_answers_title">الإجابات المحفوظة</string>
     <string name="back_to_chats">العودة إلى المحادثات</string>
     <string name="new_saved">احفظ أي إجابة من قائمة ⋯ وستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
 </resources>

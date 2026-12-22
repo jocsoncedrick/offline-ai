@@ -558,6 +558,7 @@
     <string name="answer_saved">Saved. Find it under Saved answers in the side menu.</string>
     <string name="answer_unsaved">Removed from saved answers.</string>
     <string name="saved_answers">Saved answers (%1$s)</string>
+    <string name="saved_answers_title">Saved answers</string>
     <string name="back_to_chats">Back to chats</string>
     <string name="new_saved">Save an answer from its ⋯ menu and find it again under Saved answers in the side menu.</string>
 </resources>

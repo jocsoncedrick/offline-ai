@@ -288,9 +288,11 @@ class PhoneTest {
     compose.onNodeWithContentDescription("Chat history and settings").performClick()
     waitForText("Saved answers (1)")
     compose.onNodeWithText("Saved answers (1)").performClick()
-    waitForText("Back to chats")
+    waitOrFail("the saved answers list") { compose.onAllNodesWithContentDescription("Back to chats").fetchSemanticsNodes().isNotEmpty() }
     picture("v1-saved-answers")
-    compose.onNodeWithText("Back to chats").assertExists()
+    compose.onNodeWithText("Saved answers").assertExists()
+    compose.onNodeWithContentDescription("Back to chats").performClick()
+    waitForText("Saved answers (1)")
   }
 
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
