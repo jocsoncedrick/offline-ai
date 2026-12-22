@@ -534,3 +534,11 @@ LiteRT model on the phone.
   and sum it up (#239). Only one picture or recording per message, so a second is refused.
 - What's new card (#238): 9 items; the hot-phone item was swapped for scanned PDFs, Undo and Copy
   corrected text. `WhatsNewTest` allows 3 to 9 items.
+
+## Lint check (manual, on GitHub)
+`.github/workflows/lint.yml` runs Android lint and prints a summary and every finding in the log.
+Run it from the Actions tab, or push to a branch named `lint-run`. On 22 Dec it found no real bugs:
+the errors were `getString` read in Compose (the activity is recreated when the language changes,
+so they stay right), a notification already wrapped in `runCatching`, and a file descriptor already
+closed by `use`. Fixed then: the calendar buttons' locale now comes from `LocalConfiguration`, and an
+unused string was removed.
