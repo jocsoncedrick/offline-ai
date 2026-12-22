@@ -20,7 +20,8 @@ import java.math.RoundingMode
  * on 100000 at 4% for 5 years" (see [Loan]). Ages and "days until" a date count from today's
  * date on the phone (see [Ages]). Sunrise, sunset and the Qibla direction for a city are worked
  * out on the phone too (see [Sun]), and so is a UAE end-of-service gratuity (see [Gratuity]).
- * Savings and investments that earn interest are worked out by [Growth].
+ * Savings and investments that earn interest are worked out by [Growth], and shop prices are
+ * compared per kg, litre or piece by [Prices].
  */
 object Calculator {
   class CalcException(message: String) : Exception(message)
@@ -44,6 +45,7 @@ object Calculator {
     Words.evaluate(westernDigits(expression))?.let { return it }
     Vat.evaluate(westernDigits(expression))?.let { return it }
     Bill.evaluate(westernDigits(expression))?.let { return it }
+    Prices.evaluate(westernDigits(expression))?.let { return it }
     Percents.evaluate(westernDigits(expression))?.let { return it }
     Dates.evaluate(westernDigits(expression))?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
