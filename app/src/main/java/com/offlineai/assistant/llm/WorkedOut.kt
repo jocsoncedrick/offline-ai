@@ -513,6 +513,22 @@ object WorkedOut {
     Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for)\\s+(?:about\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
   private val ARRIVE_ASK = Regex("(?i)\\b(?:what time|when)\\b.{0,30}\\b(?:land|arrive|arrival|get there|reach|finish|end|be done|be back|over)\\b|\\b(?:arrival|landing|finish|end) time\\b")
 
+  /** "Add 15% to 800" is "800 + 15%". */
+  private val ADD_PERCENT = Regex("(?i)\\badd\\s+($NUM)\\s*%\\s+(?:to|on)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "The difference between 4500 and 3875" is "4500 - 3875". */
+  private val DIFFERENCE = Regex("(?i)\\bdifference\\s+between\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+and\\s+(?:aed\\s*)?($NUM)\\b(?!\\s*%)")
+  /** "3 people share 1250 AED rent" and "water bill 180 split between 3 flatmates" are "split 1250 between 3". */
+  private val SHARE_PEOPLE =
+    Regex("(?i)\\b(\\d+)\\s+(?:people|persons|friends|flatmates|roommates|of us|colleagues)\\s+(?:share|split|divide)\\s+(?:a\\s+|the\\s+)?(?:aed\\s*)?($NUM)")
+  private val SPLIT_AFTER = Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:split|shared)\\s+(?:equally\\s+)?(?:between|among)\\s+(\\d+)\\b")
+  /** "A pack of 24 bottles costs 18 AED, price per bottle?" is "18 / 24". */
+  private val PACK_PRICE =
+    Regex("(?i)\\b(?:pack|box|bag|set|carton|case|crate|tray|bundle|roll)\\s+of\\s+(\\d+)\\s+([a-z]+?)(?:e?s)?\\s+(?:costs?|is|for|at|sells for|priced at)\\s+(?:aed\\s*)?($NUM)")
+  private val EACH_ASK = Regex("(?i)\\b(?:per|each|a piece|apiece|for one|one|a single)\\b")
+  /** "12 months of a 49 AED subscription" is "49 * 12". */
+  private val MONTHS_OF =
+    Regex("(?i)\\b(\\d+)\\s+months?\\s+of\\s+(?:a|an|the|my)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a month\\s+|monthly\\s+)?(?:subscription|plan|membership|package|bill)")
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -600,7 +616,7 @@ object WorkedOut {
 
   /** "2500 a month for 4 years" is "2500 * 12 * 4". */
   private val MONTHLY_YEARS =
-    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+month\\b.{0,30}?\\bfor\\s+(\\d+(?:\\.\\d+)?)\\s+years?\\b")
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+month\\b.{0,30}?\\b(?:for|over|in)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s+years?\\b")
 
   /** "1200 after a 20% discount, what was the original price?" is "1200 / 0.8". */
   private val AFTER_DISCOUNT =
@@ -749,6 +765,20 @@ object WorkedOut {
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
+    ADD_PERCENT.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} + ${m.groupValues[1]}%" }
+    DIFFERENCE.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "")
+      val b = m.groupValues[2].replace(",", "")
+      return if (a.toDouble() >= b.toDouble()) "$a - $b" else "$b - $a"
+    }
+    if (!t.contains('%') && !Regex("(?i)\\b(?:tip|tips|vat|tax|service|discount|off)\\b").containsMatchIn(t)) {
+      SHARE_PEOPLE.find(t)?.let { m -> return "split ${m.groupValues[2].replace(",", "")} between ${m.groupValues[1]}" }
+      SPLIT_AFTER.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]}" }
+    }
+    if (EACH_ASK.containsMatchIn(t)) {
+      PACK_PRICE.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1]}, 2)" }
+    }
+    MONTHS_OF.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]}" }
     if (ARRIVE_ASK.containsMatchIn(t)) {
       LEAVES_TAKES.find(t)?.let { m -> return "${m.groupValues[1].trim()} + ${m.groupValues[2].trim()}" }
     }
