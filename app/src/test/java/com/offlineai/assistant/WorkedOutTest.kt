@@ -1072,4 +1072,17 @@ class WorkedOutTest {
   @Test fun ricePricePerKg() {
     assertEquals("round(39 / 6, 2)", WorkedOut.find("I bought 6 kg of rice for 39 AED, what is the price per kg?")?.expression)
   }
+
+  @Test fun ticketAndPopcornForThree() {
+    assertEquals("(45 + 25) * 3", WorkedOut.find("A movie ticket is 45 and popcorn is 25, how much for 3 people?")?.expression)
+  }
+  @Test fun discountWrittenWithThenVat() {
+    assertEquals("round(299 * (1 - 20 / 100) * (1 + 5 / 100), 2)", WorkedOut.find("Shoes cost 299 with 20% off and then 5% VAT, what do I pay?")?.expression)
+  }
+  @Test fun everyFewHoursInADay() {
+    assertEquals("round(2 * 24 / 3, 2)", WorkedOut.find("My kid needs 2 diapers every 3 hours, how many a day?")?.expression)
+  }
+  @Test fun bottleLastsDaysForAMonth() {
+    assertEquals("round(1.5 * 30 / 2, 2)", WorkedOut.find("A 1.5 liter bottle lasts me 2 days, how many liters a month?")?.expression)
+  }
 }
