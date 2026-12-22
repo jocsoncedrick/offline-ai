@@ -159,12 +159,18 @@ class AttachmentStore(private val context: Context) {
             // A calendar invite (.ics) or a contact card (.vcf): events and contacts as lines.
             CalendarText.isCalendar(decoded) || CalendarText.isContact(decoded) ->
               CalendarText.extract(decoded, MAX_TEXT_CHARS).ifBlank { decoded.take(MAX_TEXT_CHARS) }
+            // A WhatsApp chat export: the date once a day and no times, so more of the chat fits.
+            WhatsAppText.isChat(decoded) -> {
+              val chat = WhatsAppText.compact(decoded)
+              if (chat.isBlank()) decoded.take(MAX_TEXT_CHARS) else chat.take(MAX_TEXT_CHARS)
+            }
             else -> decoded.take(MAX_TEXT_CHARS)
           }
         if (text.isBlank()) return@withContext AttachResult.Problem(say(R.string.attach_empty, name))
         val plain =
           !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded) &&
-            !CalendarText.isCalendar(decoded) && !CalendarText.isContact(decoded)
+            !CalendarText.isCalendar(decoded) && !CalendarText.isContact(decoded) &&
+            !WhatsAppText.isChat(decoded)
         val cut =
           raw.size >= MAX_FILE_BYTES ||
             (if (plain) decoded.length > MAX_TEXT_CHARS
