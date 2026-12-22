@@ -1107,4 +1107,20 @@ class WorkedOutTest {
   @Test fun arabicWeeklySavingForAYear() {
     assertEquals("10400", result("كم أوفر إذا وفرت 200 درهم كل أسبوع لمدة سنة؟"))
   }
+
+  @Test fun weeklyParkingForAMonth() {
+    assertEquals("round(85 * 52 / 12, 2)", WorkedOut.find("I pay 85 for parking every week, how much a month?")?.expression)
+  }
+  @Test fun applesScaled() {
+    assertEquals("round(6 / 4 * 10, 2)", WorkedOut.find("If 4 apples cost 6 AED, how much for 10 apples?")?.expression)
+  }
+  @Test fun dinnerForFourPlusService() {
+    assertEquals("split 520 between 4 with 10% tip", WorkedOut.find("Our dinner was 520 for 4 people plus 10% service, how much each?")?.expression)
+  }
+  @Test fun cashbackOnSpending() {
+    assertEquals("2.5% of 3800", WorkedOut.find("I get 2.5% cashback on 3800 spending, how much cashback?")?.expression)
+  }
+  @Test fun amountSixTimesADay() {
+    assertEquals("150 * 6", WorkedOut.find("My baby drinks 150 ml 6 times a day, how many ml a day?")?.expression)
+  }
 }

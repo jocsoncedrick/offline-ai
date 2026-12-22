@@ -1254,6 +1254,21 @@ object WorkedOut {
   /** "200 a week for a year" (also from Arabic "لمدة سنة") is "200 * 52". */
   private val EVERY_FOR_A_YEAR =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:a|per|every|each)\\s+(week|month)\\s+for\\s+(?:a\\s+|one\\s+|1\\s+)?(?:year|سنة|سنه|عام)(?!\\p{L})")
+  /** "I pay 85 for parking every week, how much a month?" is "round(85 * 52 / 12, 2)". */
+  private val WEEKLY_FOR_THING =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:for|on)\\s+[a-z ]{1,20}?\\s+(?:every|each|a|per)\\s+week\\b[^?!\\d]{0,30}?\\b(?:a|per|in a|each)\\s+(month|year)\\b")
+  /** "If 4 apples cost 6 AED, how much for 10 apples?" is "round(6 / 4 * 10, 2)". */
+  private val N_THINGS_COST_FOR_M =
+    Regex("(?i)(?<![\\d.])(\\d+)\\s+([a-z]{3,15}?)(?:es|s)?\\s+(?:cost|costs|are|is)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d]{0,25}?\\bfor\\s+(\\d+)\\s+\\2")
+  /** "Dinner was 520 for 4 people plus 10% service, how much each?" is the split phrase. */
+  private val FOR_PEOPLE_PLUS_SERVICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+for\\s+(\\d+)\\s+(?:people|persons|of us|friends|guests)\\s+(?:plus|and|with|\\+)\\s+(?:a\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:service|tip)")
+  /** "2.5% cashback on 3800 spending" is "2.5% of 3800". */
+  private val PCT_CASHBACK_ON =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:cashback|cash back|commission|bonus|points)\\s+(?:on|of|from)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "150 ml 6 times a day, how many ml a day?" is "150 * 6". */
+  private val AMOUNT_N_TIMES_A_DAY =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(ml|millilitres?|milliliters?|g|grams?|cups?|glasses?|pages?|km|minutes?)\\s+(once|twice|three times|four times|five times|six times|\\d+\\s+times)\\s+(?:a|per|each)\\s+day\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -2008,6 +2023,22 @@ object WorkedOut {
       if (r > 0) return "${Math.round(w / r)} minutes + 0 minutes"
     }
     if (numCount == 1) EVERY_FOR_A_YEAR.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${if (m.groupValues[2].lowercase() == "week") 52 else 12}" }
+    if (numCount == 1) WEEKLY_FOR_THING.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "")
+      return if (m.groupValues[2].lowercase() == "year") "$a * 52" else "round($a * 52 / 12, 2)"
+    }
+    if (numCount == 3) N_THINGS_COST_FOR_M.find(t)?.let { m -> return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[4]}, 2)" }
+    if (numCount == 3) FOR_PEOPLE_PLUS_SERVICE.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]} with ${m.groupValues[3]}% tip" }
+    if (numCount == 2) PCT_CASHBACK_ON.find(t)?.let { m -> return "${m.groupValues[1]}% of ${m.groupValues[2].replace(",", "")}" }
+    run {
+      val m = AMOUNT_N_TIMES_A_DAY.find(t) ?: return@run
+      val n = when (m.groupValues[3].lowercase()) { "once" -> 1; "twice" -> 2; "three times" -> 3; "four times" -> 4; "five times" -> 5; "six times" -> 6; else -> m.groupValues[3].substringBefore(' ').toIntOrNull() } ?: return@run
+      val digits = if (m.groupValues[3].first().isDigit()) 2 else 1
+      if (numCount != digits) return@run
+      val per = Regex("(?i)\\b(?:a|per|in a|each)\\s+(day|week|month|year)\\b").findAll(t).lastOrNull()?.groupValues?.get(1)?.lowercase() ?: "day"
+      val mult = when (per) { "week" -> " * 7"; "month" -> " * 30"; "year" -> " * 365"; else -> "" }
+      return "${m.groupValues[1]} * $n$mult"
+    }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
