@@ -124,6 +124,12 @@ class PromptCheckDump {
     add("uae-fine", "What is the fine for using my phone while driving?", rules)
     add("uae-fine-ar", "كم غرامة استخدام الهاتف أثناء القيادة؟", rules)
 
+    // Word counts are worked out on the phone; the model should pass them on unchanged.
+    val pasted = "How many words is this?\nHi Sam, the meeting moved to Thursday at 3 pm. Please bring the signed contract and the budget sheet. Thanks!"
+    add("count-words", pasted, base + com.offlineai.assistant.chat.TextCount.note(pasted, emptyList(), null).orEmpty())
+    val pastedAr = "كم كلمة في هذا النص؟\nتم تأجيل الاجتماع إلى يوم الخميس الساعة الثالثة. يرجى إحضار العقد."
+    add("count-words-ar", pastedAr, base + com.offlineai.assistant.chat.TextCount.note(pastedAr, emptyList(), null).orEmpty())
+
     // A WhatsApp chat export, made shorter the way the app reads it, then summed up.
     val whatsapp =
       com.offlineai.assistant.chat.WhatsAppText.compact(
