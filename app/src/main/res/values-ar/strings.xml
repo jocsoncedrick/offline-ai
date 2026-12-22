@@ -90,7 +90,7 @@
     <string name="search">ابحث</string>
     <string name="not_now">ليس الآن</string>
     <string name="delete_chat_title">حذف هذه المحادثة؟</string>
-    <string name="delete_chat_text">ستُحذف «%1$s» من هذا الهاتف. لا يمكن التراجع عن ذلك.</string>
+    <string name="delete_chat_text">ستُحذف «%1$s» من هذا الهاتف.</string>
     <string name="delete_all_title">حذف كل المحادثات؟</string>
     <string name="delete_all_text">ستُحذف كل المحادثات المحفوظة من هذا الهاتف. لا يمكن التراجع عن ذلك.</string>
     <string name="delete_all">حذف الكل</string>
@@ -582,4 +582,6 @@
     <string name="back_to_chats">العودة إلى المحادثات</string>
     <string name="new_saved">احفظ أي إجابة من قائمة ⋯ وستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
     <string name="copy_corrected_text">نسخ النص المصحح</string>
+    <string name="chat_deleted">حُذفت المحادثة</string>
+    <string name="undo">تراجع</string>
 </resources>

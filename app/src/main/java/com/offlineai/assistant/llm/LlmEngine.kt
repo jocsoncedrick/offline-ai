@@ -277,6 +277,8 @@ class LlmEngine(private val appContext: Context) {
     think: Boolean = false,
     /** A smaller answer limit than usual, for short jobs such as writing search words. */
     maxTokens: Int? = null,
+    /** How freely words are picked: [AppConfig.TEMPERATURE], or steadier for jobs that keep to a text. */
+    temperature: Double = AppConfig.TEMPERATURE,
     onThought: (String) -> Unit = {},
     onText: (String) -> Unit,
   ) {
@@ -305,7 +307,7 @@ class LlmEngine(private val appContext: Context) {
             initialMessages =
               history.map { if (it.fromUser) Message.user(it.text) else Message.model(it.text) },
             tools = tools,
-            samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = 1.0),
+            samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = temperature),
             maxOutputToken =
               maxTokens
                 ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
