@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(?:أوفر|اوفر|أدخر|ادخر|أحوش|احوش)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s+(?:كل|في\\s+ال)\\s*شهر\\s*[,،]?\\s*كم\\s+(?:شهر|أشهر|اشهر|شهور)\\s+(?:عشان|حتى|لكي|علشان|لين)\\s+(?:أجمع|اجمع|أوصل|اوصل|يصير\\s+عندي)\\s+(\\d[\\d,]*)") to " i save $1 a month, how long to save $2 ",
+      Regex("(?:راتبي|دخلي|معاشي)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s*و\\s*(?:أصرف|اصرف|أدفع|ادفع)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|في|لل)\\s*(?:ال)?(?:إيجار|ايجار|سكن)") to " my salary is $1 and i spend $2% on rent ",
+      Regex("كم\\s+(?:ال)?(?:إيجار|ايجار)(?=\\s*[؟?.،,]|\\s*$)") to " how much is rent ",
       Regex("كم\\s+(?:خسرت|ربحت|خسارتي|ربحي)\\s+(?:بالنسبة|بالنسبه|بالمئة|بالمية|بالمائة|كنسبة)\\s+(?:إذا|اذا|لو)\\s+(?:اشتريت|شريت)\\s+(?:\\p{L}+\\s+)?(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)\\s*(?:درهم)?\\s*(?:و\\s*)?(?:بعتها|بعته|بعت|بعتهم)\\s+(?:بـ|ب|بسعر)\\s*(\\d[\\d,.]*)") to " i bought it for $1 and sold it for $2, how much in percent ",
       Regex("(?:عندي|معي|لدي)\\s+(?:كرتون|كرتونة|صندوق|علبة|باكيت)\\s+(?:فيه|فيها|به)\\s+(\\d+)\\s*(?:علبة|علب|قنينة|حبة|حبات)\\s+و\\s*(?:أشرب|اشرب|آكل|اكل|أستخدم|استخدم)\\s+(\\d+)\\s+(?:كل|في\\s+ال|ب\\s*ال)\\s*(?:يوم|اليوم)") to " a box has $1 cans and i drink $2 a day ",
       Regex("كم\\s+(?:يوم|أيام|ايام)\\s+(?:يكفي|يكفيني|تكفي|تكفيني|يكمل|يدوم|تدوم)") to " how many days will it last ",
@@ -955,6 +958,19 @@ object WorkedOut {
   /** "Split 760 AED between 4 people with a 10% tip" is "round(760 * (1 + 10 / 100) / 4, 2)". */
   private val SPLIT_WITH_TIP =
     Regex("(?i)\\bsplit\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:between|among|by|for)\\s+(\\d+)(?:\\s+(?:people|persons|of us|friends|ways|guests))?\\s+(?:with|plus|and|\\+)\\s+(?:a\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tip|service(?: charge)?)\\b")
+  /** "My salary is 15000 and I spend 40% on rent, how much is rent?" is "15000 * 40 / 100". */
+  private val SPEND_PERCENT_ON =
+    Regex("(?i)\\b(?:salary|pay|income|budget)\\s+(?:is\\s+|of\\s+)?(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,20}?\\b(?:spend|put|pay|use|give)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:of it\\s+)?(?:on|for|to|towards)\\s+[a-z]+")
+  /** "I save 600 a month, how long to save 9000?" is "ceil(9000 / 600)" months. */
+  private val SAVE_HOW_LONG =
+    Regex("(?i)\\bsave\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a|per|each|every)\\s+(month|week)\\b[^?!\\d]{0,20}?\\b(?:how long|how many (?:months|weeks))\\b[^?!\\d]{0,20}?\\b(?:save|have|get|reach|collect)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "I owe 2400 to 3 friends equally" is "2400 / 3". */
+  private val OWE_TO_N =
+    Regex("(?i)\\bowe\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+to\\s+(\\d+)\\s+(?:friends|people|persons|brothers|sisters|colleagues)\\b")
+  /** "45 minutes for lunch and 12 minutes to walk each way, how long can I eat?" is "45 - 2 * 12" minutes. */
+  private val LEFT_AFTER_EACH_WAY =
+    Regex("(?i)\\bhave\\s+($NUM)\\s*(minutes?|mins?|hours?)\\b[^?!\\d]{0,30}?\\b($NUM)\\s*(?:minutes?|mins?)\\s+(?:to\\s+)?(?:walk|drive|get there|go|travel|commute)\\w*\\s+each\\s+way\\b")
+  private val CHEAPER_PER_ASK = Regex("(?i)\\bwhich\\s+(?:one\\s+|pack\\s+|is\\s+)?(?:is\\s+)?(?:cheaper|better value|the better deal|better)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1458,6 +1474,14 @@ object WorkedOut {
     if (numCount == 2) HAS_USE_A_DAY.find(t)?.let { m -> return "floor(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
     if (numCount == 3) AMOUNT_FOR_N_SCALE.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]} * ${m.groupValues[4]}" }
     if (numCount == 3) SPLIT_WITH_TIP.find(t)?.let { m -> return "split ${m.groupValues[1].replace(",", "")} between ${m.groupValues[2]} with ${m.groupValues[3]}% tip" }
+    if (numCount == 4 && CHEAPER_PER_ASK.containsMatchIn(t) && Regex("(?i)\\bpacks?\\s+of\\b").findAll(t).count() >= 2) return "which is cheaper"
+    if (numCount == 2) SPEND_PERCENT_ON.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} / 100" }
+    if (numCount == 2) SAVE_HOW_LONG.find(t)?.let { m -> return "if i save ${m.groupValues[1].replace(",", "")} a ${m.groupValues[2].lowercase()}, how long until i have ${m.groupValues[3].replace(",", "")}" }
+    if (numCount == 2) OWE_TO_N.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
+    if (numCount == 2) LEFT_AFTER_EACH_WAY.find(t)?.let { m ->
+      val have = if (m.groupValues[2].lowercase().startsWith("h")) "${m.groupValues[1]} * 60" else m.groupValues[1]
+      return "$have - 2 * ${m.groupValues[3]}"
+    }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->

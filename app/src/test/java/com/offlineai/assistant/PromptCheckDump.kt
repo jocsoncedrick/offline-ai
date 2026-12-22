@@ -200,6 +200,14 @@ class PromptCheckDump {
     calc("calc-zz-share-ar", "3 أشخاص يتقاسمون إيجار 1250 درهم، كم على كل واحد؟")
     calc("calc-zz-afford-ar", "معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟")
     calc("calc-zz-dollars-ar", "كم درهم 2500 دولار؟")
+    calc("calc-zy-taxi", "A taxi starts at 12 AED and charges 2.2 per km, how much for 15 km?")
+    calc("calc-zy-hotel", "A hotel is 420 a night for 3 nights plus 150 cleaning fee and 10% tax, how much?")
+    calc("calc-zy-water-ar", "فاتورة الماء 180 كل شهرين، كم في السنة؟")
+    calc("calc-zy-meetings", "The meeting is 45 minutes, I have 4 of them a week, how many hours?")
+    calc("calc-zy-sofa", "A sofa costs 3499 with 0% over 6 months, what is the monthly payment?")
+    calc("calc-zy-rent-split", "My rent is 6500 a month and I split it with 2 friends, how much each?")
+    calc("calc-zy-vat", "How much is 20% off 349 and then 5% VAT?")
+    calc("calc-zy-lunch-ar", "أصرف 35 درهم على الغدا 5 أيام في الأسبوع، كم في الشهر؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
