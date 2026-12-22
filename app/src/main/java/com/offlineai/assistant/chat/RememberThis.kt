@@ -20,13 +20,41 @@ object RememberThis {
   /** The fact in [message] if it asks to remember one, such as "Remember that I'm vegetarian". */
   fun fact(message: String): String? {
     val text = message.trim()
-    val found = english.find(text) ?: arabic.find(text) ?: return null
-    val fact = found.groupValues[1].replace(Regex("\\s+"), " ").trim().trimEnd('.', '!', '۔')
+    val inEnglish = english.find(text)
+    val found = inEnglish ?: arabic.find(text) ?: return null
+    val fact =
+      firstSentence(found.groupValues[1].replace(Regex("\\s+"), " ").trim())
+        .trimEnd('.', '!', '۔')
+        .let { if (inEnglish == null) arabicFirstPerson(it) else it }
     // "Remember that film we talked about?" is a question, not something to keep.
     if (fact.length < 3 || fact.endsWith("?") || fact.endsWith("؟")) return null
     if (fact.length > MAX_FACT) return null
     return fact.replaceFirstChar { it.uppercase() } + "."
   }
+
+  /** Words that end in a full stop without ending the sentence, as in "Dr. Aisha" or "St. Regis". */
+  private val abbreviations =
+    setOf("mr", "mrs", "ms", "dr", "st", "jr", "sr", "no", "vs", "etc", "e.g", "i.e", "prof", "mt", "ave", "rd")
+
+  /**
+   * Only the first sentence is kept, so "Remember that I'm vegetarian. Suggest a dinner for tonight"
+   * keeps the fact and not the request that follows it.
+   */
+  internal fun firstSentence(text: String): String {
+    for (m in Regex("[.!?۔؟](\\s+)").findAll(text)) {
+      val before = text.substring(0, m.range.first)
+      // A question ends the sentence too, and stays a question so it isn't kept.
+      if (text[m.range.first] == '?' || text[m.range.first] == '؟') return before + text[m.range.first]
+      val word = before.substringAfterLast(' ').lowercase()
+      if (word.length <= 1 || word in abbreviations) continue
+      return before
+    }
+    return text
+  }
+
+  /** "تذكر أنني نباتي" keeps "أنا نباتي", which reads as the person's own words. */
+  private fun arabicFirstPerson(fact: String): String =
+    fact.replaceFirst(Regex("^(?:أنني|أني|إنني|إني)\\s+"), "أنا ")
 
   sealed interface Result {
     data class Added(val notes: String) : Result
