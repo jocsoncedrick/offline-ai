@@ -700,6 +700,13 @@ class WorkedOutTest {
     assertEquals("45.67", r("I earn 9500 a month, what is that per hour if I work 48 hours a week?"))
     assertEquals("21600", r("If I save 15% of 12000 every month, how much in a year?"))
     assertEquals("625", r("A recipe needs 250 g flour for 4 people, how much for 10 people?"))
+    assertEquals("5:00 pm", r("I have a meeting at 3:15 pm that lasts 1 hour 45 minutes, when does it end?"))
+    assertEquals("8:50 am", r("Class at 8 am lasts 50 minutes, when is it over?"))
+    assertEquals("5:00 pm", r("عندي اجتماع الساعة 3:15 مساءً ومدته ساعة و45 دقيقة، متى ينتهي؟"))
+    assertEquals("45.67", r("راتبي 9500 في الشهر وأشتغل 48 ساعة في الأسبوع، كم أجري في الساعة؟"))
+    assertEquals("21600", r("لو وفرت 15% من 12000 كل شهر، كم أوفر في السنة؟"))
+    assertEquals("625", r("الوصفة تحتاج 250 غرام طحين لـ 4 أشخاص، كم أحتاج لـ 10 أشخاص؟"))
+    assertEquals("3/4 (0.75)", r("45 دقيقة كم جزء من الساعة؟"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }

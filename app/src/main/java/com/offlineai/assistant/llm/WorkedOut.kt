@@ -32,6 +32,14 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // A meeting's start and length, pay by the hour, a share of pay saved, a recipe and part of an hour.
+      Regex("(\\d{1,3})\\s*(?:دقيقة|دقائق)\\s+(?:كم\\s+)?(?:جزء|كسر)\\s+من\\s+الساعة") to " $1 minutes as a fraction of an hour ",
+      Regex("(اجتماع|الاجتماع|موعد|الموعد|درس|الدرس|حصة|الحصة|محاضرة|المحاضرة|فيلم|الفيلم|مباراة|المباراة)\\s+(?:في\\s+)?الساعة\\s+(?=\\d)") to " $1 at ",
+      Regex("(?:ومدته|مدته|ومدتها|مدتها|ويستمر|يستمر|وتستمر|تستمر)\\s+(?:ساعة|ساعه)\\s+(?:و\\s*)?(\\d{1,2})\\s*(?:دقيقة|دقائق)") to " lasts 1 hour $1 minutes ",
+      Regex("(?:ومدته|ومدتها|ويستمر|وتستمر)\\s+(?:ساعتين|ساعتان)") to " lasts 2 hours ",
+      Regex("راتبي\\s+(\\d[\\d,.]*)\\s*(?:درهم\\s+)?(?:في|بال|كل)\\s*(?:ال)?شهر") to " i earn $1 a month ",
+      Regex("(?:كم\\s+)?(?:أوفر|اوفر|أدخر|ادخر)\\s+(?:في|خلال)\\s+(?:السنة|سنة)") to " how much in a year ",
+      Regex("(?:تحتاج|يحتاج|فيها|فيه|تتطلب|يتطلب)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:غرام|جرام|غم|غ)") to " needs $1 g ",
       // A price that was cut, a commission, bottles for litres and saving up for a target.
       Regex("(?:كم\\s+)?(?:نسبة|كم\\s+نسبة)\\s+(?:الخصم|التخفيض)") to " what percent off ",
       Regex("كان\\s+(?:السعر|سعره|سعرها|سعر(?:\\s+(?:ال)?[^\\s\\d]+)?)?\\s*(\\d[\\d,.]*)\\s*(?:درهم)?\\s*و\\s*(?:الآن|الان|صار|أصبح|اصبح)\\s+(\\d[\\d,.]*)") to " was $1 now $2 ",
@@ -587,6 +595,9 @@ object WorkedOut {
   /** "The flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?" is "2:45 pm + 7 hours 20 minutes". */
   private val LEAVES_TAKES =
     Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:(?:work|my shift|the shift|school|class|the class|the meeting)\\s+)?(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for|work|works|study|stay|drive|sleep)\\s+(?:about\\s+|for\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
+  /** "a meeting at 3:15 pm that lasts 1 hour 45 minutes, when does it end?" is "3:15 pm + 1 hour 45 minutes". */
+  private val AT_TIME_LASTS =
+    Regex("(?i)\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:lasts?|takes?|runs?|will last|will take|goes on)\\s+(?:about\\s+|for\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
   private val ARRIVE_ASK = Regex("(?i)\\b(?:what time|when)\\b.{0,30}\\b(?:land|arrive|arrival|get there|reach|finish|end|be done|be back|over)\\b|\\b(?:arrival|landing|finish|end) time\\b")
 
   /** "Add 15% to 800" is "800 + 15%". */
@@ -1015,6 +1026,7 @@ object WorkedOut {
     }
     if (ARRIVE_ASK.containsMatchIn(t) && LEAVES_TAKES.find(t) == null) {
       TAKES_LEAVES.find(t)?.let { m -> return "${m.groupValues[2].trim()} + ${m.groupValues[1].trim()}" }
+      AT_TIME_LASTS.find(t)?.let { m -> return "${m.groupValues[1].trim()} + ${m.groupValues[2].trim()}" }
     }
     OFF_THEN_VAT.find(t)?.let { m ->
       val rate = java.math.BigDecimal(m.groupValues[1])
