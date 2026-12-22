@@ -78,6 +78,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   val streaming: StateFlow<String?> = _streaming
 
   private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
+  private val backupPrefs = application.getSharedPreferences("backup", android.content.Context.MODE_PRIVATE)
+  private val _lastBackup = MutableStateFlow(backupPrefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
+
+  /** When chats were last backed up to a file, or null if never. */
+  val lastBackup: StateFlow<Long?> = _lastBackup
 
   /** "Think harder": the model reasons step by step before it answers. Slower, but more careful. */
   private val _thinkHarder = MutableStateFlow(chatPrefs.getBoolean(KEY_THINK, false))
@@ -562,6 +567,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 }
               out.use { repository.backupTo(it, app.templates.toJson()) }
             }
+          val now = System.currentTimeMillis()
+          backupPrefs.edit().putLong(KEY_LAST_BACKUP, now).apply()
+          _lastBackup.value = now
           if (count == 1) words(R.string.backup_one) else words(R.string.backup_many, count.toString())
         } catch (e: Exception) {
           words(R.string.backup_failed)
@@ -1526,6 +1534,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
     const val KEY_THINK = "think_harder"
+    const val KEY_LAST_BACKUP = "last"
     const val KEY_WEB = "web_search"
     /** Search words are short: a few tokens are enough. */
     const val QUERY_TOKENS = 40

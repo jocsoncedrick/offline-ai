@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import android.text.format.DateUtils
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -92,6 +93,7 @@ fun HistoryDrawer(
   onToggleTheme: (() -> Unit)? = null,
   /** Answers the person saved; a link above the chats opens them. */
   savedAnswers: List<ChatMatch> = emptyList(),
+  lastBackup: Long? = null,
 ) {
   var showSaved by remember { mutableStateOf(false) }
   val showingSaved = showSaved && savedAnswers.isNotEmpty()
@@ -241,6 +243,7 @@ fun HistoryDrawer(
             item(key = "backup") {
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 DrawerLink(stringResource(R.string.backup_chats), onBackup)
+                if (summaries.isNotEmpty()) BackupAge(lastBackup)
                 DrawerLink(stringResource(R.string.restore_chats), onRestore)
                 DrawerLink(stringResource(R.string.delete_all_chats), onDeleteAll)
               }
@@ -506,6 +509,32 @@ private fun DrawerLink(text: String, onClick: () -> Unit) {
         .clickable(onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 8.dp),
   )
+}
+
+/**
+ * When chats were last backed up. Chats live only on this phone, so a missing or old backup is
+ * worth a gentle line under the backup link.
+ */
+@Composable
+private fun BackupAge(lastBackup: Long?) {
+  val now = System.currentTimeMillis()
+  val text =
+    if (lastBackup == null) stringResource(R.string.never_backed_up)
+    else stringResource(R.string.last_backup, DateUtils.getRelativeTimeSpanString(lastBackup, now, DateUtils.DAY_IN_MILLIS).toString())
+  val old = lastBackup == null || BackupReminder.isOld(lastBackup, now)
+  Text(
+    text,
+    style = MaterialTheme.typography.bodySmall,
+    color = if (old) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+  )
+}
+
+/** Whether a backup is old enough to point out. */
+object BackupReminder {
+  const val OLD_AFTER_DAYS = 30
+
+  fun isOld(lastBackup: Long, now: Long): Boolean = now - lastBackup > OLD_AFTER_DAYS * 24L * 60 * 60 * 1000
 }
 
 /** A history heading from [ChatSearch.sections], in the app's language. */

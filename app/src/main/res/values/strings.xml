@@ -43,6 +43,8 @@
     <string name="restore_chats">Restore chats from a backup</string>
     <string name="no_chats_contain">No chats contain “%1$s”.</string>
     <string name="backup_chats">Back up chats to a file</string>
+    <string name="last_backup">Last backup: %1$s</string>
+    <string name="never_backed_up">No backup yet. Chats are kept only on this phone.</string>
     <string name="delete_all_chats">Delete all chats</string>
     <string name="your_profile">Your profile</string>
     <string name="settings_and_profile">Settings and profile</string>
