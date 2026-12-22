@@ -33,6 +33,9 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(?:أبي|ابي|أبغى|ابغى|أريد|اريد|ودي)\\s+(?:أوفر|اوفر|أدخر|ادخر|أجمع|اجمع)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s+(?:في|خلال)\\s+(?:سنتين|سنتان)") to " i want to save $1 in 2 years ",
+      Regex("(?:أبي|ابي|أبغى|ابغى|أريد|اريد|ودي)\\s+(?:أوفر|اوفر|أدخر|ادخر|أجمع|اجمع)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s+(?:في|خلال)\\s+(\\d+)\\s*(?:سنوات|سنة|سنين)") to " i want to save $1 in $2 years ",
+      Regex("كم\\s+(?:شهريا|شهرياً|شهري|بالشهر|في\\s+الشهر|كل\\s+شهر)(?!\\p{L})") to " how much a month ",
       Regex("(\\d+)\\s*(?:ساعات|ساعة|ساعه)\\s+(?:و\\s*)?(?:نص|نصف)(?!\\p{L})") to " $1 hours 30 minutes ",
       Regex("(?:راتبي|معاشي|دخلي)\\s+(\\d[\\d,]*)\\s*(?:درهم)?\\s*و\\s*(?:ال)?(?:إيجار|ايجار|أجار|اجار)\\s+(\\d[\\d,]*)") to " my salary is $1 and rent is $2 ",
       Regex("كم\\s+(?:يبقى|يبقي|يتبقى|باقي|بيبقى|يظل)(?:\\s+لي|\\s+عندي|\\s+معي)?") to " how much is left ",
@@ -888,6 +891,9 @@ object WorkedOut {
   /** "My salary is 9000 and rent is 3500, how much is left?" is "9000 - 3500". */
   private val SALARY_RENT_LEFT =
     Regex("(?i)\\b(?:salary|pay|income|wage)\\s+(?:is\\s+|of\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:and|,)\\s+(?:my\\s+|the\\s+)?(?:rent|bills|loan|car loan|expenses)\\s+(?:is\\s+|are\\s+)?(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:left|remain\\w*|over)\\b")
+  /** "My bill is 480 in summer and 220 in winter, what is the average?" is "round((480 + 220) / 2, 2)". */
+  private val TWO_THEN_AVERAGE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|kg|km|hours?)?\\s+(?:in|on|for|during)\\s+[a-z]+(?:\\s+[a-z]+)?\\s+(?:and|,)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?|kg|km|hours?)?\\s+(?:in|on|for|during)\\s+[a-z]+(?:\\s+[a-z]+)?\\b[^?!\\d]{0,30}?\\b(?:average|mean)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1366,6 +1372,7 @@ object WorkedOut {
     }
     if (numCount == 2) BOOK_DAYS.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]})" }
     if (numCount == 2) SALARY_RENT_LEFT.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
+    if (numCount == 2) TWO_THEN_AVERAGE.find(t)?.let { m -> return "round((${m.groupValues[1].replace(",", "")} + ${m.groupValues[2].replace(",", "")}) / 2, 2)" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->

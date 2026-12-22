@@ -842,6 +842,8 @@ class WorkedOutTest {
     assertEquals("13", r("How long to read a 320 page book at 25 pages a day?"))
     assertEquals("5500", r("My salary is 9000 and rent is 3500, how much is left?"))
     assertEquals("5500", r("راتبي 9000 والإيجار 3500، كم يبقى لي؟"))
+    assertEquals("350", r("My electricity bill is 480 in summer and 220 in winter, what is the average?"))
+    assertEquals("2083.33", r("أبي أوفر 50000 في سنتين، كم شهريا؟"))
     assertEquals("230.77", r("I want 6000 in 6 months, how much should I save every week?"))
     assertTrue(r("I drive 60 km a day and my car uses 8 litres per 100 km, petrol is 2.85, how much a week?").contains("costing 95.76"))
     assertTrue(r("فاتورة الكهرباء كانت 420 الشهر الماضي و510 هذا الشهر، كم زادت؟").startsWith("up 21.43%"))
