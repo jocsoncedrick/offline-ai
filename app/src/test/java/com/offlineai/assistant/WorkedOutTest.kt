@@ -591,4 +591,14 @@ class WorkedOutTest {
     assertTrue(result("My phone battery lasts 14 hours, I've used 5 hours 20 minutes, how long left?").startsWith("8 hours 40 minutes"))
     assertTrue(result("The movie is 2 hours 15 minutes and I've watched 50 minutes, how much is left?").startsWith("1 hour 25 minutes"))
   }
+
+  @Test
+  fun feesItemsWithoutEachArrivingEarlyCansAndCheques() {
+    assertTrue(result("Car rental is 150 a day for 5 days plus 200 insurance, total?").startsWith("950"))
+    assertTrue(result("Hotel is 420 a night for 3 nights plus 50 cleaning fee, how much?").startsWith("1310"))
+    assertTrue(result("How much is 3 coffees at 18 and 2 cakes at 22?").startsWith("98"))
+    assertEquals("11:45 pm the day before", result("My flight is at 2:45 am, I need to be there 3 hours early, when should I arrive?"))
+    assertTrue(result("How many 330 ml cans make 2 litres?").startsWith("7"))
+    assertTrue(result("A 2 bedroom flat costs 95000 a year paid in 4 cheques, how much is each cheque?").startsWith("23750"))
+  }
 }
