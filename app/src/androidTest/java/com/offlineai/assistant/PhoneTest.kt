@@ -534,6 +534,27 @@ class PhoneTest {
     assertNull(runBlocking { app.chats.loadEarlier(id) })
   }
 
+  @Test fun aLongPastedTextIsReadInParts() {
+    withStandInModel()
+    val notes = java.util.concurrent.atomic.AtomicInteger()
+    useStandIn { prompt ->
+      if (prompt.startsWith("This is part")) {
+        notes.incrementAndGet()
+        "Camels walk far."
+      } else "The text is about camels in the desert."
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    // Far more than the model can hold at once, so it has to be read in parts.
+    val long = (1..900).joinToString(" ") { "Camels can walk a long way across the desert, line $it." }
+    compose.onNode(box).performTextInput(long)
+    compose.onNodeWithContentDescription("Send").performClick()
+    waitForText("The text is about camels in the desert.")
+    assertTrue("The pasted text should be read in more than one part", notes.get() >= 2)
+    assertTrue(notes.get() <= com.offlineai.assistant.chat.LongText.MAX_CHUNKS)
+  }
+
   @Test fun answerKeepsGoingWhileTheAppIsInTheBackground() {
     withStandInModel()
     val long = (1..40).joinToString(" ") { "word$it" } + " finished."
