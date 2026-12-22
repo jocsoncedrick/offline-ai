@@ -10,6 +10,16 @@ import androidx.annotation.StringRes
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -57,19 +67,13 @@ fun ThemeMode.toggled(darkNow: Boolean): ThemeMode = if (darkNow) ThemeMode.LIGH
 fun ThemePicker(mode: ThemeMode, onMode: (ThemeMode) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleSmall)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-      THEME_ORDER.forEachIndexed { index, choice ->
-        SegmentedButton(
-          selected = mode == choice,
-          onClick = { onMode(choice) },
-          shape = SegmentedButtonDefaults.itemShape(index, THEME_ORDER.size),
-          icon = {
-            Icon(choice.icon(), contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
-          },
-          label = { Text(stringResource(choice.labelRes())) },
-        )
-      }
-    }
+    Choices(
+      options = THEME_ORDER,
+      selected = mode,
+      onSelect = onMode,
+      icon = { it.icon() },
+      label = { stringResource(it.labelRes()) },
+    )
     Text(
       stringResource(R.string.theme_note),
       style = MaterialTheme.typography.bodySmall,
@@ -86,31 +90,19 @@ val LANGUAGE_ORDER = listOf(AppLanguage.ENGLISH, AppLanguage.ARABIC, AppLanguage
 fun LanguagePicker(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.language), style = MaterialTheme.typography.titleSmall)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-      LANGUAGE_ORDER.forEachIndexed { index, choice ->
-        SegmentedButton(
-          selected = language == choice,
-          onClick = { onLanguage(choice) },
-          shape = SegmentedButtonDefaults.itemShape(index, LANGUAGE_ORDER.size),
-          icon = {
-            if (choice == AppLanguage.SYSTEM) {
-              Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
-            } else {
-              Icon(Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
-            }
-          },
-          label = {
-            Text(
-              when (choice) {
-                AppLanguage.ENGLISH -> "English"
-                AppLanguage.ARABIC -> "العربية"
-                AppLanguage.SYSTEM -> stringResource(R.string.language_phone)
-              }
-            )
-          },
-        )
-      }
-    }
+    Choices(
+      options = LANGUAGE_ORDER,
+      selected = language,
+      onSelect = onLanguage,
+      icon = { if (it == AppLanguage.SYSTEM) Icons.Outlined.PhoneAndroid else Icons.Outlined.Translate },
+      label = {
+        when (it) {
+          AppLanguage.ENGLISH -> "English"
+          AppLanguage.ARABIC -> "العربية"
+          AppLanguage.SYSTEM -> stringResource(R.string.language_phone)
+        }
+      },
+    )
     Text(
       stringResource(R.string.language_note),
       style = MaterialTheme.typography.bodySmall,
@@ -134,4 +126,54 @@ fun AppLanguageSetting(modifier: Modifier = Modifier) {
     },
     modifier = modifier,
   )
+}
+
+/** Above this text size the three choices no longer fit side by side, so they go one under another. */
+const val STACK_CHOICES_AT_FONT_SCALE = 1.3f
+
+/**
+ * A row of joined buttons at ordinary text sizes. With large text, where words would break across
+ * lines inside the buttons, the same choices are shown as a list of radio buttons instead.
+ */
+@Composable
+fun <T> Choices(
+  options: List<T>,
+  selected: T,
+  onSelect: (T) -> Unit,
+  icon: (T) -> ImageVector,
+  label: @Composable (T) -> String,
+) {
+  val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > STACK_CHOICES_AT_FONT_SCALE
+  if (stacked) {
+    Column(Modifier.fillMaxWidth().selectableGroup()) {
+      for (choice in options) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .selectable(selected = choice == selected, role = Role.RadioButton, onClick = { onSelect(choice) })
+              .padding(vertical = 4.dp),
+        ) {
+          RadioButton(selected = choice == selected, onClick = null)
+          Spacer(Modifier.width(12.dp))
+          Text(label(choice), style = MaterialTheme.typography.bodyLarge)
+        }
+      }
+    }
+  } else {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+      options.forEachIndexed { index, choice ->
+        SegmentedButton(
+          selected = selected == choice,
+          onClick = { onSelect(choice) },
+          shape = SegmentedButtonDefaults.itemShape(index, options.size),
+          icon = {
+            Icon(icon(choice), contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+          },
+          label = { Text(label(choice), maxLines = 1) },
+        )
+      }
+    }
+  }
 }
