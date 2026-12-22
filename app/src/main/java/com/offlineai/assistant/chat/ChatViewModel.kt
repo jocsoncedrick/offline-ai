@@ -637,6 +637,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _messages.value = earlier + userMessage
     _pending.value = emptyList()
     borrowed = emptySet()
+    if (action == null && attached.isEmpty()) RememberThis.fact(body)?.let { remember(it) }
     answer(
       earlier,
       prompt,
@@ -648,6 +649,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       longFiles = longFiles,
     )
     return true
+  }
+
+  /** Keeps a fact the person asked to remember, so every chat knows it (see [RememberThis]). */
+  private fun remember(fact: String) {
+    val profile = profileStore.profile.value
+    _notice.value =
+      when (val r = RememberThis.add(profile.notes, fact, Profile.MAX_NOTES)) {
+        is RememberThis.Result.Added -> {
+          profileStore.save(profile.copy(notes = r.notes))
+          words(R.string.remembered)
+        }
+        RememberThis.Result.Already -> words(R.string.already_remembered)
+        RememberThis.Result.NoRoom -> words(R.string.no_room_to_remember)
+      }
   }
 
   /** Throws away the last answer and asks the model to answer the same message again. */
