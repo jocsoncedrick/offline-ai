@@ -34,6 +34,18 @@ class SharesTest {
   }
 
   @Test
+  fun monthlyOrYearly() {
+    assertEquals(
+      "paying yearly is cheaper by 500 a year (250 a month is 3000 a year, against 2500)",
+      c("Gym is 250 a month or 2500 a year, which is cheaper"),
+    )
+    assertEquals(
+      "paying monthly is cheaper by 60 a year (120 a month is 1440 a year, against 1500)",
+      c("monthly 120 or yearly 1500, which should I pick"),
+    )
+  }
+
+  @Test
   fun heightInFeetAndInches() {
     assertEquals("5 ft 10.9 in (180 cm)", c("180 cm, how tall is that in feet and inches"))
     assertEquals("4 ft 11.8 in (152 cm)", c("152 cm in feet and inches"))

@@ -31,12 +31,18 @@ internal object Shares {
   private val HEIGHT =
     Regex("(?i)\\b$NUM\\s*(?:cm|centimetres?|centimeters?)\\b.{0,40}?\\b(?:feet|ft)\\s+(?:and\\s+)?inches\\b|(?i)\\b$NUM\\s*(?:cm|centimetres?|centimeters?)\\b.{0,30}?\\bhow tall\\b.{0,20}\\b(?:feet|ft)\\b")
 
+  private const val MONEY = "(?:aed\\s*|dhs?\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|dhs?|dirhams?)?"
+  private val MONTHLY = Regex("(?i)$MONEY\\s*(?:a|per|each|every|/)\\s*month\\b|(?i)\\bmonthly\\s+(?:is\\s+|of\\s+|at\\s+|for\\s+)?$MONEY")
+  private val YEARLY = Regex("(?i)$MONEY\\s*(?:a|per|each|every|/)\\s*year\\b|(?i)\\b(?:yearly|annual(?:ly)?)\\s+(?:is\\s+|of\\s+|at\\s+|for\\s+)?$MONEY")
+  private val PLAN_ASK = Regex("(?i)\\b(?:cheaper|better deal|better value|which (?:one|is|should)|how much (?:do i |would i |will i )?save|saves? more|worth it)\\b")
+
   fun evaluate(text: String): String? {
     val t = text.trim().replace(Regex("\\s+"), " ")
     if (t.length > 200) return null
     ratio(t)?.let { return it }
     pace(t)?.let { return it }
     height(t)?.let { return it }
+    plans(t)?.let { return it }
     shareOut(t)?.let { return it }
     return null
   }
@@ -51,6 +57,24 @@ internal object Shares {
     val shares = parts.map { Calculator.format(total.multiply(it).divide(sum, MC).setScale(2, RoundingMode.HALF_UP)) }
     val joined = if (shares.size == 2) shares.joinToString(" and ") else shares.dropLast(1).joinToString(", ") + " and " + shares.last()
     return "$joined (${Calculator.format(total)} in the ratio ${parts.joinToString(":") { Calculator.format(it) }})"
+  }
+
+  /** "250 a month or 2500 a year, which is cheaper?" compares both over one year. */
+  private fun plans(t: String): String? {
+    if (!PLAN_ASK.containsMatchIn(t)) return null
+    val m = MONTHLY.find(t) ?: return null
+    val y = YEARLY.find(t) ?: return null
+    fun amount(r: MatchResult): BigDecimal? = (r.groups[1]?.value ?: r.groups[2]?.value)?.replace(",", "")?.toBigDecimalOrNull()
+    val month = amount(m) ?: return null
+    val year = amount(y) ?: return null
+    val monthsYear = month.multiply(BigDecimal(12))
+    val diff = monthsYear.subtract(year)
+    val shown = "${Calculator.format(month)} a month is ${Calculator.format(monthsYear)} a year"
+    return when (diff.signum()) {
+      0 -> "the same either way ($shown)"
+      1 -> "paying yearly is cheaper by ${Calculator.format(diff)} a year ($shown, against ${Calculator.format(year)})"
+      else -> "paying monthly is cheaper by ${Calculator.format(diff.negate())} a year ($shown, against ${Calculator.format(year)})"
+    }
   }
 
   private fun shareOut(t: String): String? {
