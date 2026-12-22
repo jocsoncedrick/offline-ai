@@ -463,7 +463,7 @@ object WorkedOut {
       Regex("ب?(?:ال)?فائدة|بنسبة|بمعدل") to " at ",
       Regex("لمدة|على\\s+مدى") to " for ",
       Regex("(\\d)\\s*(?:سنوات|سنين|سنة|أعوام|عام)") to "$1 years ",
-      Regex("(\\d)\\s*(?:أشهر|شهور|شهرا|شهر)") to "$1 months ",
+      Regex("(\\d)\\s*(?:أشهر|شهور|شهرا|شهر)(?!\\p{L})") to "$1 months ",
       Regex("و(?=\\d)") to " and ",
       Regex("(?:يوما?|أيام)\\s+(?:باقية?\\s+)?(?:حتى|لغاية|على|إلى)") to " days until ",
       Regex("(?:باقي|بقي)\\s+على") to " days until ",
@@ -1145,7 +1145,7 @@ object WorkedOut {
   private val AR_MONTHLY =
     Regex("(?i)(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:درهم|دراهم|aed)?\\s*(?:شهريا|شهرياً|في الشهر|بالشهر|كل شهر)(?!\\p{L})")
   private val AR_YEAR_ASK =
-    Regex("(?i)(?:كم|how much|what do i pay)[^؟?\\d]{0,25}(?:في السنة|سنويا|سنوياً|بالسنة|في العام)(?!\\p{L})")
+    Regex("(?i)(?:كم|how much|what do i pay)[^؟?\\d]{0,25}(?:في السنة|سنويا|سنوياً|بالسنة|في العام|a year|per year|in a year|yearly)(?!\\p{L})")
   /** "A course costs 4500 and I get a 15% student discount" is "15% off 4500". */
   private val DISCOUNT_ON_COST =
     Regex("(?i)\\b(?:costs?|is|price is|priced at)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs)?\\b[^?!\\d%]{0,30}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:[a-z]+\\s+)?(?:discount|off)\\b")
@@ -1161,6 +1161,15 @@ object WorkedOut {
   /** "I paid 1575 including 5% VAT, what was the price before VAT?" is "1575 including VAT". */
   private val PAID_INCL_VAT_PCT =
     Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s+(?:including|incl\\.?|inclusive of|with)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*vat\\b")
+  /** "I want to lose 6 kg and I lose 0.5 kg a week, how many weeks?" is "ceil(6 / 0.5)". */
+  private val LOSE_KG_A_WEEK =
+    Regex("(?i)\\b(?:lose|drop|gain|put on)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:kg|kilos?|kilograms?)\\b[^?!\\d]{0,25}?(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(?:kg|kilos?|kilograms?)\\s+(?:a|per|each|every)\\s+week\\b")
+  /** "I saved 3200 out of a 5000 goal, what percent is done?" is "3200 as a percent of 5000". */
+  private val SAVED_OUT_OF_GOAL =
+    Regex("(?i)\\b(?:saved|paid|raised|collected|done|finished|read|walked|ran)\\s+(?:aed\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:aed|km|pages)?\\s+(?:out of|of)\\s+(?:a|an|my|the)?\\s*(?:aed\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\b")
+  /** "I drive 60 km a day, 22 days a month, how many km a month?" is "60 * 22". */
+  private val KM_A_DAY_DAYS =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(km|kms|kilometres|kilometers|miles|steps|pages|calls)\\s+(?:a|per|each)\\s+day\\b\\s*,?\\s*(?:and\\s+|for\\s+)?(\\d+)\\s+days?\\s+(?:a|per|each|in a)\\s+(?:month|week)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1837,6 +1846,12 @@ object WorkedOut {
       val r = m.groupValues[2]; val n = m.groupValues[1].replace(",", "")
       return if (r == "5") "$n including VAT" else "round($n / (1 + $r / 100), 2)"
     }
+    if (numCount == 2 && Regex("(?i)\\bhow many weeks\\b|\\bhow long\\b").containsMatchIn(t)) LOSE_KG_A_WEEK.find(t)?.let { m -> return "ceil(${m.groupValues[1]} / ${m.groupValues[2]})" }
+    if (numCount == 2 && Regex("(?i)\\bpercent|%|\\bpercentage\\b").containsMatchIn(t)) SAVED_OUT_OF_GOAL.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", ""); val b = m.groupValues[2].replace(",", "")
+      if (a.toDouble() <= b.toDouble()) return "$a as a percent of $b"
+    }
+    if (numCount == 2) KM_A_DAY_DAYS.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[3]}" }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->

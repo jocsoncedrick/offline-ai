@@ -1004,4 +1004,17 @@ class WorkedOutTest {
   @Test fun arabicPricePerTin() {
     assertEquals("50", result("كم أدفع إذا اشتريت 4 علب بسعر 12.5 درهم للعلبة؟"))
   }
+
+  @Test fun weeksToLoseWeight() {
+    assertEquals("ceil(6 / 0.5)", WorkedOut.find("I want to lose 6 kg and I lose 0.5 kg a week, how many weeks?")?.expression)
+  }
+  @Test fun savedShareOfAGoal() {
+    assertEquals("3200 as a percent of 5000", WorkedOut.find("I saved 3200 out of a 5000 goal, what percent is done?")?.expression)
+  }
+  @Test fun kmADayForAMonth() {
+    assertEquals("60 * 22", WorkedOut.find("If I drive 60 km a day, 22 days a month, how many km a month?")?.expression)
+  }
+  @Test fun arabicMonthlySalaryForAYear() {
+    assertEquals("102000", result("راتبي 8500 شهريا، كم في السنة؟"))
+  }
 }
