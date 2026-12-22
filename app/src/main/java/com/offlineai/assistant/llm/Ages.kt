@@ -18,6 +18,11 @@ internal object Ages {
     "^(?:what is the )?(?:age|how old)(?: is| am i| would)?(?: of)?(?: someone| a person| i| he| she| they)?" +
       "(?: if)?(?: (?:i|he|she|they|you|we) (?:was|were|am|is|are))? born(?: on| in)? $DATE(?: (?:on|at|by) $DATE)?\\??$"
   )
+  private val BORN_IN_YEAR =
+    Regex(
+      "^(?:what is the )?(?:age|how old)(?: is| am i| would| will)?(?: of)?(?: someone| a person| i| he| she| they| you| we)?(?: be)?" +
+        "(?: if)?(?: (?:i|he|she|they|you|we) (?:was|were|am|is|are))? born(?: in)? (\\d{4})(?: be)?(?: (?:this|next) year)?\\??$"
+    )
   private val UNTIL =
     Regex("^(?:how many )?days (?:until|till|to|left until|left to) $DATE(?: from (?:today|now)(?: \\(?\\d{4}-\\d{1,2}-\\d{1,2}\\)?)?)?\\??$")
   private val WEEKDAY =
@@ -47,6 +52,13 @@ internal object Ages {
           "; next birthday in $toBirthday day" + (if (toBirthday == 1L) "" else "s") + " (${weekday(next)})"
         }
       return parts + (if (m.groupValues[2].isEmpty()) " today" else " on $on") + birthday
+    }
+    BORN_IN_YEAR.matchEntire(t)?.let { m ->
+      val year = m.groupValues[1].toInt()
+      if (year > today.year) throw Calculator.CalcException("$year is after this year")
+      val age = today.year - year
+      if (age == 0) return "under 1 year old (born this year)"
+      return "$age this year (${today.year}), so ${age - 1} or $age today, depending on whether the birthday has passed"
     }
     UNTIL.matchEntire(t)?.let { m ->
       val target = date(m.groupValues[1])

@@ -63,6 +63,13 @@ class WorkedOutTest {
   }
 
   @Test
+  fun anAgeFromTheBirthYearIsGiven() {
+    val year = java.time.LocalDate.now().year
+    assertTrue(result("How old is someone born in 1990?").startsWith("${year - 1990} this year"))
+    assertTrue(result("how old will I be if I was born in 2000").startsWith("${year - 2000} this year"))
+  }
+
+  @Test
   fun numbersThatAreNotSumsAreLeftAlone() {
     assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
