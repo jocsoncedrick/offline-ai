@@ -927,6 +927,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val offersClock = ClockAction.wanted(question)
         val places = Collections.synchronizedList(mutableListOf<MapPlace>())
         val offersMaps = MapPlace.wanted(question)
+        val asksRules = RulesQuestion.wanted(question)
         var problem: String? = null
         // A long recording's written-out text, shown under the answer when nothing else was asked.
         var saidNote: String? = null
@@ -1085,7 +1086,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             base + (if (usesCalculator) AppConfig.CALCULATOR_PROMPT else "") +
               (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
               (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
-              (if (offersMaps) AppConfig.MAPS_PROMPT else "")
+              (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
+              (if (asksRules) AppConfig.RULES_PROMPT else "")
           askedAt = System.nanoTime()
           engine.generate(
             system,

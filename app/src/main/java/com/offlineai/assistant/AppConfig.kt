@@ -47,6 +47,14 @@ object AppConfig {
       "shows a button: never say the event was added or saved. Say they can tap the button under the " +
       "answer to add it."
 
+  /** Added when the person's message asks about a rule, fee or procedure, such as a visa or a fine. */
+  const val RULES_PROMPT =
+    " This question is about an official rule, fee or procedure. Start your answer with what you know: " +
+      "the usual number of days, the usual amount or the usual steps, in one or two sentences. Then add one " +
+      "short sentence saying that it may have changed and naming who sets it. Never answer only by telling " +
+      "the person to check a website or ask the authority. If you truly don't know the figure, say so plainly " +
+      "and name who sets it."
+
   /** Added when the person's message asks for a timer or an alarm. */
   const val CLOCK_PROMPT =
     " When the person asks for a timer or an alarm, call the set_timer_or_alarm tool once for each. " +
