@@ -45,6 +45,7 @@ object Calculator {
     Savings.evaluate(text)?.let { return it }
     Growth.evaluate(text)?.let { return it }
     Words.evaluate(text)?.let { return it }
+    Peg.evaluate(text)?.let { return it }
     Vat.evaluate(text)?.let { return it }
     Bill.evaluate(text)?.let { return it }
     Prices.evaluate(text)?.let { return it }

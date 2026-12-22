@@ -32,6 +32,35 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Tip then split, dollars and dirhams, weeks or months between dates, working days in a
+      // month, a fraction as a decimal and a screen size in inches.
+      Regex("(?:بقشيش|إكرامية|اكرامية|تيب|خدمة)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:على|من|ل)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s*[,،]?\\s*(?:و\\s*)?(?:مقسم(?:ة|ه)?|مقسوم(?:ة|ه)?|نقسم(?:ها|ه)?|تقسيم(?:ها|ه)?|قسم(?:ها|ه)?|يقسم|تقسم)\\s+(?:على|بين)\\s+(\\d+)") to " split $2 between $3 with $1% tip ",
+      Regex("يومين") to " 2 days ",
+      Regex("ساعتين") to " 2 hours ",
+      Regex("أسبوعين|اسبوعين") to " 2 weeks ",
+      Regex("شهرين") to " 2 months ",
+      Regex("كم\\s+(?:دولار|دولارا)\\s+(?:في\\s+|هي\\s+|يساوي\\s+|تساوي\\s+)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)") to " $1 AED to USD ",
+      Regex("كم\\s+(?:درهم|درهما|دراهم)\\s+(?:في\\s+|هي\\s+|يساوي\\s+|تساوي\\s+)?(\\d[\\d,.]*)\\s*(?:دولار|دولارا|دولارات)(?:\\s+(?:أمريكي|امريكي))?") to " $1 USD to AED ",
+      Regex("(\\d[\\d,.]*)\\s*(?:دولار|دولارا|دولارات)(?:\\s+(?:أمريكي|امريكي))?\\s+(?:إلى|الى|ل|كم|ب)\\s*(?:ال)?(?:درهم|دراهم)") to " $1 USD to AED ",
+      Regex("(\\d[\\d,.]*)\\s*(?:درهم|دراهم)\\s+(?:إلى|الى|ل|كم|ب)\\s*(?:ال)?(?:دولار|دولارات)") to " $1 AED to USD ",
+      Regex("كم\\s+(?:أسبوعا?|أسابيع|اسبوعا?|اسابيع)\\s+(?:بين|من)\\s+(?=\\d)") to " how many weeks between ",
+      Regex("كم\\s+(?:شهرا?|أشهر|اشهر|شهور)\\s+(?:بين|من)\\s+(?=\\d)") to " how many months between ",
+      Regex("كم\\s+(?:سنة|سنوات|عاما?|أعوام)\\s+(?:بين|من)\\s+(?=\\d)") to " how many years between ",
+      Regex("كم\\s+(?:يوم|يوما|أيام|ايام)\\s+(?:عمل|دوام)\\s+(?:في|ب)\\s+(?:شهر\\s+)?") to " how many working days in ",
+      Regex("(?<=working days in )(?:يناير|كانون الثاني)") to "january",
+      Regex("(?<=working days in )(?:فبراير|شباط)") to "february",
+      Regex("(?<=working days in )(?:مارس|آذار)") to "march",
+      Regex("(?<=working days in )(?:أبريل|ابريل|نيسان)") to "april",
+      Regex("(?<=working days in )(?:مايو|أيار)") to "may",
+      Regex("(?<=working days in )(?:يونيو|حزيران)") to "june",
+      Regex("(?<=working days in )(?:يوليو|تموز)") to "july",
+      Regex("(?<=working days in )(?:أغسطس|اغسطس|آب)") to "august",
+      Regex("(?<=working days in )(?:سبتمبر|أيلول)") to "september",
+      Regex("(?<=working days in )(?:أكتوبر|اكتوبر|تشرين الأول)") to "october",
+      Regex("(?<=working days in )(?:نوفمبر|تشرين الثاني)") to "november",
+      Regex("(?<=working days in )(?:ديسمبر|كانون الأول)") to "december",
+      Regex("(\\d+\\s*/\\s*\\d+)\\s*(?:ك|إلى|الى)?\\s*(?:رقم\\s+)?عشري") to " $1 ",
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:بوصة|إنش|انش)\\s*(?:[,،]?\\s*كم|ب|إلى|الى)\\s*(?:ال)?(?:سم|سنتيمتر)") to " $1 inches in cm ",
       // Sums of the calculator's own kinds, asked in Arabic. These come first, before "بنسبة" and
       // "من" mean something else further down.
       Regex("(?<![\\d.])(\\d{1,2}(?::\\d{2})?)\\s*(?:صباحاً|صباحًا|صباحا|صباح|ص)(?=\\s|$|[؟?.,،])") to "$1 am ",
@@ -287,8 +316,59 @@ object WorkedOut {
    * wake up at 6:15 am, how long" is "how long from 11:30 pm to 6:15 am"; "my kids are 4, 7 and
    * 10, what's their average age" is "average of 4, 7 and 10"; "1/3 plus 1/4" is "1/3 + 1/4".
    */
+  /** "1 day and 7 hours", "2 hours, 30 minutes": parts of one length of time. */
+  private val TIME_PART = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b")
+  private val TIME_PARTS =
+    Regex("(?i)\\d+(?:\\.\\d+)?\\s*(?:weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?:\\s*(?:,|and|,\\s*and)?\\s*\\d+(?:\\.\\d+)?\\s*(?:weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b)+")
+  private val TIME_TARGET = Regex("(?i)\\b(?:in|to|into) (?:weeks|days|hours|minutes|seconds)\\b|^\\s*how many (?:weeks|days|hours|minutes|seconds)\\b")
+  private val SECONDS = mapOf("w" to 604800L, "d" to 86400L, "h" to 3600L, "m" to 60L, "s" to 1L)
+  private val UNIT_NAME = mapOf("w" to "weeks", "d" to "days", "h" to "hours", "m" to "minutes", "s" to "seconds")
+
+  /** "18% tip on 260 split between 4" is "260 split between 4 with 18% tip". */
+  private val TIP_THEN_SPLIT =
+    Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*%\\s*(tip|service(?: charge)?)\\s+(?:on|for|of)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*,?\\s*(?:and\\s+)?split(?:\\s+it)?\\s+(?:between|among|by|in|into|for)\\s+(\\d+)")
+
+  /** "What day of the week was I born on 1992-07-15?" is "what day is 1992-07-15". */
+  private val DAY_ON = Regex("(?i)\\bwhat day(?: of the week)? (?:was|is|will|did|does)\\b[^?\\d]{0,40}?\\bon\\s+(?=\\d|[a-z]+ \\d)")
+
+  /** "3/8 as a decimal" is "3/8". */
+  private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
+
+  /** "55 inch TV in cm" is "55 inches in cm". */
+  private val SCREEN = Regex("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:inch(?:es)?|in|\"|'')\\s+(?:tv|television|screen|monitor|laptop|tablet|phone|display)s?\\b")
+
+  /** "240 minus 20% discount", "399 with 25% off" are "20% off 240". */
+  private val DISCOUNT =
+    Regex("(?i)($NUM)\\s+(?:minus|less|with|after|at|-)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:discount|off)\\b")
+
+  /**
+   * "1 day and 7 hours" as one amount in its smallest unit ("31 hours"), but only when the
+   * question converts it, so "2 hours 45 minutes + 1 hour 30 minutes" stays a time sum.
+   */
+  private fun joinTimeParts(text: String): String {
+    if (!TIME_TARGET.containsMatchIn(text) || text.contains('+') || Regex("\\d\\s+-\\s+\\d").containsMatchIn(text)) return text
+    return TIME_PARTS.replace(text) { whole ->
+      val parts = TIME_PART.findAll(whole.value).map { p ->
+        val key = p.groupValues[2].lowercase().let { if (it.startsWith("mi")) "m" else it.take(1) }
+        java.math.BigDecimal(p.groupValues[1]) to key
+      }.toList()
+      if (parts.map { it.second }.distinct().size != parts.size) return@replace whole.value
+      val smallest = parts.minByOrNull { SECONDS.getValue(it.second) }!!.second
+      val total = parts.fold(java.math.BigDecimal.ZERO) { acc, (n, k) ->
+        acc + n.multiply(java.math.BigDecimal(SECONDS.getValue(k) / SECONDS.getValue(smallest)))
+      }
+      "${total.stripTrailingZeros().toPlainString()} ${UNIT_NAME.getValue(smallest)}"
+    }
+  }
+
   internal fun everyday(text: String): String {
     var t = text
+    TIP_THEN_SPLIT.find(t)?.let { m -> return "split ${m.groupValues[3]} between ${m.groupValues[4]} with ${m.groupValues[1]}% ${m.groupValues[2]}" }
+    t = joinTimeParts(t)
+    t = DAY_ON.replace(t, "what day is ")
+    t = AS_DECIMAL.replace(t, "$1")
+    t = SCREEN.replace(t, "$1 inches")
+    t = DISCOUNT.replace(t, "$2% off $1")
     // "3 shirts at 89 each and 2 pants at 120 each, what's the total?" is 3 * 89 + 2 * 120.
     val items = EACH_ITEM.findAll(t).toList()
     if (items.isNotEmpty() && (items.size > 1 || TOTAL_ASK.containsMatchIn(t))) {

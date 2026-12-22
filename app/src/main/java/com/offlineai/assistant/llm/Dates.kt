@@ -19,6 +19,11 @@ internal object Dates {
   private const val DATE = "(\\d{4}-\\d{1,2}-\\d{1,2})"
   private val BETWEEN =
     Regex("^(?:number of )?days (?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
+  private val SPAN_BETWEEN =
+    Regex("^(?:how many |number of )?(weeks|months|years) (?:are )?(?:there )?(?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
+  private val WORKING_MONTH =
+    Regex("^(?:how many |number of )?(?:working|work|business) days (?:are )?(?:there )?in (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|this month|next month)(?: (?:of )?(\\d{4}))?\\??$")
+  private val YEARS_UNTIL = Regex("^(?:how many )?years (?:until|till|to|left until|left till|before) (\\d{4})\\??$")
   private val WORKING_BETWEEN =
     Regex("^(?:number of )?(?:working|work|business) days (?:between|from) $DATE (?:and|to|until|till) $DATE\\??$")
   private val WORKING_ADD =
@@ -93,6 +98,54 @@ internal object Dates {
     BETWEEN.matchEntire(t)?.let { m ->
       val days = ChronoUnit.DAYS.between(date(m.groupValues[1]), date(m.groupValues[2]))
       return if (days == 1L || days == -1L) "$days day" else "$days days"
+    }
+    WORKING_MONTH.matchEntire(t)?.let { m ->
+      val word = m.groupValues[1]
+      val month = when (word) {
+        "this month" -> today.monthValue
+        "next month" -> today.plusMonths(1).monthValue
+        else -> MONTHS.entries.firstOrNull { word.startsWith(it.key) }?.value ?: return null
+      }
+      val year = m.groupValues[2].toIntOrNull()
+        ?: if (word == "next month") today.plusMonths(1).year else if (month < today.monthValue) today.year + 1 else today.year
+      val ym = java.time.YearMonth.of(year, month)
+      val count = (1..ym.lengthOfMonth()).count { isWorkingDay(ym.atDay(it)) }
+      val name = ym.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+      return "$count working days in $name $year ($NO_HOLIDAYS)"
+    }
+    YEARS_UNTIL.matchEntire(t)?.let { m ->
+      val year = m.groupValues[1].toInt()
+      if (year <= today.year) return null
+      val n = year - today.year
+      return "$n ${if (n == 1) "year" else "years"} from ${today.year} to $year (${ChronoUnit.DAYS.between(today, LocalDate.of(year, 1, 1))} days until 1 January $year)"
+    }
+    // "weeks between 2027-01-10 and 2027-03-25": whole weeks and the days left over.
+    SPAN_BETWEEN.matchEntire(t)?.let { m ->
+      var a = date(m.groupValues[2])
+      var b = date(m.groupValues[3])
+      if (b.isBefore(a)) a = b.also { b = a }
+      val days = ChronoUnit.DAYS.between(a, b)
+      fun n(v: Long, one: String) = "$v ${if (v == 1L) one else one + "s"}"
+      return when (m.groupValues[1]) {
+        "weeks" -> {
+          val w = days / 7
+          val d = days % 7
+          n(w, "week") + (if (d > 0) " and " + n(d, "day") else "") + " (${n(days, "day")})"
+        }
+        "months" -> {
+          val p = java.time.Period.between(a, b)
+          val months = p.toTotalMonths()
+          n(months, "month") + (if (p.days > 0) " and " + n(p.days.toLong(), "day") else "") + " (${n(days, "day")})"
+        }
+        else -> {
+          val p = java.time.Period.between(a, b)
+          listOfNotNull(
+            n(p.years.toLong(), "year"),
+            if (p.months > 0) n(p.months.toLong(), "month") else null,
+            if (p.days > 0) n(p.days.toLong(), "day") else null,
+          ).joinToString(", ").replace(Regex(", (?=[^,]*$)"), " and ") + " (${n(days, "day")})"
+        }
+      }
     }
     WORKING_BETWEEN.matchEntire(t)?.let { m ->
       var a = date(m.groupValues[1])

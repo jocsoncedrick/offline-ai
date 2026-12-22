@@ -285,4 +285,47 @@ class WorkedOutTest {
     assertTrue(WorkedOut.find("حصلت على 45 من 60، كم النسبة المئوية؟")!!.result.startsWith("75%"))
     assertEquals("750", WorkedOut.find("راتبي 15000 درهم، كم 5% منه؟")?.result)
   }
+
+  @Test
+  fun weeksMonthsBetweenMixedTimesScreensAndDiscounts() {
+    assertEquals("10 weeks and 4 days (74 days)", result("How many weeks between 2027-01-10 and 2027-03-25?"))
+    assertEquals("7 months and 26 days (238 days)", result("How many months between 2026-12-20 and 2027-08-15?"))
+    assertEquals("36 years, 7 months and 8 days (13371 days)", result("How many years between 1990-05-14 and 2026-12-22?"))
+    // "1 day and 7 hours in hours" once kept only the last part and gave 7 hours.
+    assertEquals("31 hours", result("1 day and 7 hours in hours"))
+    assertEquals("53 hours", result("How many hours in 2 days and 5 hours?"))
+    assertEquals("200 minutes", result("3 hours and 20 minutes in minutes"))
+    // A time sum stays a time sum.
+    assertTrue(result("2 hours 45 minutes + 1 hour 30 minutes").startsWith("4 hours 15 minutes"))
+    assertEquals("139.7 cm", result("55 inch TV in cm"))
+    assertTrue(result("240 minus 20% discount").startsWith("192.00"))
+    assertTrue(result("399 with 25% off").startsWith("299.25"))
+  }
+
+  @Test
+  fun tipSplitsWorkingDaysInAMonthWeekdaysDecimalsAndDollars() {
+    // The tip was once dropped: 65 each instead of 76.70.
+    assertTrue(result("What's 18% tip on 260 split between 4?").startsWith("76.70 each for 4"))
+    assertTrue(result("How many working days in January 2027?").startsWith("21 working days in January 2027"))
+    assertTrue(result("What day of the week was I born on 1992-07-15?").startsWith("Wednesday 1992-07-15"))
+    assertTrue(result("What day was I born on July 15, 1992?").startsWith("Wednesday 1992-07-15"))
+    assertEquals("0.375", result("What is 3/8 as a decimal?"))
+    assertTrue(result("How much is 2500 USD in AED?").startsWith("9181.25 AED"))
+    assertTrue(result("Convert 1000 AED to dollars").startsWith("272.29 USD"))
+    // Floating currencies are left to the model.
+    assertNull(WorkedOut.find("100 EUR to AED"))
+  }
+
+  @Test
+  fun newWordingsInArabic() {
+    assertTrue(result("كم أسبوع بين 2027-01-10 و 2027-03-25؟").startsWith("10 weeks and 4 days"))
+    assertTrue(result("كم شهر بين 2026-12-20 و 2027-08-15؟").startsWith("7 months and 26 days"))
+    assertEquals("53 hours", result("كم ساعة في يومين و5 ساعات؟"))
+    assertTrue(result("كم دولار 1000 درهم؟").startsWith("272.29 USD"))
+    assertTrue(result("كم درهم 2500 دولار؟").startsWith("9181.25 AED"))
+    assertTrue(result("كم يوم عمل في يناير 2027؟").startsWith("21 working days"))
+    assertTrue(result("بقشيش 15% على 380 مقسم على 5").startsWith("87.40 each for 5"))
+    assertEquals("0.375", result("3/8 كرقم عشري"))
+    assertEquals("139.7 cm", result("تلفزيون 55 بوصة كم سم؟"))
+  }
 }
