@@ -21,6 +21,8 @@ object WorkedOut {
     Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date|^how many [a-z ]{2,20} (?:are |is )?in (?:a|an|one) [a-z ]{2,20}$|^(?:is |was |will )?(?:this year|it) (?:be )?a leap year|^(?:what|which) week (?:number )?(?:of the year )?(?:is it|is this|are we in|is today)|^how many days (?:are |is )?(?:there )?in (?:this month|january|february|march|april|may|june|july|august|september|october|november|december)$", RegexOption.IGNORE_CASE)
   private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
+  private val OPERATOR_WORD = Regex("(?i)[x×*/÷+\\-−^]|times|plus|minus")
+
   data class Result(val expression: String, val result: String)
 
   /**
@@ -137,6 +139,8 @@ object WorkedOut {
       // "8 inches in cm", and "5 kg 200 g" is not "200 g".
       // "12% of 3500 …" is one sum: starting at "3500" would drop the percent.
       if (i > 1 && words[i - 1].equals("of", true) && words[i - 2].endsWith("%")) continue
+      // Starting just after a sign would drop the start of the sum: "7 x 8 + 12" is not "8 + 12".
+      if (i > 1 && OPERATOR_WORD.matches(words[i - 1]) && words[i - 2].any { it.isDigit() }) continue
       if (i > 0 && (words[i - 1].any { it.isDigit() } || i > 1 && words[i - 2].any { it.isDigit() } && UNIT_WORD.matches(words[i - 1]))) continue
       val result =
         try {

@@ -582,6 +582,7 @@
     <string name="read_scanned_page">Read this scanned page and sum up what it says.</string>
     <string name="new_backup_password">Chat backups can now be locked with a password, so only you can open them.</string>
     <string name="new_whatsapp">Share an exported WhatsApp chat or a subtitle file and ask about it. More of a long chat now fits.</string>
+    <string name="new_more_sums">Travel time, hourly pay, room sizes and tiles, fractions, leap years and week numbers are worked out exactly too, in English and Arabic.</string>
     <string name="new_sums">Sums in your question, like VAT, a loan, fuel for a drive or splitting a bill, are now worked out on the phone, so the figures are exact.</string>
     <string name="new_word_count">Ask “how many words is this?” and the phone counts the words, characters and reading time exactly.</string>
     <string name="new_mobile_data">On mobile data, the app now asks before a big download and shows its size.</string>

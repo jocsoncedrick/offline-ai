@@ -20,7 +20,15 @@ internal object Savings {
     "(?i)^\\s*how\\s+much\\s+(?:to\\s+save\\s+)?$PER\\s+to\\s+save\\s+$CUR\\s*$NUM$CUR\\s+in\\s+$NUM\\s+(months?|weeks?)\\s*\\??\\s*$"
   )
 
-  fun evaluate(text: String): String? {
+  /** "If I save 1500 a month, how long until I have 20000?" is read as "how long to save 20000 at 1500 a month". */
+  private val IF_SAVE = Regex(
+    "(?i)^\\s*(?:if|when)\\s+i\\s+(?:save|put\\s+(?:aside|away))\\s+$CUR\\s*$NUM$CUR\\s+$PER\\s*,?\\s+how\\s+(?:long|many\\s+(?:months|weeks))\\s+(?:will\\s+it\\s+take\\s+|does\\s+it\\s+take\\s+)?(?:until|till|before|to)\\s+(?:i\\s+(?:have|reach|get\\s+to|hit)|(?:have|reach|get\\s+to|save))\\s+$CUR\\s*$NUM$CUR\\s*\\??\\s*$"
+  )
+
+  fun evaluate(question: String): String? {
+    val text = IF_SAVE.find(question)?.let { m ->
+      "how long to save ${m.groupValues[3]} at ${m.groupValues[1]} a ${m.groupValues[2]}"
+    } ?: question
     if (!text.lowercase().contains("save")) return null
     HOW_LONG.find(text)?.let { m ->
       val goal = number(m.groupValues[1]) ?: return null

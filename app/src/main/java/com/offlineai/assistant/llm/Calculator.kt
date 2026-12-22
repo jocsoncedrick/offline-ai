@@ -98,7 +98,7 @@ object Calculator {
     val bare = CURRENCY.replace(expression, " ").replace(Regex("\\s+"), " ").trim()
     if (bare.none { it.isDigit() } || bare.any { it.isLetter() && it !in "ofxpiOFXPI" }) return null
     // An amount on its own ("50 AED") is no sum; it may be the end of "100 USD + 50 AED".
-    if (bare.none { it in "+-*/×÷^%" } && !Regex("(?i)\\bof\\b").containsMatchIn(bare)) return null
+    if (bare.none { it in "+-*/×÷^%" } && !Regex("(?i)\\bof\\b|\\d\\s*x\\s*\\d").containsMatchIn(bare)) return null
     val value =
       try {
         Parser(normalise(bare)).parse()
@@ -161,6 +161,9 @@ object Calculator {
       .replace('−', '-')
       .replace('–', '-')
       .replace("π", "pi")
+      // "7 x 8" and "7 times 8" are multiplications.
+      .replace(Regex("(?<=[\\d)])\\s*[xX]\\s*(?=[\\d(])"), " * ")
+      .replace(Regex("(?i)(?<=[\\d)])\\s+times\\s+(?=[\\d(])"), " * ")
       .replace(Regex("(?i)\\bof\\b"), "*")
       .trim()
       .trimEnd('=')

@@ -61,6 +61,14 @@ internal object Clocks {
   private val CONVERT =
     Regex("^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)? (?:in )?$PLACE (?:to|in) $PLACE\\??$")
 
+  private const val AT = "(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)"
+  private const val IT_IS = "(?:it(?:'s| is| will be) )?"
+  private const val ASK = "what(?:'s| is)? (?:the )?time (?:is it |will it be |is that |is it then )?in $PLACE"
+
+  /** "what time is it in London when it's 3pm in Dubai" and "if it's 3pm in Dubai, what time is it in London". */
+  private val ASKED_FIRST = Regex("^$ASK (?:when|if) $IT_IS$AT (?:in )?$PLACE\\??$")
+  private val TIME_FIRST = Regex("^(?:when|if) $IT_IS$AT (?:in )?$PLACE,? $ASK\\??$")
+
   private val DIFFERENCE =
     Regex("^(?:what is the |what's the )?time difference (?:between|from) $PLACE (?:and|to) $PLACE\\??$")
 
@@ -68,7 +76,9 @@ internal object Clocks {
 
   /** The answer if [text] asks about a time somewhere, or null if it does not. */
   fun evaluate(text: String, now: Instant = Instant.now()): String? {
-    val t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    var t = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    ASKED_FIRST.matchEntire(t)?.let { m -> t = "${m.groupValues[2]} in ${m.groupValues[3]} to ${m.groupValues[1]}" }
+    TIME_FIRST.matchEntire(t)?.let { m -> t = "${m.groupValues[1]} in ${m.groupValues[2]} to ${m.groupValues[3]}" }
     NOW.matchEntire(t)?.let { m ->
       val zone = zone(m.groupValues[1]) ?: return null
       val there = now.atZone(zone)
