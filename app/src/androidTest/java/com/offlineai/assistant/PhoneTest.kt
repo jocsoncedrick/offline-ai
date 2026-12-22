@@ -245,6 +245,18 @@ class PhoneTest {
 
   /** Find in this chat counts the matches and steps between them. */
   @Test fun findInThisChatStepsThroughMatches() {
+    // Visa questions would search the web where the test phone is online, and the answer then
+    // comes from the search and not from the stand-in, so the count of matches changes.
+    val autoBefore = app.webSettings.auto.value
+    app.webSettings.setAuto(false)
+    try {
+      findInThisChatSteps()
+    } finally {
+      app.webSettings.setAuto(autoBefore)
+    }
+  }
+
+  private fun findInThisChatSteps() {
     withStandInModel()
     useStandIn { prompt -> "Here is what I know about ${prompt.substringAfterLast("\n").trim()}." }
     open()
