@@ -1,5 +1,7 @@
 package com.offlineai.assistant.chat
 
+import com.offlineai.assistant.AppConfig
+
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -38,6 +40,14 @@ enum class QuickAction(
     "Type a math problem, a conversion, a date, VAT, a bill to split or a loan",
     usesCalculator = true,
   );
+
+  /** How freely the model may word the answer: steadier for jobs that must keep to the text. */
+  val temperature: Double
+    get() =
+      when (this) {
+        GRAMMAR, SUMMARISE, TRANSLATE, TODO, MEETING, MATH -> AppConfig.STEADY_TEMPERATURE
+        else -> AppConfig.TEMPERATURE
+      }
 
   companion object {
     fun byId(id: String?): QuickAction? = entries.firstOrNull { it.id == id }
