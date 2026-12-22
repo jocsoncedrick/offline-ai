@@ -533,11 +533,13 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   fixed two flaky tests.
 - Screen readers (#254, `ui/AnswerAnnouncer.kt`): TalkBack says "Writing your answer" and "Your
   answer is ready".
-- Backup password (`chat/BackupLock.kt`, `ui/BackupPasswordDialogs.kt`): backing up asks for an
+- Backup password (#255, `chat/BackupLock.kt`, `ui/BackupPasswordDialogs.kt`): backing up asks for an
   optional password (6 or more characters, typed twice). A locked file starts with `OGAILCK1`, then
   a salt and nonce; the key comes from PBKDF2-SHA256 (210,000 rounds) and the zip is sealed with
   AES-256-GCM in 64 KB pieces, the last one marked so a cut-off file is refused. Restore asks for
   the password only when the file is locked. A forgotten password can't be recovered.
+- What's new card (still version 3, as no phone has shown it yet) now leads with the backup
+  password and WhatsApp chats; "smaller app" and "Copy corrected text" were taken off to keep 9.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
