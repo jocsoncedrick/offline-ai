@@ -395,3 +395,14 @@ The app is now called Off-Grid AI, with the new icon. These need the real phone 
     for a 4 m by 5 m room?" (56, about 62 with spare).
 34. **Week and clock:** ask "What week number is it?" and "How long until 5:30 pm?". Check them
     against the phone's own clock.
+35. **Money sums:** ask "How much is 20% off 150 plus VAT?" (126), "How much is 2500 USD in
+    dirhams?" (9181.25 AED) and "I have 200 AED, tickets are 45 each, how many can I buy?" (4,
+    with 20 left).
+36. **Leaving for a flight:** ask "My flight is at 9:30 pm and I need 3 hours at the airport, when
+    should I leave?" (6:30 pm).
+37. **Fractions and time:** ask "0.625 as a fraction" (5/8) and "Each task takes 15 minutes, how
+    long for 3 tasks?" (45 minutes).
+38. **Luggage:** ask "My bag is 27 kg and the limit is 23 kg, how much over?" (4) and the Arabic
+    "وزن شنطتي 27 كيلو والحد المسموح 23 كيلو، كم الزيادة؟".
+39. **What's new:** after installing over the old build, the card shows once, starting with the
+    new money and date sums.

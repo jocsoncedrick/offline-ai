@@ -599,6 +599,25 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
 - Rooms and times (#291, `llm/Area.kt`, `Dates.kt` WEEK_NUMBER and AGE_IN, `Durations.kt` UNTIL):
   room area (m² and sq ft), volume in litres, tiles with 10% spare, ISO week numbers, age in a
   given year, and "how long until 5:30 pm" (needs a colon or am/pm). Arabic wording in #292.
+- Everyday wordings (#295 to #298, `WorkedOut.everyday`): "1.2 million", "two hundred", "next
+  Friday", sleep and work hours, averages of named things, and shopping lists like "3 shirts at 89
+  each and 2 pants at 120 each" become sums the calculator already knows.
+- Arabic answers to Arabic sums (#299): the worked-out note asks the model to answer in Arabic;
+  the real model did so for all four Arabic cases.
+- "7 percent of" (#300): no longer read as "7 as a percent of".
+- Weeks, months and years between dates, "1 day and 7 hours in hours", a tip then a split, dollars
+  and dirhams at the fixed 3.6725 (#301, `Dates.kt` SPAN_BETWEEN and WORKING_MONTH, `llm/Peg.kt`).
+- Money and everyday sums (#302): price per item, how many you can afford, when to leave for a
+  flight, primes, factors, GCD and LCM, circles and rectangles, reverse VAT, a discount then VAT,
+  savings per year, fuel from km per litre and price, workers and days, bought and sold, was and
+  now, and what's left after costs. What's new card version 6. "What's left" stays off hourly pay.
+- Decimals, percents and fractions (#303): "0.15 as a percent", "15% as a decimal", "0.625 as a
+  fraction" (5/8), "2 litres a day for 30 days", and working days in a month with no year.
+- A length of time times a count (#304): "each task takes 15 minutes, how long for 3 tasks".
+- Overweight luggage (#305): "my bag is 27 kg and the limit is 23 kg" and the excess fee. In
+  Arabic, كيلو next to a bag is kilograms, not kilometres.
+- Local check: every `assertEquals(…, result(…))` in the tests can be run through the cloud
+  playground before pushing, which saved several 8-minute CI runs today.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through
