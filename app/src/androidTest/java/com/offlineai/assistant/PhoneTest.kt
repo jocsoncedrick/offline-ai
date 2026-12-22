@@ -108,6 +108,25 @@ class PhoneTest {
     app.modelStore.refresh()
   }
 
+  /**
+   * The calculator's patterns load on the phone. Phones compile them with ICU, which turned one away
+   * in December 2026 and so stopped every answer, while the tests on the computer passed.
+   */
+  @Test
+  fun calculatorLoadsAndWorksOnThePhone() {
+    val sums =
+      listOf(
+        "What is 15% of 240?",
+        "I earn 7920 a month, what is that a year?",
+        "180 سم كم بالقدم والإنش",
+        "A free beach in Dubai?",
+      )
+    for (q in sums) com.offlineai.assistant.llm.WorkedOut.find(q)
+    assertNotNull(com.offlineai.assistant.llm.WorkedOut.find("What is 15% of 240?"))
+    assertEquals(null, com.offlineai.assistant.llm.WorkedOut.find("A free beach in Dubai?"))
+    assertEquals("240", com.offlineai.assistant.llm.Calculator.evaluate("12 * 20"))
+  }
+
   /** The launcher icon is the "AI under a crossed-out Wi-Fi sign" design, with a themed-icon version. */
   @Test
   fun launcherIconIsTheOfflineAiDesign() {

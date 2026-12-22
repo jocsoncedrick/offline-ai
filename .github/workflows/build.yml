@@ -38,6 +38,9 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease 2>&1 | tee build.log
 
+      - name: Check every regular expression compiles on Android
+        run: python3 tools/icu-regex-check.py app/build/regex-patterns.tsv
+
       - name: Keep the screen pictures
         if: always()
         uses: actions/upload-artifact@v6
