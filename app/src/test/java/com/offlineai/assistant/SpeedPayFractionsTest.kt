@@ -24,6 +24,8 @@ class SpeedPayFractionsTest {
     assertEquals("2,880 AED (18 × 160 hours)", worked("what is 18 AED per hour times 160 hours"))
     assertEquals("7,200 AED (45 × 8 hours × 5 days × 4 weeks)", worked("I earn 45 AED an hour, 8 hours a day, 5 days a week for 4 weeks"))
     assertEquals("96,000 AED a year (8,000 × 12 months)", worked("my salary is 8000 AED a month, how much a year"))
+    assertNull(worked("my salary is 8000 AED a month and I pay 3000 rent, how much can I save in a year"))
+    assertNull(worked("I earn 45 AED an hour for 160 hours and spend 500 on transport, how much is left"))
     // A percent is someone else's sum, not a yearly salary.
     assertNull(worked("what is 12% of 3500 per month for a year")?.takeIf { it.contains("a year (") })
   }

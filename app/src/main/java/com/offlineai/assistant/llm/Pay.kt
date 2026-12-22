@@ -20,6 +20,7 @@ internal object Pay {
   private val HOURS_A_WEEK = Regex("$NUM\\s*(?:hours?|hrs?)\\s*(?:a|per|each|/)\\s*week")
   private val MONTHLY = Regex("(?:$CUR\\s*)?$NUM\\s*(?:$CUR\\s*)?(?:a|per|each|/)\\s*month\\b.*\\b(?:a|per|in a|each|one) year\\b")
   private val YEARLY_ASK = Regex("\\b(?:how much|total|salary|earn|earning|make|paid|income|rent|pay|costs?|spend)\\b")
+  private val ANY_NUMBER = Regex("\\d+(?:[.,]\\d+)*")
   private val ASKS = Regex("\\b(?:earn|earning|make|paid|pay|salary|wage|income|total|how much|times|for)\\b")
 
   fun evaluate(text: String): String? {
@@ -28,6 +29,8 @@ internal object Pay {
     if (t.length > 200 || '%' in t || !ASKS.containsMatchIn(t)) return null
     MONTHLY.find(t)?.let { m ->
       if (RATE.containsMatchIn(t) || !YEARLY_ASK.containsMatchIn(t)) return null
+      // "8000 a month and I pay 3000 rent, how much do I save in a year" is not a salary sum.
+      if (ANY_NUMBER.findAll(t).count() != 1) return null
       val a = number(m.groupValues[2]) ?: return null
       val cur = currency(m.groupValues[1].ifEmpty { m.groupValues[3] })
       return "${money(a.multiply(BigDecimal(12)))}$cur a year (${money(a)} × 12 months)"
@@ -62,6 +65,8 @@ internal object Pay {
         factors += (number(hours.groupValues[1]) ?: return null) to "hours"
       }
     }
+    // Every number must be part of the sum: "… and I spend 500 on transport" is another question.
+    if (ANY_NUMBER.findAll(t).count() != factors.size + 1) return null
     val total = factors.fold(perHour) { acc, f -> acc.multiply(f.first) }
     val working = factors.joinToString(" × ") { "${plain(it.first)} ${it.second}" }
     return "${money(total)}$cur (${money(perHour)} × $working)"
