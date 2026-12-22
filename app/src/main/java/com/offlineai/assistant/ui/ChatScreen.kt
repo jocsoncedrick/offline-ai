@@ -1052,8 +1052,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       confirmButton = {
         TextButton(
           onClick = {
-            vm.deleteChat(deleting.id)
+            val id = deleting.id
+            vm.deleteChat(id)
             chatToDelete = null
+            // A newer delete replaces the Undo of the one before, which is then final.
+            undoSnackbar.currentSnackbarData?.dismiss()
             scope.launch {
               val result =
                 undoSnackbar.showSnackbar(
@@ -1061,7 +1064,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   actionLabel = context.getString(R.string.undo),
                   duration = androidx.compose.material3.SnackbarDuration.Short,
                 )
-              if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.forgetDeleted()
+              if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete(id) else vm.forgetDeleted(id)
             }
           }
         ) {
