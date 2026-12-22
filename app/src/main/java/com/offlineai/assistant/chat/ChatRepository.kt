@@ -41,6 +41,20 @@ class ChatRepository(context: Context) {
 
   private fun fileFor(id: String) = File(dir, "$id.json")
 
+  /** The summary of a long chat's earlier messages (see [EarlierChat]), kept beside the chat. */
+  private fun earlierFor(id: String) = File(dir, "$id.earlier")
+
+  suspend fun loadEarlier(id: String): EarlierChat.Saved? =
+    withContext(Dispatchers.IO) {
+      runCatching { EarlierChat.fromJson(JSONObject(earlierFor(id).readText())) }.getOrNull()
+    }
+
+  suspend fun saveEarlier(id: String, saved: EarlierChat.Saved) =
+    withContext(Dispatchers.IO) {
+      if (id in deleted || !fileFor(id).exists()) return@withContext
+      runCatching { earlierFor(id).writeText(saved.toJson().toString()) }
+    }
+
   /**
    * Chats deleted since the app started. An answer still being written for one of them isn't
    * saved when it ends, so a chat you deleted never comes back.
@@ -168,6 +182,7 @@ class ChatRepository(context: Context) {
       deleted.add(id)
       if (id in pinnedIds()) setPinned(id, false)
       fileFor(id).delete()
+      earlierFor(id).delete()
       _summaries.value = _summaries.value.filter { it.id != id }
     }
 
