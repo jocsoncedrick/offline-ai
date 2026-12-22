@@ -251,11 +251,11 @@ class WorkedOutTest {
     assertEquals("How many days until 2026-12-25?", WorkedOut.namedDays("How many days until Friday?", tue))
     assertEquals("what day is 2026-12-29?", WorkedOut.namedDays("What date is next Tuesday?", tue))
     assertEquals("what day is 2026-12-22?", WorkedOut.namedDays("What date is this Tuesday?", tue))
-    assertEquals("what day is 2027-01-12?", WorkedOut.namedDays("What date will it be in 3 weeks?", tue))
+    assertEquals("21 days from today?", WorkedOut.namedDays("What date will it be in 3 weeks?", tue))
     assertEquals("what day is 2026-12-25?", WorkedOut.namedDays("What day is Christmas?", tue))
     // Not a question about dates: left as it is.
     assertEquals("My meeting is on Friday at 3 pm", WorkedOut.namedDays("My meeting is on Friday at 3 pm", tue))
     assertTrue(WorkedOut.find("ما تاريخ الجمعة القادمة؟")!!.result.startsWith("Friday"))
-    assertTrue(WorkedOut.find("ما التاريخ بعد 3 أسابيع؟")!!.result.contains("21 days from today"))
+    assertTrue(WorkedOut.find("ما التاريخ بعد 3 أسابيع؟")!!.result.startsWith(java.time.LocalDate.now().plusDays(21).toString()))
   }
 }

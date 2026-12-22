@@ -240,7 +240,7 @@ object WorkedOut {
     // "What date will it be in 3 weeks?": that many days from today.
     t = Regex("(?i)^\\s*what\\s+(?:date|day)\\s+(?:will\\s+it\\s+be|is\\s+it)\\s+in\\s+(\\d+)\\s+(day|week)s?\\b").replace(t) { m ->
       val n = m.groupValues[1].toLong() * (if (m.groupValues[2].lowercase() == "week") 7 else 1)
-      "what day is ${today.plusDays(n)}"
+      "$n days from today"
     }
     t = Regex("(?i)^\\s*(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:date|day)\\s+(?:is\\s+it\\s+)?today|^\\s*what\\s+day\\s+is\\s+(?:it\\s+)?today|^\\s*(?:what(?:'s| is)\\s+)?today'?s\\s+date|^\\s*what\\s+day\\s+is\\s+it(?=\\s*\\??\\s*$)").replace(t, "what day is $today")
     return t
