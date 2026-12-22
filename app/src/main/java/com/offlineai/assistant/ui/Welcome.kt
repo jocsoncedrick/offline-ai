@@ -1,8 +1,8 @@
 package com.offlineai.assistant.ui
 
-import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalResources
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -85,7 +85,7 @@ fun Welcome(
   onShareProblem: () -> Unit = {},
   onDismissProblem: () -> Unit = {},
 ) {
-  val resources = LocalContext.current.resources
+  val resources = LocalResources.current
   val greeting = remember(name, resources) { Greeting.text(resources, LocalTime.now().hour, name) }
   Column(
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),

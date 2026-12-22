@@ -1,5 +1,6 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.runtime.mutableIntStateOf
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -141,7 +142,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   // "Find in this chat": whether the bar is open, its words, and which match is shown.
   var finding by rememberSaveable { mutableStateOf(false) }
   var findQuery by rememberSaveable { mutableStateOf("") }
-  var findIndex by remember { mutableStateOf(0) }
+  var findIndex by remember { mutableIntStateOf(0) }
 
   // The message box starts with any text left unsent last time.
   var input by rememberSaveable { mutableStateOf(app.drafts.text) }
