@@ -586,5 +586,6 @@
     <string name="new_sums">Sums in your question, like VAT, a loan, fuel for a drive or splitting a bill, are now worked out on the phone, so the figures are exact.</string>
     <string name="new_word_count">Ask “how many words is this?” and the phone counts the words, characters and reading time exactly.</string>
     <string name="new_mobile_data">On mobile data, the app now asks before a big download and shows its size.</string>
+    <string name="new_everyday_sums">Recipes for more people, fuel for a trip, free phone storage, price rises, the price before a discount and money at an exchange rate you give are worked out exactly too.</string>
     <string name="new_money_sums">Dollars to dirhams at the fixed rate, weeks between two dates, price per item, how many you can afford, when to leave, and discounts with VAT are now worked out exactly too.</string>
 </resources>
