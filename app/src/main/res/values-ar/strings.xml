@@ -585,6 +585,7 @@
     <string name="undo">تراجع</string>
     <string name="attach_pdf_scan_page">%1$s ملف ممسوح ضوئيًا، لذا سينظر إليه الذكاء الاصطناعي كصورة.</string>
     <string name="attach_pdf_scan_first_page">%1$s ملف ممسوح ضوئيًا من %2$s صفحات. سينظر الذكاء الاصطناعي إلى الصفحة الأولى كصورة. لتسأل عن صفحة أخرى، التقط صورة لها.</string>
+    <string name="read_scanned_page">اقرأ هذه الصفحة الممسوحة ضوئيًا ولخّص ما تقوله.</string>
     <string name="new_scanned_pdf">أرفق ملف PDF ممسوحًا ضوئيًا وسيقرأ الذكاء الاصطناعي صفحته الأولى كصورة.</string>
     <string name="new_undo">حذفت محادثة بالخطأ؟ اضغط تراجع مباشرة بعدها.</string>
     <string name="new_copy_corrected">بعد تصحيح القواعد، ينسخ زر «نسخ النص المصحح» نصك المصحح فقط.</string>
