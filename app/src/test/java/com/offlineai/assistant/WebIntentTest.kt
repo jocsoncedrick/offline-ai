@@ -22,6 +22,15 @@ class WebIntentTest {
     assertEquals(WebNeed.GENERAL, need("Is the Burj Khalifa open now?"))
   }
 
+  @Test fun officialRulesAndFeesNeedTheWeb() {
+    assertEquals(WebNeed.GENERAL, need("How many days do I have to leave the UAE after my visa is cancelled?"))
+    assertEquals(WebNeed.GENERAL, need("What is the fine for using my phone while driving?"))
+    assertEquals(WebNeed.GENERAL, need("How much is a Salik toll gate charge?"))
+    assertEquals(WebNeed.GENERAL, need("كم غرامة استخدام الهاتف أثناء القيادة؟"))
+    // Writing about a fine is a job on the person's own words.
+    assertEquals(WebNeed.NONE, need("Write an email to appeal my parking fine"))
+  }
+
   @Test fun newsQuestionsAreRecognised() {
     assertEquals(WebNeed.NEWS, need("What's the news today?"))
     assertEquals(WebNeed.NEWS, need("Any breaking news?"))
