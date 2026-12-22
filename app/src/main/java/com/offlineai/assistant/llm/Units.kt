@@ -159,7 +159,8 @@ internal object Units {
     }
     val convert: (BigDecimal) -> BigDecimal =
       if (from.kind == Kind.TEMPERATURE) {
-        { v -> fromKelvin(toKelvin(v, fromName), toName) }
+        // One decimal place is as close as a thermometer reads, so 72 F is 22.2 C, not 22.2222.
+        { v -> fromKelvin(toKelvin(v, fromName), toName).setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros() }
       } else if (from.perDistance || to.perDistance) {
         { v -> fromKmPerLitre(toKmPerLitre(v, from), to) }
       } else {
