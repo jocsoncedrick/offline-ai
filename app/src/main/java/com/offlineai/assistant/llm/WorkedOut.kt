@@ -849,7 +849,8 @@ object WorkedOut {
 
   internal fun everyday(text: String): String {
     var t = text
-    WITH_VAT.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} * (1 + ${m.groupValues[2]}/100), 2)" }
+    // "15% of 2400 plus 5% VAT" is a share first, which a rule further on works out.
+    if (!Regex("(?i)%\\s*of\\b|\\b(?:off|discount)\\b").containsMatchIn(t)) WITH_VAT.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} * (1 + ${m.groupValues[2]}/100), 2)" }
     AGE_IN_YEAR.find(t)?.let { m -> return "${m.groupValues[1]} + ${m.groupValues[2]} - ${java.time.LocalDate.now().year}" }
     if (NEXT_ASK.containsMatchIn(t)) EVERY_KM_AT.find(t)?.let { m ->
       return "ceil(${m.groupValues[2].replace(",", "")} / ${m.groupValues[1].replace(",", "")}) * ${m.groupValues[1].replace(",", "")}"
