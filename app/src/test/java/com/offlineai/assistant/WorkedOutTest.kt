@@ -531,4 +531,18 @@ class WorkedOutTest {
     assertTrue(result("كم عرض تلفزيون 55 بوصة؟").startsWith("121.8 cm wide"))
     assertTrue(result("آخذ الدواء كل 8 ساعات من الساعة 7 صباحاً، ما هي الأوقات؟").startsWith("7:00 am, 3:00 pm and 11:00 pm"))
   }
+
+  @Test
+  fun landingTimesPricesPerUnitAndDownloads() {
+    val landing = result("A flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?")
+    assertTrue(landing.startsWith("10:05 pm by the clock where it left"))
+    assertEquals("11:50 pm", result("The movie starts at 9:15 pm and is 2 hours 35 minutes long, when does it finish?"))
+    assertEquals("171", result("Electricity costs 0.38 per kWh, how much for 450 kWh?"))
+    assertEquals("24", result("Parking is 4 AED an hour, how much for 6 hours?"))
+    assertEquals("2600", result("The hotel is 650 a night, what's the cost of 4 nights?"))
+    assertTrue(result("How long to download 4 GB at 50 Mbps?").startsWith("10 minutes 40 seconds"))
+    // MB/s is megabytes a second; Mb/s is megabits.
+    assertTrue(result("How long will it take to download a 700 MB file at 10 MB/s?").startsWith("1 minute 10 seconds"))
+    assertTrue(result("How long to download 2 GB at 20 Mb/s?").startsWith("13 minutes 20 seconds"))
+  }
 }

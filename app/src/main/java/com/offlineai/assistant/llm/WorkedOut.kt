@@ -242,8 +242,17 @@ object WorkedOut {
       // The note quotes the question as asked, not the English it was read as.
       return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))
     }
-    return search(question)
+    return search(question)?.let { r ->
+      // A flight's landing time is by the clock where it left; the local time there may differ.
+      if (FLIGHT.containsMatchIn(question) && Regex("^\\S+(?: [ap]m)? \\+ ").containsMatchIn(r.expression.lowercase())) {
+        r.copy(result = "${r.result} by the clock where it left (the local time where it lands may differ)")
+      } else {
+        r
+      }
+    }
   }
+
+  private val FLIGHT = Regex("(?i)\\b(?:flight|fly|flying|plane|land|lands|landing)\\b")
 
   /** "1.2 million" is 1200000, "50k" is 50000, "half of 375" is 0.5 of 375. */
   private val SCALE = Regex("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(million|mln|billion|bn|thousand|k)(?![\\p{L}])")
@@ -478,6 +487,16 @@ object WorkedOut {
   private val TRIP_KM = Regex("(?i)\\b(?:for|drive|driving|trip of|journey of|travel)\\s+(?:a\\s+)?($NUM)\\s*(?:km|kms|kilomet(?:re|er)s?)\\b")
 
   /** "2 eggs per cake, how many eggs for 7 cakes?" is "2 * 7". */
+  /** "Electricity costs 0.38 per kWh, how much for 450 kWh?" is "0.38 * 450". */
+  private val UNIT_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?|fils)?\\s*(?:per|a|an|each|/|for (?:one|1|each|every))\\s+(kwh|units?|litres?|liters?|kg|kilos?|hours?|nights?|days?|kms?|gb|minutes?|sqm|square met(?:re|er)s?|met(?:re|er)s?|sq ?ft|square feet|kilowatt hours?)\\b")
+  private val UNIT_PRICE_ASK = Regex("(?i)\\b(?:how much|what(?:'s| is| will be| would be)? the (?:cost|bill|total|price)|cost of|total cost|what will it cost|what would it cost)\\b")
+
+  /** "The flight leaves at 2:45 pm and takes 7 hours 20 minutes, what time does it land?" is "2:45 pm + 7 hours 20 minutes". */
+  private val LEAVES_TAKES =
+    Regex("(?i)\\b(?:leaves?|leaving|departs?|departing|starts?|starting|begins?|takes off|set off|sets off|left|started)\\s+(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\b.{0,30}?\\b(?:takes|lasts|is|will take|will last|it's|for)\\s+(?:about\\s+)?(\\d+(?:\\.\\d+)?\\s*(?:hours?|hrs?|h)(?:\\s*(?:and\\s*)?\\d{1,2}\\s*(?:minutes?|mins?))?|\\d+\\s*(?:minutes?|mins?))\\b")
+  private val ARRIVE_ASK = Regex("(?i)\\b(?:what time|when)\\b.{0,30}\\b(?:land|arrive|arrival|get there|reach|finish|end|be done|be back|over)\\b|\\b(?:arrival|landing|finish|end) time\\b")
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -713,6 +732,19 @@ object WorkedOut {
       val from = Regex.escape(m.groupValues[1])
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
+    }
+    if (ARRIVE_ASK.containsMatchIn(t)) {
+      LEAVES_TAKES.find(t)?.let { m -> return "${m.groupValues[1].trim()} + ${m.groupValues[2].trim()}" }
+    }
+    // Pay and spending with something taken off ("how much is left") is more than one price times an amount.
+    if (UNIT_PRICE_ASK.containsMatchIn(t) && !Regex("(?i)\\b(?:left|remain|remaining|save|saving|spend|spent|earn|earned|salary|minus)\\b").containsMatchIn(t)) {
+      UNIT_PRICE.find(t)?.let { m ->
+        val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
+        val amounts =
+          Regex("(?i)(?<![\\d.])($NUM)\\s*(${Regex.escape(unit)}[a-z]*)\\b").findAll(t)
+            .filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
+        if (amounts.size == 1) return "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}"
+      }
     }
     RECIPE_SCALE.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]} * ${m.groupValues[3]}" }
     // A price per litre makes it a trip cost, which the fuel cost rule further on works out.
