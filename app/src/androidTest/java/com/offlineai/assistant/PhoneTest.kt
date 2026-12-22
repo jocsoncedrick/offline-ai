@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ActivityScenario
@@ -631,6 +632,7 @@ class PhoneTest {
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)
     waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNode(box).performTextClearance()
     compose.onNode(box).performTextInput("Fix the grammar: me and my friend buyed two shirt")
     compose.onNodeWithContentDescription("Send").performClick()
     waitForText("My friend and I bought two shirts.")
