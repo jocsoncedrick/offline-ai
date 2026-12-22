@@ -174,6 +174,10 @@ class PromptCheckDump {
     calc("calc-zz-recipe", "A recipe for 4 people needs 300 g of rice, how much for 6 people?")
     calc("calc-zz-change", "My electricity bill went from 420 to 510, what is the percentage increase?")
     calc("calc-zz-original", "I paid 340 after a 15% discount, what was the full price?")
+    calc("calc-zz-landing", "My flight leaves at 11:40 pm and takes 6 hours 50 minutes, what time do I land?")
+    calc("calc-zz-kwh", "Electricity is 0.38 AED per kWh and I used 640 kWh, how much is the bill?")
+    calc("calc-zz-download", "How long to download a 75 GB game at 200 Mbps?")
+    calc("calc-zz-doses", "I take a tablet every 6 hours starting at 9 am, what are the times?")
     calc("calc-zz-afford-ar", "معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟")
     calc("calc-zz-dollars-ar", "كم درهم 2500 دولار؟")
 
