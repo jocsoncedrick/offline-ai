@@ -412,4 +412,14 @@ class WorkedOutTest {
     assertEquals("3/2 = 1 1/2 (1.5)", result("1.5 as a fraction"))
     assertEquals("1/5 (0.2)", result("0.2 ككسر"))
   }
+
+  @Test
+  fun aLengthOfTimeTimesACount() {
+    assertEquals("45 minutes", result("Each task takes 15 minutes, how long for 3 tasks?"))
+    assertEquals("4 hours 30 minutes (4.5 hours)", result("6 lessons of 45 minutes each, how many hours in total?"))
+    assertEquals("6 hours", result("A meeting lasts 1.5 hours, how much time for 4 meetings?"))
+    assertEquals("1 hour 40 minutes (1.67 hours)", result("It takes 20 minutes per load and I have 5 loads, how long altogether?"))
+    assertEquals("45 minutes", result("كل مهمة تستغرق 15 دقيقة، كم من الوقت لـ 3 مهام؟"))
+    assertEquals("6 hours 40 minutes (6.67 hours)", result("كل حلقة مدتها 50 دقيقة، كم أحتاج من الوقت لـ 8 حلقات؟"))
+  }
 }

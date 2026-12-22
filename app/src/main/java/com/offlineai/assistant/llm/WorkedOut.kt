@@ -44,6 +44,9 @@ object WorkedOut {
       Regex("(?:في|ب)\\s*(?:ال)?(?:أسبوع|اسبوع)(?=\\s|$|[؟?.,،])") to " a week ",
       Regex("متى\\s+(?:يجب\\s+(?:أن|ان)\\s+|لازم\\s+)?(?:أخرج|اخرج|أغادر|اغادر|أطلع|اطلع|أتحرك|اتحرك|أنطلق|انطلق)") to " when do i leave ",
       Regex("(?:رحلتي|طيارتي|موعدي|اجتماعي|الاجتماع|الموعد|الرحلة)\\s+(?:في\\s+)?(?:الساعة\\s+)?(?=\\d)") to " it is at ",
+      Regex("كم\\s+(?:أحتاج|احتاج|نحتاج|يلزمني|يلزم)\\s+(?:من\\s+)?(?:ال)?وقت") to " how long ",
+      Regex("كل\\s+[^\\s\\d]+\\s+(?:تستغرق|يستغرق|تأخذ|يأخذ|مدتها|مدته|مدة)\\s+") to " each item takes ",
+      Regex("(?<=each item takes [^\\n]{0,80})(?<!\\p{L})(?:ل|لـ|ل\\s*ـ)\\s*(\\d+)\\s+(?!دقيقة|دقائق|ساعة|ساعات|يوم|أيام)[^\\s\\d؟?.,،]+") to " for $1 items ",
       Regex("(?<!كم\\s)(?<!كم)(?:وأحتاج|واحتاج|أحتاج|احتاج|ويستغرق|يستغرق|ويأخذ|يأخذ)\\s+") to " i need ",
       Regex("يومين") to " 2 days ",
       Regex("ساعتين") to " 2 hours ",
@@ -435,6 +438,15 @@ object WorkedOut {
   private val AS_FRACTION =
     Regex("(?i)(?<![\\d/])(\\d*)\\.(\\d{1,6})\\s+(?:as|in|to|into)\\s+(?:a\\s+)?(?:fraction|ratio)s?\\b")
 
+  /**
+   * "Each task takes 15 minutes, how long for 3 tasks?" and "6 lessons of 45 minutes each, how many
+   * hours?" are a duration times a count, written as a duration sum the calculator prints.
+   */
+  private val EACH_DURATION =
+    Regex("(?i)(?:\\b(?:each|every|one|a|per)\\s+[a-z]+\\s+(?:takes?|lasts?|is)\\s+(\\d+(?:\\.\\d+)?)\\s*(minutes?|mins?|hours?|hrs?)\\b|(\\d+(?:\\.\\d+)?)\\s*(minutes?|mins?|hours?|hrs?)\\s+(?:each|apiece|per\\s+[a-z]+|a\\s+(?!day|night|week|month|year)[a-z]+|for\\s+each(?:\\s+[a-z]+)?)\\b)")
+  private val DURATION_ASK = Regex("(?i)\\bhow long\\b|\\bhow much time\\b|\\bhow many (?:hours|minutes)\\b|\\btotal\\b|\\bin all\\b|\\baltogether\\b")
+  private val COUNT_THING = Regex("(?i)(?<![\\d.:])(\\d+)\\s+(?!minutes?\\b|mins?\\b|hours?\\b|hrs?\\b|days?\\b|weeks?\\b|months?\\b|years?\\b|am\\b|pm\\b|aed\\b|km\\b)([a-z]+)")
+
   private val AS_DECIMAL = Regex("(?i)(\\d+\\s*/\\s*\\d+)\\s+(?:as|in|to|into)\\s+(?:a\\s+)?decimals?\\b")
 
   /** "55 inch TV in cm" is "55 inches in cm". */
@@ -560,6 +572,17 @@ object WorkedOut {
     t = Regex("(?i)\\buntil midnight\\b").replace(t, "until 12 am")
     t = Regex("(?i)\\buntil noon\\b").replace(t, "until 12 pm")
     t = DAY_ON.replace(t, "what day is ")
+    if (DURATION_ASK.containsMatchIn(t)) {
+      EACH_DURATION.find(t)?.let { m ->
+        val amount = (m.groupValues[1].ifEmpty { m.groupValues[3] }).toDouble()
+        val unit = m.groupValues[2].ifEmpty { m.groupValues[4] }.lowercase()
+        val counts = COUNT_THING.findAll(t).filter { c -> c.range.first !in m.range }.toList()
+        if (counts.size == 1 && !Regex("\\d\\s*[+*/×x]\\s*\\d").containsMatchIn(t)) {
+          val minutes = Math.round(amount * (if (unit.startsWith("h")) 60 else 1) * counts[0].groupValues[1].toLong())
+          return "$minutes minutes + 0 minutes"
+        }
+      }
+    }
     t = AS_DECIMAL.replace(t, "$1")
     AS_FRACTION.find(t)?.let { m ->
       val digits = m.groupValues[2]
