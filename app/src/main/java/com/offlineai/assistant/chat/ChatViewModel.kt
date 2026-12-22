@@ -467,13 +467,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   fun setPinned(id: String, on: Boolean) = repository.setPinned(id, on)
 
   /**
-   * The chat deleted last, kept for a few seconds so Undo can put it back. Its photos and files
+   * Chats deleted in the last few seconds, kept so Undo can put them back. Their photos and files
    * are only removed once Undo is no longer offered (see [forgetDeleted]).
    */
-  private var lastDeleted: Pair<Chat, Boolean>? = null
+  private val recentlyDeleted = java.util.concurrent.ConcurrentHashMap<String, Pair<Chat, Boolean>>()
 
   fun deleteChat(id: String) {
-    forgetDeleted()
     val pinned = repository.summaries.value.firstOrNull { it.id == id }?.pinned == true
     val running = if (id == chatId) job else null
     if (id == chatId) newChat()
@@ -481,26 +480,32 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       running?.join()
       val chat = repository.load(id)
       repository.delete(id)
-      if (chat != null) lastDeleted = chat to pinned
+      if (chat != null) recentlyDeleted[id] = chat to pinned
     }
   }
 
-  /** Puts back the chat deleted last. */
-  fun undoDelete() {
-    val (chat, pinned) = lastDeleted ?: return
-    lastDeleted = null
-    viewModelScope.launch { repository.restore(chat, pinned) }
+  /** Puts back the chat [id] that was just deleted. */
+  fun undoDelete(id: String) {
+    viewModelScope.launch {
+      // The delete may still be finishing; wait for it briefly so Undo is never lost.
+      var kept = recentlyDeleted.remove(id)
+      var tries = 0
+      while (kept == null && tries++ < 20) {
+        kotlinx.coroutines.delay(50)
+        kept = recentlyDeleted.remove(id)
+      }
+      val (chat, pinned) = kept ?: return@launch
+      repository.restore(chat, pinned)
+    }
   }
 
-  /** Undo is no longer offered: removes the deleted chat's photos and files for good. */
-  fun forgetDeleted() {
-    val gone = lastDeleted ?: return
-    lastDeleted = null
-    removeFilesOf(gone.first)
+  /** Undo is no longer offered for chat [id]: removes its photos and files for good. */
+  fun forgetDeleted(id: String) {
+    recentlyDeleted.remove(id)?.let { removeFilesOf(it.first) }
   }
 
   override fun onCleared() {
-    forgetDeleted()
+    for (id in recentlyDeleted.keys.toList()) forgetDeleted(id)
     super.onCleared()
   }
 
