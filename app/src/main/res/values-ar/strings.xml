@@ -111,6 +111,9 @@
     <string name="signature_hint">مع خالص التحية،\nسامي</string>
     <string name="ai_should_know">أي شيء آخر يجب أن يعرفه الذكاء الاصطناعي</string>
     <string name="ai_should_know_hint">أعيش في دبي. استخدم الوحدات المترية والدرهم.</string>
+    <string name="remembered">سأتذكّر ذلك في كل محادثة. يمكنك تغييره من الإعدادات، في «أي شيء آخر يجب أن يعرفه الذكاء الاصطناعي».</string>
+    <string name="already_remembered">أتذكّر ذلك بالفعل.</string>
+    <string name="no_room_to_remember">لم تعد هناك مساحة في «أي شيء آخر يجب أن يعرفه الذكاء الاصطناعي». احذف شيئًا من الإعدادات أولًا.</string>
     <string name="count_of">%1$s / %2$s</string>
     <string name="answer_language">لغة الإجابات</string>
     <string name="same_as_i_write">نفس اللغة التي أكتب بها</string>
