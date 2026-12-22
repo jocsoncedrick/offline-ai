@@ -1424,8 +1424,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     if (list.isEmpty()) return
     val named = customTitle
     val title = named ?: ChatTitles.auto(list)
-    repository.save(Chat(id, title, created, System.currentTimeMillis(), list, renamed = named != null))
+    val saved = repository.save(Chat(id, title, created, System.currentTimeMillis(), list, renamed = named != null))
+    // Said once, not after every answer; it is said again if saving fails after working once more.
+    if (!saved && !warnedNotSaved) _notice.value = words(R.string.chat_not_saved)
+    warnedNotSaved = !saved
   }
+
+  private var warnedNotSaved = false
 
   private fun newId(): String = UUID.randomUUID().toString()
 
