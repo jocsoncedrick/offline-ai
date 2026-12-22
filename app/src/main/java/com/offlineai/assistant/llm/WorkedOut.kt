@@ -33,6 +33,8 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("(?:ال)?(?:علبة|كرتون|كرتونة|باكيت|صندوق)\\s+(?:ال)?(\\p{L}+)\\s+(\\d+)\\s*(?:حبة|حبه|حبات|علبة|قنينة|قارورة)\\s+(?:بـ|ب|بسعر)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?") to " a $2 pack is $3 aed ",
+      Regex("كم\\s+(?:سعر|ثمن)\\s+(?:ال)?(?:حبة|حبه|واحدة|الوحدة|القنينة|القارورة)(?!\\p{L})") to " how much per bottle ",
       Regex("(?:أصرف|اصرف|أدفع|ادفع)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:درهم)?\\s+(?:على|في)\\s+(?:ال)?\\p{L}+\\s+(\\d)\\s*(?:أيام|ايام|يوم)\\s+(?:في|ب|كل)\\s*(?:ال)?(?:أسبوع|اسبوع)") to " i spend $1 aed on lunch $2 days a week ",
       Regex("(?:ال)?(?:رحلة|مسافة|مشوار|طريق)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كم)\\s+و\\s*(?:أسوق|اسوق|أمشي|امشي|سرعتي)\\s+(?:ب|بـ|على)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كم)\\s*(?:بالساعة|بالساعه|في\\s+الساعة|/\\s*س)") to " the trip is $1 km and i drive at $2 km/h ",
       Regex("كم\\s+(?:تاخذ|تأخذ|ياخذ|يأخذ|أحتاج|احتاج|بتاخذ)(?:\\s+(?:وقت|من\\s+الوقت))?(?=\\s*[؟?.،,]|\\s*$)") to " how long ",
@@ -923,6 +925,21 @@ object WorkedOut {
   /** "My kids need 4 notebooks each at 7.5 AED, I have 3 kids" is "4 * 7.5 * 3". */
   private val EACH_AT_THEN_COUNT =
     Regex("(?i)\\bneeds?\\s+(\\d+)\\s+[a-z]+\\s+each\\s+(?:at|for|costing)\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,30}?\\b(?:i have|we have|there are|for)\\s+(\\d+)\\s+(?:kids|children|people|students|boys|girls|sons|daughters|of them)\\b")
+  /** "55 litres twice a week at 2.85 a litre, how much a month?" is "round(55 * 2.85 * 2 * 52 / 12, 2)". */
+  private val TIMES_A_WEEK_UNIT =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:litres?|liters?|l|kg|kilos?)\\s+(twice|once|three times|(\\d+)\\s+times)\\s+(?:a|per|each|every)\\s+week\\s+(?:at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a|per|each|/)\\s*(?:litre|liter|l|kg|kilo)\\b[^?!\\d]{0,30}?\\b(?:a|per|each|in a)\\s+(month|year|week)\\b")
+  /** "42000 a year paid in 3 terms, how much per term?" is "round(42000 / 3, 2)". */
+  private val YEAR_IN_PARTS =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per)\\s+year\\s+(?:paid\\s+)?(?:in|over|across)\\s+(\\d+)\\s+(terms|instalments|installments|payments|parts|cheques|checks)\\b")
+  /** "I pay 1.5% on a 3000 transfer, what is the fee?" is "3000 * 1.5 / 100". */
+  private val PERCENT_ON =
+    Regex("(?i)\\b(?:pay|charged?|charges|fee is|costs?)\\s+(\\d+(?:\\.\\d+)?)\\s*%\\s+(?:on|of)\\s+(?:a|an|the|my)?\\s*(?:aed\\s*)?($NUM)\\b")
+  /** "I need 8 hours of sleep and must wake at 5:30 am, when should I sleep?" */
+  private val SLEEP_BY =
+    Regex("(?i)\\b(?:need|want|get)\\s+(\\d+(?:\\.\\d+)?)\\s+hours?\\s+(?:of\\s+)?sleep\\b[^?!\\d]{0,30}?\\bwake\\s+(?:up\\s+)?(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))")
+  /** A tax on the whole bill: "and 10% tax". VAT at 5% is handled on its own. */
+  private val BILL_TAX =
+    Regex("(?i)(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tax|taxes|service charge|service|municipality fee|municipality|tourism fee)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1410,6 +1427,18 @@ object WorkedOut {
     if (numCount == 2) N_MONTH_PLAN.find(t)?.let { m -> return "round(${m.groupValues[2].replace(",", "")} / ${m.groupValues[1]}, 2)" }
     if (numCount == 3) OWE_ZERO_PAY.find(t)?.let { m -> return "ceil(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2].replace(",", "")})" }
     if (numCount == 3) EACH_AT_THEN_COUNT.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2].replace(",", "")} * ${m.groupValues[3]}" }
+    TIMES_A_WEEK_UNIT.find(t)?.let { m ->
+      val times = when (m.groupValues[2].lowercase()) { "twice" -> "2"; "once" -> "1"; "three times" -> "3"; else -> m.groupValues[3] }
+      val each = "${m.groupValues[1].replace(",", "")} * ${m.groupValues[4].replace(",", "")} * $times"
+      return when (m.groupValues[5].lowercase()) { "month" -> "round($each * 52 / 12, 2)"; "year" -> "round($each * 52, 2)"; else -> "round($each, 2)" }
+    }
+    if (numCount == 2) YEAR_IN_PARTS.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
+    if (numCount == 2) PERCENT_ON.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]} / 100" }
+    SLEEP_BY.find(t)?.let { m ->
+      val h = m.groupValues[1].toDouble()
+      val hrs = h.toInt(); val mins = ((h - hrs) * 60).toInt()
+      return "${m.groupValues[2].lowercase()} - $hrs hours" + (if (mins > 0) " $mins minutes" else "")
+    }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
     FIT_IN_TIME.find(t)?.let { m ->
@@ -1831,7 +1860,9 @@ object WorkedOut {
     }
     ADDED_FEE.findAll(t).toList().takeIf { it.isNotEmpty() }?.let { fees ->
       RATE_FOR.find(t)?.let { m ->
-        return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}" + fees.joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
+        val sum = "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}" + fees.joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
+        val tax = BILL_TAX.findAll(t).toList()
+        return if (tax.size == 1) "round(($sum) * (1 + ${tax[0].groupValues[1]} / 100), 2)" else sum
       }
     }
     if (WHEN_ASK.containsMatchIn(t)) EARLY.find(t)?.let { m -> return "${m.groupValues[2]} before ${m.groupValues[1]}" }
@@ -1943,7 +1974,11 @@ object WorkedOut {
       if (parts.isNotEmpty() && parts.size == prices.size) {
         val fees = ADDED_FEE.findAll(t).joinToString("") { " + ${it.groupValues[1].replace(",", "")}" }
         val base = BASE_PLUS.find(t)?.let { "${it.groupValues[1].replace(",", "")} + " }.orEmpty()
-        return base + parts.joinToString(" + ") + fees
+        val sum = base + parts.joinToString(" + ") + fees
+        // "plus 150 cleaning fee and 10% tax": the tax goes on the whole bill.
+        val tax = BILL_TAX.findAll(t).toList()
+        if (tax.size == 1) return "round(($sum) * (1 + ${tax[0].groupValues[1]} / 100), 2)"
+        return sum
       }
     }
     MINUTES_FRACTION.find(t)?.let { m -> return "${m.groups[1]?.value ?: m.groupValues[2]}/60 + 0/1" }
