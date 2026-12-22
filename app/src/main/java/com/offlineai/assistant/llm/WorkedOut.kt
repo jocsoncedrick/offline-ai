@@ -349,7 +349,9 @@ object WorkedOut {
       "If this is what was asked, give this exact result and do not redo the sum yourself. " +
       "If it is not what was asked, ignore it." +
       (if (r.expression.any { it in '\u0600'..'\u06FF' }) {
-        " The question is in Arabic, so answer in Arabic: put day and month names into Arabic and keep the figures as they are."
+        " The question is in Arabic, so answer in Arabic: write every word of the result in Arabic, " +
+          "such as days, months, hours and minutes, and keep the figures as they are. " +
+          "Answer in one short sentence and do not repeat the question."
       } else {
         ""
       })
