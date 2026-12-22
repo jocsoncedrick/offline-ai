@@ -945,7 +945,9 @@ object WorkedOut {
     Regex("(?i)(?<![\\d.%])($NUM)\\s*(?:aed|dhs|dirhams?)?\\b(?!\\s*%)(.{0,80}?\\b(?:spend|spent|pay|paid|use|used|put|save|send|give|goes?)\\b.{0,80})")
   /** "Fill 45 litres at 2.91 AED" is "2.91 * 45". */
   private val AMOUNT_AT_PRICE =
-    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:litres|liters|l|kg|kgs|kilos|metres|meters|m)\\s+(?:of\\s+[a-z]+\\s+)?(?:at|@)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\b(?!\\s*(?:%|per|a\\s|an\\s|each|/))")
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:litres|liters|l|kg|kgs|kilos|metres|meters|m)\\s+(?:of\\s+[a-z]+\\s+)?(?:at|@)\\s+(?:aed\\s*)?($NUM)(?!\\d|[.,]\\d)\\s*(?:aed|dhs|dirhams?)?\\b(?!\\s*%)(?!\\s*(?:per|a|an|each|/)\\s*+(?!(?:litres?|liters?|l|kg|kilos?|metres?|meters?|m)\\b))")
+  private val REPEATS = Regex("(?i)\\b(?:every|each|a|per)\\s+(day|week|month)\\b|\\b(daily|weekly|monthly)\\b")
+  private val PERIOD_ASK = Regex("(?i)\\b(?:a|per|in a|each|every|in one)\\s+(week|month|year)\\s*\\??$|\\b(?:a|per|in a|each)\\s+(week|month|year)\\b[^,.;]*$")
   /** "3% commission on a 1.2 million sale" is "3% of 1200000". */
   private val PERCENT_FEE_ON =
     Regex("(?i)($NUM)\\s*%\\s+(?:commission|agency fee|agent fee|fee|deposit|down payment|tax|service fee)\\s+(?:on|of|for)\\s+(?:an?\\s+|the\\s+|my\\s+)?(?:aed\\s*)?($NUM)\\s*(million|mn|m|thousand|k)?\\b")
@@ -967,7 +969,25 @@ object WorkedOut {
       }
     }
     if (UNIT_PRICE_ASK.containsMatchIn(t) || Regex("(?i)\\bhow much\\b").containsMatchIn(t)) AMOUNT_AT_PRICE.find(t)?.let { m ->
-      if (Regex(NUM).findAll(t).count() == 2) return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1].replace(",", "")}"
+      if (Regex(NUM).findAll(t).count() == 2) {
+        val price = m.groupValues[2].replace(",", "")
+        val amount = m.groupValues[1].replace(",", "")
+        // "50 litres at 2.85 every week, how much a month?" repeats, so it is scaled to the period asked.
+        val every = REPEATS.find(t.substring(m.range.last + 1))
+        if (every == null) return "$price * $amount"
+        val from = (every.groups[1]?.value ?: every.groupValues[2].removeSuffix("ly").replace("dai", "day")).lowercase()
+        val ask = PERIOD_ASK.find(t)?.let { (it.groups[1]?.value ?: it.groupValues[2]).lowercase() }
+        val factor = when (from to ask) {
+          "day" to "week" -> "7"
+          "day" to "month" -> "365 / 12"
+          "day" to "year" -> "365"
+          "week" to "month" -> "52 / 12"
+          "week" to "year" -> "52"
+          "month" to "year" -> "12"
+          else -> null
+        }
+        if (factor != null) return "round($price * $amount * $factor, 2)"
+      }
     }
     PERCENT_FEE_ON.find(t)?.let { m ->
       val scale = when (m.groupValues[3].lowercase()) { "million", "mn", "m" -> " * 1000000"; "thousand", "k" -> " * 1000"; else -> "" }

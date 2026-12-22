@@ -707,6 +707,11 @@ class WorkedOutTest {
     assertEquals("21600", r("لو وفرت 15% من 12000 كل شهر، كم أوفر في السنة؟"))
     assertEquals("625", r("الوصفة تحتاج 250 غرام طحين لـ 4 أشخاص، كم أحتاج لـ 10 أشخاص؟"))
     assertEquals("3/4 (0.75)", r("45 دقيقة كم جزء من الساعة؟"))
+    // A price with decimals per litre or kg, and a weekly fill scaled to a month or a year.
+    assertEquals("142.5", r("50 litres at 2.85 a litre, how much?"))
+    assertEquals("130.95", r("45 litres at 2.91, how much?"))
+    assertEquals("617.5", r("I fill 50 litres at 2.85 a litre every week, how much a month?"))
+    assertEquals("1924", r("I buy 2 kg of chicken at 18.50 a kg every week, how much a year?"))
     // Ratio splits, pace, height, monthly or yearly and sharing out, asked in Arabic.
     assertEquals("900 and 1500 (2400 in the ratio 3:5)", r("قسم 2400 بنسبة 3:5"))
     assertEquals("600 and 300 (900 in the ratio 2:1)", r("وزع 900 بين علي وسارة بنسبة 2 إلى 1"))
