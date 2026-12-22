@@ -119,6 +119,8 @@ object WorkedOut {
       if (!pure && part.split(Regex("\\s+")).size < 2) continue
       // Starting just after an amount would drop part of it: "5 feet 8 inches in cm" is not
       // "8 inches in cm", and "5 kg 200 g" is not "200 g".
+      // "12% of 3500 …" is one sum: starting at "3500" would drop the percent.
+      if (i > 1 && words[i - 1].equals("of", true) && words[i - 2].endsWith("%")) continue
       if (i > 0 && (words[i - 1].any { it.isDigit() } || i > 1 && words[i - 2].any { it.isDigit() } && UNIT_WORD.matches(words[i - 1]))) continue
       val result =
         try {

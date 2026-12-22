@@ -49,10 +49,13 @@ object Calculator {
     Bill.evaluate(text)?.let { return it }
     Prices.evaluate(text)?.let { return it }
     Trip.evaluate(text)?.let { return it }
+    Speed.evaluate(text)?.let { return it }
+    Pay.evaluate(text)?.let { return it }
     Percents.evaluate(text)?.let { return it }
     Dates.evaluate(text)?.let { return it }
     Durations.evaluate(text)?.let { return it }
     Stats.evaluate(text)?.let { return it }
+    Fractions.evaluate(text)?.let { return it }
     money(expression)?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {
