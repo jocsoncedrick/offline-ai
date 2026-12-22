@@ -19,6 +19,7 @@ object WorkedOut {
   // named Islamic date. Anything else with no digits is left to the model.
   private val NO_NUMBER_NEEDED =
     Regex("^(?:what(?:'s| is) the |what )?(?:current )?time (?:is it )?(?:now )?in |^(?:what is the |what's the )?time difference |^(?:how many )?days (?:until|till|to|left until|left to|left for) (?:the )?(?:start of )?(?:ramadan|eid|hajj|islamic new year|arafat|mawlid|isra)|hijri|islamic date", RegexOption.IGNORE_CASE)
+  private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   data class Result(val expression: String, val result: String)
 
@@ -95,6 +96,9 @@ object WorkedOut {
         continue
       }
       if (!pure && part.split(Regex("\\s+")).size < 2) continue
+      // Starting just after an amount would drop part of it: "5 feet 8 inches in cm" is not
+      // "8 inches in cm", and "5 kg 200 g" is not "200 g".
+      if (i > 0 && (words[i - 1].any { it.isDigit() } || i > 1 && words[i - 2].any { it.isDigit() } && UNIT_WORD.matches(words[i - 1]))) continue
       val result =
         try {
           Calculator.evaluate(part)

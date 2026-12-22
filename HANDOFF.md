@@ -540,6 +540,30 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   the password only when the file is locked. A forgotten password can't be recovered.
 - What's new card (still version 3, as no phone has shown it yet) now leads with the backup
   password and WhatsApp chats; "smaller app" and "Copy corrected text" were taken off to keep 9.
+- Last-backup line in the side menu (#260), and screens that read strings in Compose follow a
+  language change (#261).
+- Diet facts from Remember this are always followed in food ideas, and emails are laid out in short
+  paragraphs (#259). Fix grammar no longer lists unchanged words (#263) and puts "me" last in a list
+  of people ("my friend and me", #268).
+- Visa, fine, toll and tax questions (#264, #267) are looked up online when web search is allowed
+  and answered without guessed figures; offline, the app says the figure must be checked.
+- Calculator helpers (`llm/`): shop prices per kg, litre or piece (`Prices.kt`, #262), fuel for a
+  drive (`Trip.kt`, #265), and the tool description in `CalculatorSchema.kt` lists them all.
+- Screen readers (#266): every icon button has a label; the backup lock switch says what it does.
+- Word counts (#270, `chat/TextCount.kt`): "how many words" questions are counted on the phone and
+  given to the model as a sentence to use, in Arabic too.
+- Worked-out sums (#271, `llm/WorkedOut.kt`, `llm/NaturalDates.kt`): before the model answers, the
+  question is tried from each word onwards against the calculator; a named helper's result (VAT,
+  loans, gratuity, fuel, prices, bills, discounts, dates, cheque words) or plain arithmetic with an
+  operator is added to the system prompt as the exact figure to give. Arabic questions are turned
+  into the helpers' English words first. Dates like "20 March 2030" become 2030-03-20. Phone
+  numbers, years like 2024-2025 and stray numbers are left alone (see `WorkedOutTest`). It is off
+  for pictures, recordings, long files and word-count questions. The real-model check found the
+  model skipped the calculator for these and got them wrong before (#269).
+- Day of the week (#273): "what day is 1 January 2031?" and "أي يوم يصادف 20 مارس 2030؟" are worked
+  out on the phone (`Ages.kt` WEEKDAY).
+- What's new card is now version 4 (#272): it leads with worked-out sums, word counts and the mobile
+  data question; saved answers, scanned PDFs and Undo were taken off to keep 9.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through

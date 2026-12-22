@@ -20,7 +20,18 @@ internal object Percents {
   private val CHANGE = Regex(
     "(?i)^\\s*(?:$PCT\\s+)?(?:change|increase|decrease|difference|growth)\\s+(?:in\\s+$PCT\\s+)?from\\s+$NUM\\s+to\\s+$NUM\\s*\\??\\s*$"
   )
+  /** "By what percent did the price go from 250 to 200?" */
+  private val CHANGE_ASKED = Regex(
+    "(?i)^\\s*(?:by\\s+)?(?:how\\s+much|what)\\s+$PCT\\s+(?:did|does|will|has|is)\\s+(?:the\\s+|my\\s+|it\\s+)?(?:\\p{L}+\\s+)?(?:go|gone|change|changed|rise|risen|fall|fallen|drop|dropped|increase|increased|decrease|decreased|grow|grown)\\s+(?:up\\s+|down\\s+)?from\\s+$NUM\\s+to\\s+$NUM\\s*\\??\\s*$"
+  )
   private const val CUR = "(aed|dhs?|dirhams?|usd|\\$|eur|€|gbp|£|sar|riyals?)"
+
+  /** "12000 with a 10% raise", "10% raise on 12000", "increase 12000 by 10%", "reduce 80 by 15%". */
+  private val RAISE = listOf(
+    Regex("(?i)^\\s*(?:$CUR\\s*)?$NUM\\s*$CUR?\\s+(?:with|after|plus)\\s+(?:an?\\s+)?$NUM\\s*$PCT\\s+(raise|increase|increment|hike|rise|decrease|cut|reduction)\\s*\\??\\s*$") to 0,
+    Regex("(?i)^\\s*(?:(?:my\\s+)?\\p{L}+\\s+)?(?:after\\s+)?(?:an?\\s+)?$NUM\\s*$PCT\\s+(raise|increase|increment|hike|rise|decrease|cut|reduction)\\s+(?:on|to|of)\\s+(?:$CUR\\s*)?$NUM\\s*$CUR?\\s*\\??\\s*$") to 1,
+    Regex("(?i)^\\s*(increase|raise|decrease|reduce|cut)\\s+(?:$CUR\\s*)?$NUM\\s*$CUR?\\s+by\\s+$NUM\\s*$PCT\\s*\\??\\s*$") to 2,
+  )
 
   /** "20% off 350 AED", "20% discount on 350" or "350 AED with 20% off". */
   private val DISCOUNT = listOf(
@@ -34,6 +45,23 @@ internal object Percents {
     if ("percent" !in lower && "%" !in lower && "pct" !in lower && "change" !in lower &&
       "increase" !in lower && "decrease" !in lower && "growth" !in lower && "difference" !in lower
     ) return null
+    for ((regex, form) in RAISE) {
+      val m = regex.find(text) ?: continue
+      val g = m.groupValues
+      // Groups by form: 0 = cur, amount, cur, pct, word; 1 = pct, word, cur, amount, cur; 2 = word, cur, amount, cur, pct.
+      val (amountText, pctText, word, cur) = when (form) {
+        0 -> listOf(g[2], g[4], g[5], g[1].ifEmpty { g[3] })
+        1 -> listOf(g[4], g[1], g[2], g[3].ifEmpty { g[5] })
+        else -> listOf(g[3], g[5], g[1], g[2].ifEmpty { g[4] })
+      }
+      val amount = number(amountText) ?: return null
+      val pct = number(pctText) ?: return null
+      val down = word.lowercase() in setOf("decrease", "cut", "reduction", "reduce")
+      val change = amount.multiply(pct).divide(HUNDRED, 10, RoundingMode.HALF_UP)
+      val result = if (down) amount - change else amount + change
+      val unit = if (cur.isEmpty()) "" else " " + cur.uppercase()
+      return "${show(result)}$unit (${show(amount)}$unit ${if (down) "-" else "+"} ${show(pct)}% = ${show(change)}$unit ${if (down) "less" else "more"})"
+    }
     for ((regex, swapped) in SHARE) {
       val m = regex.find(text) ?: continue
       val a = number(m.groupValues[1]) ?: return null
@@ -55,7 +83,7 @@ internal object Percents {
       val unit = if (cur.isEmpty()) "" else " " + cur.uppercase()
       return "${money(price - off)}$unit (${show(pct)}% off ${money(price)}$unit saves ${money(off)}$unit)"
     }
-    CHANGE.find(text)?.let { m ->
+    (CHANGE.find(text) ?: CHANGE_ASKED.find(text))?.let { m ->
       val from = number(m.groupValues[1]) ?: return null
       val to = number(m.groupValues[2]) ?: return null
       if (from.signum() == 0) throw Calculator.CalcException("A change from 0 has no percentage")

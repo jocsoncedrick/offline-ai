@@ -51,6 +51,8 @@ object Calculator {
     Trip.evaluate(text)?.let { return it }
     Percents.evaluate(text)?.let { return it }
     Dates.evaluate(text)?.let { return it }
+    Durations.evaluate(text)?.let { return it }
+    Stats.evaluate(text)?.let { return it }
     val conversion = Units.parse(westernDigits(expression))
     if (conversion != null) {
       val (amount, convert, unit) = conversion
