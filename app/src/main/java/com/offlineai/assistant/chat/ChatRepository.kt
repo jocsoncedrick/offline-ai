@@ -69,9 +69,13 @@ class ChatRepository(context: Context) {
           .orEmpty()
           .mapNotNull { f ->
             try {
-              val o = JSONObject(f.readText())
-              val id = o.getString("id")
-              ChatSummary(id, o.optString("title", "Chat"), o.optLong("updatedAt"), id in pinned)
+              // Only the start of each chat is read; a file saved some other way is read whole.
+              val head =
+                f.bufferedReader().use { ChatHead.read(it) }
+                  ?: JSONObject(f.readText()).let { o ->
+                    ChatHead.Head(o.getString("id"), o.optString("title", "Chat"), o.optLong("updatedAt"))
+                  }
+              ChatSummary(head.id, head.title, head.updatedAt, head.id in pinned)
             } catch (e: Exception) {
               Log.w(TAG, "Skipping unreadable chat file ${f.name}")
               null
@@ -96,17 +100,26 @@ class ChatRepository(context: Context) {
         .sortedByDescending { it.summary.updatedAt }
     }
 
+  /**
+   * The saved answers found in each chat file, with the file's size and time when it was read.
+   * This list is made again after every answer, so only chats that changed are read again.
+   */
+  private val savedByFile = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<ChatMatch>>>()
+
   /** Every answer marked as saved, newest chat first, each with a short piece of its text. */
   suspend fun savedAnswers(): List<ChatMatch> =
     withContext(Dispatchers.IO) {
-      dir.listFiles { f -> f.name.endsWith(".json") }
-        .orEmpty()
+      val files = dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty()
+      savedByFile.keys.retainAll(files.map { it.name }.toSet())
+      files
         .flatMap { f ->
-          try {
-            SavedAnswers.of(Chat.fromJson(JSONObject(f.readText())))
-          } catch (e: Exception) {
-            emptyList()
-          }
+          val stamp = f.lastModified() * 1_000_003L + f.length()
+          savedByFile[f.name]?.takeIf { it.first == stamp }?.second
+            ?: try {
+              SavedAnswers.of(Chat.fromJson(JSONObject(f.readText()))).also { savedByFile[f.name] = stamp to it }
+            } catch (e: Exception) {
+              emptyList()
+            }
         }
         .sortedByDescending { it.summary.updatedAt }
     }
