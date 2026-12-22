@@ -35,6 +35,15 @@ class PromptCheckDump {
     fun add(id: String, user: String, system: String = base, temperature: Double = AppConfig.TEMPERATURE) =
       cases.put(JSONObject().put("id", id).put("system", system).put("user", user).put("temperature", temperature))
     fun steady(id: String, user: String, system: String = base) = add(id, user, system, AppConfig.STEADY_TEMPERATURE)
+    // With the calculator offered, as in plain chat: does the model call it, and with sums it can read?
+    val calculator =
+      JSONObject()
+        .put("type", "function")
+        .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorTool { _, _ -> }.getToolDescriptionJsonString()))
+    fun calc(id: String, user: String) =
+      add(id, user, base + AppConfig.CALCULATOR_PROMPT).also {
+        cases.getJSONObject(cases.length() - 1).put("tools", JSONArray().put(calculator))
+      }
 
     val email = "tell landlord AC in bedroom broken since Sunday, can he send someone thursday or friday after 5"
     add("email", Prompts.build(QuickAction.EMAIL, email, emptyMap(), null, me))
@@ -123,6 +132,16 @@ class PromptCheckDump {
           "21/12/2026, 18:06 - Sara: Cash or card both fine\n"
       )
     steady("whatsapp-summary", com.offlineai.assistant.chat.AttachmentStore.withFiles("Sum up what I need to know from this group chat.", listOf("WhatsApp Chat with Building.txt" to whatsapp)))
+
+    calc("calc-fuel", "How much will petrol cost for a 250 km drive? My car uses 8 litres per 100 km and petrol is 2.95 a litre.")
+    calc("calc-prices", "Which is cheaper: 1.5 kg of rice for 12.50 or 5 kg for 39?")
+    calc("calc-gratuity", "What is my gratuity? Basic salary 9000 AED, I worked 4 years and 3 months.")
+    calc("calc-vat", "How much is 350 AED plus VAT?")
+    calc("calc-split", "Split a 480 AED dinner bill between 6 people with a 10% tip.")
+    calc("calc-loan", "What is the monthly payment on a 120000 AED car loan at 3.5% for 5 years?")
+    calc("calc-days", "How many days until 2027-03-20?")
+    calc("calc-words", "Write 2750.25 AED in words for a cheque.")
+    calc("calc-fuel-ar", "كم تكلفة البنزين لرحلة 300 كم إذا كانت السيارة تستهلك 7 لتر لكل 100 كم وسعر اللتر 2.85 درهم؟")
 
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
