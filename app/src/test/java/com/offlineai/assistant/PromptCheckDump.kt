@@ -171,6 +171,9 @@ class PromptCheckDump {
     calc("calc-zz-leave", "My flight is at 3 pm, I need 2 hours at the airport, when do I leave?")
     calc("calc-zz-afford", "A pizza costs 45 and I have 200, how many can I buy?")
     calc("calc-zz-weeks", "How many weeks between 2027-01-10 and 2027-03-25?")
+    calc("calc-zz-recipe", "A recipe for 4 people needs 300 g of rice, how much for 6 people?")
+    calc("calc-zz-change", "My electricity bill went from 420 to 510, what is the percentage increase?")
+    calc("calc-zz-original", "I paid 340 after a 15% discount, what was the full price?")
     calc("calc-zz-afford-ar", "معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟")
     calc("calc-zz-dollars-ar", "كم درهم 2500 دولار؟")
 

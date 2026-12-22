@@ -103,7 +103,10 @@ class WorkedOutTest {
   fun theNoteAsksForTheExactResult() {
     val note = WorkedOut.note(WorkedOut.find("How much is 350 AED plus VAT?")!!)
     assertTrue(note.contains("367.50 AED"))
-    assertTrue(note.contains("give this exact result"))
+    assertTrue(note.contains("give that exact figure first"))
+    val tip = WorkedOut.note(WorkedOut.find("What's 18% tip on 260 split between 4?")!!)
+    assertTrue(tip.contains("the answer is 76.70 each for 4:"))
+    assertTrue(WorkedOut.note(WorkedOut.find("A pizza costs 45 and I have 200, how many can I buy?")!!).contains("\"200 / 45\""))
     assertTrue(WorkedOut.note(WorkedOut.find("أي يوم يصادف 20 مارس 2030؟")!!).contains("answer in Arabic"))
     assertTrue(!note.contains("Arabic"))
   }
@@ -431,6 +434,74 @@ class WorkedOutTest {
     assertEquals(null, WorkedOut.find("My bag is 20 kg and the limit is 23 kg, how much over?"))
     assertEquals("4", result("وزن شنطتي 27 كيلو والحد المسموح 23 كيلو، كم الزيادة؟"))
     assertEquals("60", result("حقيبتي 31 كيلو والمسموح 30 كيلو والزيادة 60 درهم لكل كيلو، كم أدفع؟"))
+  }
+
+  @Test
+  fun recipesFuelStorageAndNamedPercents() {
+    assertEquals("450", result("A recipe for 4 people needs 300 g of rice, how much for 6 people?"))
+    assertEquals("375", result("The cake for 8 servings uses 250 g sugar, how much for 12 servings?"))
+    assertEquals("28", result("The car uses 8 litres per 100 km, how much fuel for 350 km?"))
+    assertEquals("27.3", result("My car does 6.5 l/100 km, how many litres for a 420 km trip?"))
+    assertEquals("81", result("My phone has 128 GB and 47 GB is used, how much is free?"))
+    assertEquals(null, WorkedOut.find("I have 1 TB and 380 GB used, how much is left?"))
+    assertTrue(result("My salary is 12000 AED and rent is 4500, what percent of my salary is rent?").startsWith("37.5%"))
+    assertTrue(result("My budget is 3000 and food is 900, what percentage of my budget goes on food?").startsWith("30%"))
+  }
+
+  @Test
+  fun changesTotalsOriginalPricesRatesAndExchange() {
+    assertEquals("120000", result("I pay 2500 AED a month for my car loan for 4 years, how much in total?"))
+    assertTrue(result("My electricity bill went from 420 to 510, what is the percentage increase?").startsWith("up 21.43%"))
+    assertTrue(result("My weight dropped from 92 kg to 84 kg, what percentage decrease?").startsWith("down 8.7%"))
+    assertEquals("1500", result("The price is 1200 after 20% discount, what was the original price?"))
+    assertEquals("400", result("I paid 340 after a 15% discount, what was the full price?"))
+    assertEquals("35", result("If 3 kg of apples cost 21 AED, how much do 5 kg cost?"))
+    assertEquals("31.5", result("2 litres cost 9 AED, how much for 7 litres?"))
+    assertEquals("40", result("I need to read 320 pages in 8 days, how many pages a day?"))
+    assertEquals("917.5", result("1 USD is 3.67 AED, how much is 250 USD?"))
+    assertEquals("2460", result("If 1 euro is 4.1 AED how much is 600 euro?"))
+  }
+
+  @Test
+  fun recipesRatesAndKiloPricesInArabic() {
+    assertEquals("450", result("وصفة لـ 4 أشخاص تحتاج 300 غرام أرز، كم أحتاج لـ 6 أشخاص؟"))
+    assertEquals("917.5", result("الدولار الواحد = 3.67 درهم، كم 250 دولار؟"))
+    assertEquals("2460", result("اليورو يساوي 4.1 درهم، كم 600 يورو؟"))
+    assertEquals("35", result("3 كيلو تفاح بـ 21 درهم، كم سعر 5 كيلو؟"))
+    assertTrue(result("كم دولار في 500 درهم").startsWith("136.15 USD"))
+  }
+
+  @Test
+  fun aDailyHabitWithAPriceInstalmentsGroupsMeetingsAndBattery() {
+    assertEquals("1080", result("I drink 3 coffees a day at 12 AED each, how much a month?"))
+    assertEquals("49", result("I sleep 7 hours a night, how many hours a week?"))
+    assertEquals("583.17", result("The TV is 3499 AED, if I pay in 6 instalments how much each month?"))
+    assertEquals("246.58", result("My rent is 7500 a month, how much is that per day?"))
+    assertTrue(result("There are 28 students and 4 groups, how many in each group?").startsWith("7"))
+    assertTrue(result("I have 3 meetings of 45 minutes and 2 of 30 minutes, how long in total?").startsWith("3 hours 15 minutes"))
+    assertTrue(result("My battery is at 35% and drops 10% an hour, how long until it is empty?").startsWith("3 hours 30 minutes"))
+    assertEquals("2032", result("I was born in 1992, when do I turn 40?"))
+    assertEquals("3499 / 6 = 583.17", shown("The TV is 3499 AED, if I pay in 6 instalments how much each month?"))
+  }
+
+  @Test
+  fun downPaymentsSpeedScoresWeeklyTotalsAndDaysFromToday() {
+    assertEquals("17000", result("A car costs 85000 and I pay 20% down, how much is the down payment?"))
+    assertTrue(result("If a train goes 300 km in 2.5 hours, what's its speed?").startsWith("120 km/h"))
+    assertTrue(result("I got 42 out of 50 in the test, what is my score in percent?").startsWith("84%"))
+    assertEquals("2600", result("If I save 50 AED a week, how much in a year?"))
+    assertTrue(result("The shirt was 150 now it's 105, what's the discount?").contains("30%"))
+    assertTrue(WorkedOut.find("How many days between today and 15 February?")!!.expression.lowercase().startsWith("how many days until"))
+  }
+
+  @Test
+  fun instalmentsHabitsRentSavingDownPaymentAndSpeedInArabic() {
+    assertEquals("583.17", result("سعر التلفزيون 3499 درهم، إذا دفعت على 6 أقساط كم القسط الشهري؟"))
+    assertEquals("1080", result("أشرب 3 قهوة في اليوم بسعر 12 درهم، كم في الشهر؟"))
+    assertEquals("246.58", result("إيجاري 7500 في الشهر، كم في اليوم؟"))
+    assertEquals("2600", result("أوفر 50 درهم في الأسبوع، كم في السنة؟"))
+    assertEquals("17000", result("سعر السيارة 85000 والدفعة الأولى 20%، كم الدفعة الأولى؟"))
+    assertTrue(result("قطار يقطع 300 كيلو في 2.5 ساعة، كم سرعته؟").startsWith("120 km/h"))
   }
 
   private fun shown(q: String): String = WorkedOut.shown(WorkedOut.find(q) ?: error("nothing found in: $q"))
