@@ -1,5 +1,7 @@
 package com.offlineai.assistant.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.offlineai.assistant.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -141,6 +143,8 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
         }
       }
 
+      FasterAnswersCard(app)
+
       UpdatesCard(app)
 
       Card(modifier = Modifier.fillMaxWidth()) {
@@ -178,5 +182,34 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
       },
       dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
     )
+  }
+}
+
+/** The "Faster answers" test switch. It is off until the person tries it on their phone. */
+@Composable
+private fun FasterAnswersCard(app: OfflineAiApp) {
+  val scope = rememberCoroutineScope()
+  var on by remember { mutableStateOf(app.engine.fasterAnswers) }
+  val unsupported = !on && app.engine.fasterAnswersUnsupported
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(
+        modifier =
+          Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch) { value ->
+            on = value
+            scope.launch { app.engine.setFasterAnswers(value) }
+          },
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(Modifier.weight(1f)) {
+          Text(stringResource(R.string.faster_answers), style = MaterialTheme.typography.titleMedium)
+          Text(stringResource(R.string.faster_answers_detail), style = MaterialTheme.typography.bodyMedium)
+        }
+        Switch(checked = on, onCheckedChange = null)
+      }
+      if (unsupported) {
+        Text(stringResource(R.string.faster_answers_unsupported), color = MaterialTheme.colorScheme.error)
+      }
+    }
   }
 }
