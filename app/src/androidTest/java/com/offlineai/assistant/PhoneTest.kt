@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import com.offlineai.assistant.ui.MESSAGE_BOX_TAG
 import androidx.compose.ui.test.hasAnyDescendant
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextInput
@@ -73,6 +77,8 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    com.offlineai.assistant.model.Device.mobileDataForTests = null
+    runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
     runBlocking { SEEDED.forEach { app.chats.delete(it) } }
@@ -133,6 +139,70 @@ class PhoneTest {
     }
   }
 
+  /** Every button can be read out by a screen reader, and the screens hold up at the largest text size. */
+  @Test fun buttonsHaveLabelsAtTheLargestTextSize() {
+    shell("settings put system font_scale 2.0")
+    try {
+      open()
+      waitForText("Welcome to Off-Grid AI")
+      checkLabels("the welcome screen")
+      picture("a1-welcome-largest-text")
+      scenario?.close()
+
+      withStandInModel()
+      useStandIn { ANSWER }
+      open()
+      val box = hasTestTag(MESSAGE_BOX_TAG)
+      waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+      checkLabels("the chat screen")
+      compose.onNode(box).performTextInput("What is the capital of the UAE?")
+      compose.onNodeWithContentDescription("Send").performClick()
+      waitForText("United Arab Emirates.")
+      checkLabels("an answer")
+      picture("a2-answer-largest-text")
+
+      compose.onNodeWithContentDescription("Chat history and settings").performClick()
+      waitForText("Settings and profile")
+      checkLabels("the side menu")
+      picture("a3-side-menu-largest-text")
+      compose.onNodeWithText("Settings and profile").performClick()
+      waitForText("Theme")
+      checkLabels("settings")
+      picture("a4-settings-largest-text")
+      compose.onNode(hasScrollAction()).performScrollToNode(hasText("Web search"))
+      checkLabels("settings, further down")
+    } finally {
+      shell("settings put system font_scale 1.0")
+    }
+  }
+
+  private fun shell(command: String) {
+    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close()
+    Thread.sleep(1_000)
+  }
+
+  /** Fails with where they are if any button on screen has no words a screen reader can say. */
+  private fun checkLabels(screen: String) {
+    compose.waitForIdle()
+    val missing =
+      compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { node ->
+        val c = node.config
+        // Off-screen parts of a scrolled screen have no size; they are checked once scrolled into view.
+        node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f &&
+        c.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty() &&
+          c.getOrNull(SemanticsProperties.Text).isNullOrEmpty() &&
+          c.getOrNull(SemanticsProperties.EditableText) == null &&
+          c.getOrNull(SemanticsProperties.StateDescription).isNullOrEmpty()
+      }
+    if (missing.isNotEmpty()) {
+      picture("failed-labels-" + screen.filter { it.isLetter() }.take(20))
+      throw AssertionError(
+        "Buttons with no label on $screen: " +
+          missing.joinToString { "${it.boundsInRoot} ${it.config}" }
+      )
+    }
+  }
+
   @Test fun firstLaunchOffersTheDownload() {
     open()
     waitForText("Welcome to Off-Grid AI")
@@ -164,6 +234,44 @@ class PhoneTest {
     compose.onNodeWithContentDescription("Close find").performClick()
     compose.waitForIdle()
     assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
+  /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  @Test fun mobileDataDownloadAsksFirstWithTheSize() {
+    com.offlineai.assistant.model.Device.mobileDataForTests = true
+    open()
+    waitForText("Welcome to Off-Grid AI")
+    // Without this, Android 13 and later would ask about notifications first.
+    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+      "pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS"
+    ).close()
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).performScrollTo().performClick()
+    waitForText("Use mobile data?")
+    val size = com.offlineai.assistant.model.Device.formatSize(Models.E2B.sizeBytes)
+    compose.onNodeWithText("This download is $size", substring = true).assertExists()
+    compose.onNodeWithText("Download on mobile data").assertExists()
+    compose.onNodeWithText("Wait for Wi-Fi").assertExists()
+    picture("m1-mobile-data-question")
+    // Closing the question without choosing must not start a download.
+    InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    compose.waitForIdle()
+    assertTrue("Question should have closed", compose.onAllNodes(hasText("Use mobile data?")).fetchSemanticsNodes().isEmpty())
+    val work = androidx.work.WorkManager.getInstance(app)
+      .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
+    assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
+  /** The faster answers switch is off at first, and turning it on is kept. */
+  @Test fun fasterAnswersSwitchIsOffUntilTurnedOn() {
+    withStandInModel()
+    useStandIn { "Noted." }
+    open()
+    waitOrFail("the model name") { shows("Gemma 4 E2B") }
+    compose.onNode(hasText("Gemma 4 E2B", substring = true) and hasClickAction()).performClick()
+    waitForText("AI model")
+    compose.onNode(hasScrollAction()).performScrollToNode(hasText("Faster answers (test)"))
+    assertFalse(app.engine.fasterAnswers)
+    compose.onNode(hasText("Faster answers (test)", substring = true) and hasClickAction()).performClick()
+    compose.waitForIdle()
+    waitOrFail("faster answers turned on") { app.engine.fasterAnswers }
+    picture("f1-faster-answers-on")
   }
 
   @Test fun chatScreenMenuThemeAndSettings() {
@@ -297,6 +405,36 @@ class PhoneTest {
       compose.onAllNodes(hasText("United Arab Emirates.", substring = true)).fetchSemanticsNodes().size == 2
     }
     assertFalse(keyboardShowing())
+  }
+
+  @Test fun aLongChatRemembersHowItStarted() {
+    withStandInModel()
+    useStandIn { prompt ->
+      if (prompt.startsWith("Below is the earlier part")) "They are planning a trip to Oman in March."
+      else "Noted."
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    // The model sees the last four questions and answers; the sixth question pushes the first out.
+    for (n in 1..6) {
+      compose.onNode(box).performTextInput(if (n == 1) "I'm going to Oman in March" else "Question $n")
+      compose.onNodeWithContentDescription("Send").performClick()
+      // Older answers scroll out of sight, so count the answers in the saved chat.
+      waitOrFail("answer $n") {
+        val chat = app.chats.summaries.value.firstOrNull()?.id?.let { runBlocking { app.chats.load(it) } }
+        chat?.messages?.count { it.text == "Noted." } == n && compose.onAllNodes(hasText("Noted.")).fetchSemanticsNodes().isNotEmpty()
+      }
+    }
+    val id = app.chats.summaries.value.first().id
+    val saved = runBlocking { app.chats.load(id) }!!
+    val earlier = runBlocking { app.chats.loadEarlier(id) }
+    assertNotNull("A summary of the start of the chat should be kept", earlier)
+    assertEquals(saved.messages[1].id, earlier!!.coversId)
+    assertTrue(app.engine.standInSystemForTests.orEmpty().contains("trip to Oman in March"))
+    // Deleting the chat deletes its summary too.
+    runBlocking { app.chats.delete(id) }
+    assertNull(runBlocking { app.chats.loadEarlier(id) })
   }
 
   @Test fun answerKeepsGoingWhileTheAppIsInTheBackground() {

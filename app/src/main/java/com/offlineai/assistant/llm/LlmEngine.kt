@@ -9,6 +9,8 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
@@ -77,6 +79,10 @@ class LlmEngine(private val appContext: Context) {
   @Volatile private var standIn: ((String) -> String)? = null
   @Volatile private var standInStopped = false
 
+  /** Tests only: the instructions the stand-in was last given, to check what the model would see. */
+  @Volatile var standInSystemForTests: String? = null
+    private set
+
   /** Tests only; see [standIn]. Pass null to go back to the real model. */
   suspend fun useStandInForTests(modelId: String, answer: ((String) -> String)?) {
     // Waits for a load that is already under way, so it can't overwrite the state set here.
@@ -128,7 +134,8 @@ class LlmEngine(private val appContext: Context) {
         }
 
         var lastError: Throwable? = null
-        for (useGpu in backendsToTry()) {
+        val wantFaster = fasterAnswers
+        for (useGpu in backendsToTry()) for (faster in FasterAnswers.attempts(wantFaster)) {
           try {
             if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, true).commit()
             val created =
@@ -141,6 +148,9 @@ class LlmEngine(private val appContext: Context) {
                   audioBackend = if (withAudio) Backend.CPU() else null,
                   maxNumTokens = contextTokens,
                   maxNumImages = 1,
+                  // Guesses a few words ahead and checks them in one step; off unless switched on.
+                  speculativeDecodingConfig =
+                    if (faster) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null,
                 )
               )
             try {
@@ -150,15 +160,20 @@ class LlmEngine(private val appContext: Context) {
               throw t
             }
             engine = created
+            fasterInUse = faster
+            if (wantFaster && !faster) {
+              // This model or phone can't use it; switch it back off and say so in Settings.
+              prefs.edit().putBoolean(KEY_FASTER, false).putBoolean(KEY_FASTER_UNSUPPORTED, true).commit()
+            }
             loadedModelId = spec.id
             hearsAudio = withAudio
             if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
             _state.value = State.Ready(spec.id, useGpu)
-            Log.i(TAG, "Model ${spec.id} loaded on ${if (useGpu) "GPU" else "CPU"}")
+            Log.i(TAG, "Model ${spec.id} loaded on ${if (useGpu) "GPU" else "CPU"}, faster answers $faster")
             return@withContext
           } catch (t: Throwable) {
             lastError = t
-            Log.w(TAG, "Could not load on ${if (useGpu) "GPU" else "CPU"}: ${t.message}")
+            Log.w(TAG, "Could not load on ${if (useGpu) "GPU" else "CPU"} (faster answers $faster): ${t.message}")
           } finally {
             if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, false).commit()
           }
@@ -183,6 +198,24 @@ class LlmEngine(private val appContext: Context) {
       prefs.edit().putInt(KEY_GPU_CRASHES, crashes).putBoolean(KEY_GPU_ATTEMPT, false).commit()
     }
     return if (prefs.getInt(KEY_GPU_CRASHES, 0) >= 2) listOf(false) else listOf(true, false)
+  }
+
+  /** The "Faster answers" test switch on the AI model screen. Off by default. */
+  val fasterAnswers: Boolean
+    get() = prefs.getBoolean(KEY_FASTER, false)
+
+  /** True when the switch was on but the model could not start with it, so it was turned off. */
+  val fasterAnswersUnsupported: Boolean
+    get() = prefs.getBoolean(KEY_FASTER_UNSUPPORTED, false)
+
+  /** True when the loaded model is using faster answers right now. */
+  @Volatile var fasterInUse: Boolean = false
+    private set
+
+  /** Turns faster answers on or off. The model starts again with it the next time it is needed. */
+  suspend fun setFasterAnswers(on: Boolean) {
+    prefs.edit().putBoolean(KEY_FASTER, on).putBoolean(KEY_FASTER_UNSUPPORTED, false).commit()
+    unload()
   }
 
   /** Lets the person try the faster GPU mode again after it was switched off. */
@@ -250,6 +283,7 @@ class LlmEngine(private val appContext: Context) {
     standIn?.let { answer ->
       lock.withLock {
         standInStopped = false
+        standInSystemForTests = systemPrompt
         for ((i, word) in answer(prompt).split(" ").withIndex()) {
           if (standInStopped) break
           delay(STAND_IN_WORD_MS)
@@ -351,5 +385,7 @@ class LlmEngine(private val appContext: Context) {
     private const val THOUGHT_CHANNEL = "thought"
     private const val KEY_GPU_ATTEMPT = "gpu_attempt_in_progress"
     private const val KEY_GPU_CRASHES = "gpu_crashes"
+    private const val KEY_FASTER = "faster_answers"
+    private const val KEY_FASTER_UNSUPPORTED = "faster_answers_unsupported"
   }
 }

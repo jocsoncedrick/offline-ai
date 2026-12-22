@@ -867,7 +867,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             if (mine == generation) _status.value = null
           }
           if (stopped.get()) throw Stopped()
-          val history = buildHistory(earlier, Prompts.estimateTokens(finalPrompt))
+          val promptTokens = Prompts.estimateTokens(finalPrompt)
+          var pick = buildHistory(earlier, promptTokens)
+          // A long chat's older messages no longer fit, so the model gets a summary of them.
+          var earlierNote = ""
+          if (pick.dropped.isNotEmpty()) {
+            pick = buildHistory(earlier, promptTokens + EarlierChat.RESERVE_TOKENS)
+            val summary = earlierSummary(answeringChatId, pick.dropped, mine, stopped)
+            if (summary != null) earlierNote = EarlierChat.systemLine(summary)
+            else pick = buildHistory(earlier, promptTokens)
+          }
+          val history = pick.turns
           val tools = buildList {
             if (usesCalculator) {
               add(tool(CalculatorTool { expression, result -> calculations.add("$expression = $result") }))
@@ -910,7 +920,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
           }
           val base =
-            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition()
+            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition() +
+              earlierNote
           val system =
             base + (if (usesCalculator) AppConfig.CALCULATOR_PROMPT else "") +
               (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
@@ -1194,12 +1205,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private fun answerTokens(): Int =
     if (_thinkHarder.value) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS
 
+  /** The earlier messages the model is shown, and the older pairs that no longer fit. */
+  private class HistoryPick(val turns: List<Turn>, val dropped: List<EarlierChat.Pair>)
+
   /**
    * Picks the last few question-and-answer pairs to remind the model of, as long
-   * as they fit in the space left over after the new message.
+   * as they fit in the space left over after the new message. The older pairs are
+   * returned too, so they can be summed up (see [EarlierChat]).
    */
-  private fun buildHistory(earlier: List<ChatMessage>, promptTokens: Int): List<Turn> {
-    val pairs = mutableListOf<Pair<Turn, Turn>>()
+  private fun buildHistory(earlier: List<ChatMessage>, promptTokens: Int): HistoryPick {
+    class Found(val asked: Turn, val replied: Turn, val plain: EarlierChat.Pair)
+    val pairs = mutableListOf<Found>()
     var i = 0
     while (i < earlier.size - 1) {
       val question = earlier[i]
@@ -1217,7 +1233,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               ),
               question.attachments,
             )
-          pairs.add(Turn(true, asked) to Turn(false, reply.text))
+          pairs.add(
+            Found(Turn(true, asked), Turn(false, reply.text), EarlierChat.Pair(reply.id, question.text, reply.text))
+          )
         }
         i += 2
       } else {
@@ -1225,15 +1243,58 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       }
     }
     var budget = maxPromptTokens() - promptTokens
-    val chosen = ArrayDeque<Turn>()
-    for ((asked, replied) in pairs.takeLast(AppConfig.CONTEXT_TURNS).reversed()) {
-      val cost = Prompts.estimateTokens(asked.text) + Prompts.estimateTokens(replied.text)
+    var kept = 0
+    for (p in pairs.takeLast(AppConfig.CONTEXT_TURNS).reversed()) {
+      val cost = Prompts.estimateTokens(p.asked.text) + Prompts.estimateTokens(p.replied.text)
       if (cost > budget) break
       budget -= cost
-      chosen.addFirst(replied)
-      chosen.addFirst(asked)
+      kept++
     }
-    return chosen.toList()
+    val chosen = pairs.takeLast(kept)
+    return HistoryPick(
+      chosen.flatMap { listOf(it.asked, it.replied) },
+      pairs.dropLast(kept).map { it.plain },
+    )
+  }
+
+  /**
+   * The summary of a long chat's older messages, brought up to date with the pairs that have
+   * dropped out of view since it was last written. Returns null if there is none to give.
+   */
+  private suspend fun earlierSummary(
+    chatId: String,
+    dropped: List<EarlierChat.Pair>,
+    mine: Int,
+    stopped: AtomicBoolean,
+  ): String? {
+    val saved = repository.loadEarlier(chatId)
+    val usable = saved?.takeIf { EarlierChat.buildsOn(it, dropped) }
+    val add = EarlierChat.toAdd(saved, dropped)
+    if (add.isEmpty()) return usable?.text
+    if (stopped.get()) throw Stopped()
+    if (mine == generation) _status.value = words(R.string.remembering_earlier)
+    val out = StringBuilder()
+    try {
+      engine.generate(
+        EarlierChat.SYSTEM,
+        emptyList(),
+        EarlierChat.prompt(usable?.text, add),
+        emptyList(),
+        maxTokens = EarlierChat.SUMMARY_TOKENS,
+      ) { piece -> synchronized(out) { out.append(piece) } }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (t: Throwable) {
+      // Without a fresh summary the answer still comes, just without the older messages.
+      if (mine == generation) _status.value = null
+      return usable?.text
+    }
+    if (mine == generation) _status.value = null
+    if (stopped.get()) throw Stopped()
+    val text = EarlierChat.clean(synchronized(out) { out.toString() })
+    if (text.isBlank()) return usable?.text
+    repository.saveEarlier(chatId, EarlierChat.Saved(dropped.last().replyId, text))
+    return text
   }
 
   private fun describeProblem(t: Throwable): String {

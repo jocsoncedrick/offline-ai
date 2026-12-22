@@ -218,7 +218,7 @@
     <string name="try_again">Try again</string>
     <string name="downloaded_checked">Downloaded and checked.</string>
     <string name="use_mobile_title">Use mobile data?</string>
-    <string name="use_mobile_text">You are not on Wi-Fi. This download is %1$s. On mobile data it may use up your data allowance or cost money.</string>
+    <string name="use_mobile_text">You are not on Wi-Fi. This download is %1$s. On mobile data it may use up your data allowance or cost money. The app asks every time before it downloads on mobile data.</string>
     <string name="download_mobile">Download on mobile data</string>
     <string name="wait_wifi">Wait for Wi-Fi</string>
     <string name="progress">%1$s of %2$s (%3$s%%)</string>
@@ -235,7 +235,7 @@
     <string name="welcome_title">Welcome to Off-Grid AI</string>
     <string name="welcome_text">Off-Grid AI is a private assistant that runs on your phone. After a one-time setup it works without the internet, and your chats never leave this phone.</string>
     <string name="one_time_download">One-time download</string>
-    <string name="one_time_text">The app needs to download its AI model once. The file is %1$s, so Wi-Fi is best. You can pause and continue later, and the download keeps going if you leave the app.</string>
+    <string name="one_time_text">The app needs to download its AI model once. The file is %1$s, so Wi-Fi is best. On mobile data the app asks first and shows the size. You can pause and continue later, and the download keeps going if you leave the app.</string>
     <string name="free_space">Free space on this phone: %1$s</string>
     <string name="low_ram">This phone has less than 8 GB of memory. Off-Grid AI may run slowly or may not work on it.</string>
     <string name="please_remember">Please remember</string>
@@ -415,6 +415,7 @@
     <string name="audio_cut">%1$s is longer than %2$s minutes, so the AI will listen to its first %2$s minutes only.</string>
     <string name="describe_audio">Write out what is said in this recording, then sum it up in a few lines.</string>
     <string name="one_recording">You can attach one sound recording at a time. Remove the first one to use another.</string>
+    <string name="remembering_earlier">Remembering the start of this chat…</string>
     <string name="getting_ready_to_listen">Getting ready to listen…</string>
     <string name="audio_not_supported">This AI model can\'t listen to recordings. Try a Gemma 4 model, or type what was said.</string>
     <string name="attached_recording">Attached recording</string>
@@ -548,4 +549,7 @@
     <string name="find_older">Earlier match</string>
     <string name="find_newer">Later match</string>
     <string name="find_close">Close find</string>
+    <string name="faster_answers">Faster answers (test)</string>
+    <string name="faster_answers_detail">The AI guesses a few words ahead and checks them, which can make answers quicker. It is new and not yet tried on your phone, so it is off by default. Switch it off if answers get worse or the app slows down.</string>
+    <string name="faster_answers_unsupported">This AI model could not start with faster answers, so the switch was turned back off.</string>
 </resources>
