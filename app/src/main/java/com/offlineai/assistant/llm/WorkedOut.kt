@@ -476,7 +476,9 @@ object WorkedOut {
     if (LEFT_ASK.containsMatchIn(t)) {
       INCOME_FIRST.find(t)?.let { first ->
         val rest = t.substring(first.range.last + 1)
-        val costs = Regex("(?i)[a-z]+\\s*(?:is|of|:)?\\s*(?:aed\\s*)?($NUM)").findAll(rest)
+        // "I earn 45 an hour for 160 hours and spend 500" is pay first: that is left to the pay sums.
+        val hourly = Regex("(?i)^\\s*(?:aed|dirhams?|dhs)?\\s*(?:an?|per|each|every)\\s+(?:hour|day|week)\\b|\\d\\s*(?:hours?|hrs?|days?|weeks?)\\b").containsMatchIn(rest)
+        val costs = if (hourly) emptyList() else Regex("(?i)[a-z]+\\s*(?:is|of|:)?\\s*(?:aed\\s*)?($NUM)").findAll(rest)
           .map { it.groupValues[1].replace(",", "") }.toList()
         if (costs.size >= 2 && costs.size <= 12) return "${first.groupValues[1].replace(",", "")} - " + costs.joinToString(" - ")
       }
