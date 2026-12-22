@@ -32,6 +32,8 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Several monthly bills added up for a year.
+      Regex("كم\\s+(?:المجموع|الإجمالي|الاجمالي|المجموع\\s+الكلي)\\s+(?:في|بال|كل)\\s*(?:ال)?سنة") to " total a year ",
       // Hours worked less a break, months to clear a debt and a taxi's price per km before its starting charge.
       Regex("(?:اشتغلت|عملت|دوامي|الدوام|شفتي|نوبتي|أشتغل|اشتغل)\\s+من\\s+(?=\\d)") to " worked from ",
       Regex("مع\\s+(?:استراحة|استراحه|بريك|راحة)\\s+(?:غداء\\s+|الغداء\\s+)?(?:لمدة\\s+|مدتها\\s+)?(?:ساعة|ساعه)") to " with a 1 hour break ",
@@ -540,7 +542,7 @@ object WorkedOut {
 
   /** "3499 AED in 6 instalments, how much each month?" is "3499 / 6". */
   private val INSTALMENTS =
-    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(?:in|over|into|by|with)\\s+(\\d+)\\s+(?:equal\\s+)?(?:instal?lments?|monthly payments|payments|cheques|checks|post-dated cheques)\\b")
+    Regex("(?i)($NUM)\\s*(?:aed|dhs|dirhams?)?\\b[^?!\\d]{0,40}?\\b(?:in|over|into|by|with|pay|paying|split into)\\s+(\\d+)\\s+(?:equal\\s+|monthly\\s+)?(?:instal?lments?|monthly payments|payments|cheques|checks|post-dated cheques)\\b")
 
   /** "28 students and 4 groups, how many in each group?" is 28 shared into 4. */
   private val INTO_GROUPS =
@@ -738,6 +740,15 @@ object WorkedOut {
   /** A break taken off the hours worked: "with a 1 hour break", "minus a 45 minute lunch break". */
   private val BREAK =
     Regex("(?i)\\b(?:with|minus|less|including|and|excluding)\\s+(?:a\\s+|an\\s+)?(?:(half an|an|\\d+(?:\\.\\d+)?)[\\s-]*(hours?|hrs?|h)(?:\\s*(?:and\\s+)?(\\d{1,2})[\\s-]*(?:minutes?|mins?))?|(\\d{1,3})[\\s-]*(?:minutes?|mins?))[\\s-]+(?:lunch\\s+|tea\\s+|prayer\\s+|unpaid\\s+)?break\\b")
+
+  /** Several monthly costs added up: "Netflix 39 a month, Spotify 22 a month, total a year?". */
+  private val MONTHLY_ITEM =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a|per|/|each|every)\\s+month\\b")
+  private val ADD_UP_ASK = Regex("(?i)\\b(?:total|altogether|in all|all together|add up|combined|how much (?:in|a|per|for)\\b)")
+  /** Two pack sizes and prices: "a 2 kg bag is 18.50 and a 5 kg bag is 39.75, which is cheaper?". */
+  private val PACK_SIZE_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(kg|kilos?|g|grams?|litres?|liters?|l|ml|rolls?|pieces?|pcs)\\b[^\\d?!]{0,30}?\\b(?:is|are|for|at|costs?|=)\\s*(?:aed\\s*)?($NUM)(?!\\s*(?:kg|kilos?|g|grams?|litres?|liters?|l|ml|rolls?|pieces?|pcs)\\b)")
+  private val CHEAPER_ASK = Regex("(?i)\\b(?:cheaper|better value|better deal|best value|best deal|which is better|which one is better|good deal)\\b")
 
   private val FROM_TO_TIME =
     Regex("(?i)\\bfrom\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\s+(?:to|until|till)\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))")
@@ -1015,6 +1026,19 @@ object WorkedOut {
     var t = text
     t = RATE_THEN_BASE.replace(t) { m -> "${m.groupValues[3]} AED plus ${m.groupValues[1]} per ${m.groupValues[2]}" }
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
+    if (ADD_UP_ASK.containsMatchIn(t) && !t.contains("%")) {
+      val items = MONTHLY_ITEM.findAll(t).toList()
+      if (items.size >= 2 && Regex(NUM).findAll(t).count() == items.size) {
+        val sum = items.joinToString(" + ") { it.groupValues[1].replace(",", "") }
+        return if (Regex("(?i)\\b(?:a|per|in a|each|every|one)\\s+year\\b|yearly|annual").containsMatchIn(t)) "($sum) * 12" else sum
+      }
+    }
+    if (CHEAPER_ASK.containsMatchIn(t)) {
+      val packs = PACK_SIZE_PRICE.findAll(t).toList()
+      if (packs.size >= 2 && Regex(NUM).findAll(t).count() == packs.size * 2) {
+        return "compare " + packs.joinToString(" and ") { "${it.groupValues[1]} ${it.groupValues[2]} for ${it.groupValues[3].replace(",", "")}" }
+      }
+    }
     if (LEFT_ASK.containsMatchIn(t)) PERCENTS_OFF_BASE.find(t)?.let { m ->
       val shares = Regex("(?i)($NUM)\\s*%").findAll(m.groupValues[2]).map { it.groupValues[1] }.toList()
       if (shares.isNotEmpty() && Regex(NUM).findAll(m.groupValues[2]).count() == shares.size) {
@@ -1483,7 +1507,7 @@ object WorkedOut {
     t = SPLIT_NOUN.replace(t, "split $1 $2")
     // "convert 180 C to F for my oven" is "convert 180 C to F".
     t = TRAILING_PURPOSE.replace(t, "")
-    if (HOW_LONG.containsMatchIn(t)) {
+    if (HOW_LONG.containsMatchIn(t) || HOURS_ASK.containsMatchIn(t)) {
       SLEEP_WAKE.find(t)?.let { m -> return "how long from ${m.groupValues[1].trim()} to ${m.groupValues[2].trim()}" }
     }
     t = AVERAGE_NOUN.replace(t) { "${it.groupValues[1]} of" }

@@ -726,6 +726,17 @@ class WorkedOutTest {
     assertEquals("14", r("علي دين 6000 وأدفع 450 في الشهر، كم شهر حتى أخلص؟"))
     assertEquals("16", r("عندي قرض 24000 وأسدد 1500 كل شهر، كم شهر أحتاج؟"))
     assertEquals("32.58", r("التاكسي 1.97 درهم لكل كيلو زائد 5 درهم فتح العداد، كم لمسافة 14 كم؟"))
+    // Several monthly bills added up (once read as the last bill alone), two pack sizes compared, sleep and instalments.
+    assertEquals("864", r("Netflix 39 a month, Spotify 22 a month, iCloud 11 a month, total a year?"))
+    assertEquals("539", r("My phone bill is 150 a month and internet 389 a month, how much in total?"))
+    assertTrue(r("A 2 kg bag of rice is 18.50 and a 5 kg bag is 39.75, which is cheaper per kg?").startsWith("Cheapest: 5 kg for 39.75"))
+    assertTrue(r("1 litre of milk for 6.50 or 2 litres for 11.75, which is better value?").startsWith("Cheapest: 2 litres for 11.75"))
+    assertTrue(r("If I sleep at 11:30 pm and wake up at 6:15 am, how much sleep?").startsWith("6 hours 45 minutes"))
+    assertTrue(r("I went to bed at 10:45 pm and woke up at 7 am, how many hours did I sleep?").startsWith("8 hours 15 minutes"))
+    assertEquals("358.25", r("A phone costs 4299, I pay 12 monthly instalments, how much each?"))
+    assertEquals("864", r("نتفليكس 39 في الشهر وسبوتيفاي 22 في الشهر وآي كلاود 11 في الشهر، كم المجموع في السنة؟"))
+    assertTrue(r("كيس رز 2 كيلو بـ 18.50 وكيس 5 كيلو بـ 39.75، أيهما أرخص؟").startsWith("Cheapest: 5 kg for 39.75"))
+    assertTrue(r("نمت الساعة 11:30 مساءً وصحيت الساعة 6:15 صباحاً، كم ساعة نمت؟").startsWith("6 hours 45 minutes"))
     // Ratio splits, pace, height, monthly or yearly and sharing out, asked in Arabic.
     assertEquals("900 and 1500 (2400 in the ratio 3:5)", r("قسم 2400 بنسبة 3:5"))
     assertEquals("600 and 300 (900 in the ratio 2:1)", r("وزع 900 بين علي وسارة بنسبة 2 إلى 1"))
