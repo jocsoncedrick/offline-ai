@@ -69,9 +69,13 @@ class ChatRepository(context: Context) {
           .orEmpty()
           .mapNotNull { f ->
             try {
-              val o = JSONObject(f.readText())
-              val id = o.getString("id")
-              ChatSummary(id, o.optString("title", "Chat"), o.optLong("updatedAt"), id in pinned)
+              // Only the start of each chat is read; a file saved some other way is read whole.
+              val head =
+                f.bufferedReader().use { ChatHead.read(it) }
+                  ?: JSONObject(f.readText()).let { o ->
+                    ChatHead.Head(o.getString("id"), o.optString("title", "Chat"), o.optLong("updatedAt"))
+                  }
+              ChatSummary(head.id, head.title, head.updatedAt, head.id in pinned)
             } catch (e: Exception) {
               Log.w(TAG, "Skipping unreadable chat file ${f.name}")
               null
