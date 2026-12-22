@@ -167,13 +167,18 @@ class AttachmentStore(private val context: Context) {
               val chat = WhatsAppText.compact(decoded)
               if (chat.isBlank()) decoded.take(MAX_TEXT_CHARS) else chat.take(MAX_TEXT_CHARS)
             }
+            // Subtitles (.srt, .vtt): the spoken words without cue numbers and timings.
+            SubtitleText.isSubtitles(decoded) -> {
+              val words = SubtitleText.compact(decoded)
+              if (words.isBlank()) decoded.take(MAX_TEXT_CHARS) else words.take(MAX_TEXT_CHARS)
+            }
             else -> decoded.take(MAX_TEXT_CHARS)
           }
         if (text.isBlank()) return@withContext AttachResult.Problem(say(R.string.attach_empty, name))
         val plain =
           !PageText.isSavedPage(name, decoded) && !RtfText.isRtf(decoded) &&
             !CalendarText.isCalendar(decoded) && !CalendarText.isContact(decoded) &&
-            !WhatsAppText.isChat(decoded)
+            !WhatsAppText.isChat(decoded) && !SubtitleText.isSubtitles(decoded)
         val cut =
           raw.size >= MAX_FILE_BYTES ||
             (if (plain) decoded.length > MAX_TEXT_CHARS
