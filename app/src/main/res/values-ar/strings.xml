@@ -284,6 +284,7 @@
     <string name="copy">نسخ</string>
     <string name="edit_ask_again">تعديل والسؤال مجددًا</string>
     <string name="save_as_template">حفظ كقالب</string>
+    <string name="calculator_got">**نتيجة الآلة الحاسبة: %1$s**، وهي تختلف عن الإجابة أدناه.</string>
     <string name="by_calculator">حُسبت بالآلة الحاسبة</string>
     <string name="stopped">متوقف</string>
     <string name="continue_answer">متابعة</string>

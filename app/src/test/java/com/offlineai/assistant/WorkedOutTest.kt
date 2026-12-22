@@ -601,4 +601,23 @@ class WorkedOutTest {
     assertTrue(result("How many 330 ml cans make 2 litres?").startsWith("7"))
     assertTrue(result("A 2 bedroom flat costs 95000 a year paid in 4 cheques, how much is each cheque?").startsWith("23750"))
   }
+
+  @Test
+  fun answersThatLeaveOutTheWorkedOutFigureAreNoticed() {
+    val kilo = WorkedOut.find("How much is 1 kg of mangoes if 250 g costs 6 AED?")!!
+    assertTrue(WorkedOut.differs(kilo, "The calculate tool says: (250 / 1000) * 6 = 1.56 a kg"))
+    assertTrue(!WorkedOut.differs(kilo, "1 kg of mangoes costs 24 AED."))
+    assertTrue(!WorkedOut.differs(kilo, "1 kg of mangoes costs 24.00 AED."))
+    val pack = WorkedOut.find("A pack of 24 bottles costs 18 AED, what is the price per bottle?")!!
+    assertTrue(WorkedOut.differs(pack, "3 * 4 = 12.0 AED per bottle"))
+    assertTrue(WorkedOut.differs(pack, "Each bottle is about 1 AED."))
+    assertTrue(!WorkedOut.differs(pack, "Each bottle costs 0.75 AED."))
+    val minus = WorkedOut.find("What is 1500 minus 18%?")!!
+    assertTrue(!WorkedOut.differs(minus, "1500 minus 18% is 1,230."))
+    assertTrue(WorkedOut.differs(minus, "1500 minus 18% is 1,482."))
+    // Arabic digits count too.
+    assertTrue(!WorkedOut.differs(minus, "الناتج ١٢٣٠"))
+    // Nothing to compare with: an empty answer, or a time of day.
+    assertTrue(!WorkedOut.differs(minus, ""))
+  }
 }

@@ -1151,6 +1151,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           CorrectedText.dropUnchanged(synchronized(written) { written.toString() }.trim()).let { answer ->
             val note = saidNote
             if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
+          }.let { answer ->
+            // The model sometimes works the sum out again and gets it wrong, so say what the calculator got.
+            val sum = workedOut
+            if (sum != null && !stopped.get() && com.offlineai.assistant.llm.WorkedOut.differs(sum, answer)) {
+              words(R.string.calculator_got, com.offlineai.assistant.llm.WorkedOut.differsFigure(sum)) + "\n\n" + answer
+            } else {
+              answer
+            }
           }
         val thought = synchronized(thinking) { thinking.toString() }.trim()
         val now = System.currentTimeMillis()
