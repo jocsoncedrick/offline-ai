@@ -32,6 +32,7 @@ class WorkedOutTest {
     assertEquals("34.5", result("What's 15% of 230?"))
     assertEquals("65", result("What is 100 - 35?"))
     assertTrue(result("Convert 5 miles to km please").endsWith("km"))
+    assertTrue(result("How old am I if I was born on 1990-05-14?").contains("years"))
   }
 
   @Test
