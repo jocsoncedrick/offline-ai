@@ -161,7 +161,7 @@ object WorkedOut {
       Regex("(\\d)\\s+(?:ناقص|منها|سالب)\\s+(?=\\d)") to "$1 minus ",
       // Adding a percent, a difference, people sharing a bill, a kilo's price from grams and months of a plan.
       Regex("(?:أضف|اضف|أضيف|اضيف|زد)\\s+(\\d[\\d,.]*)\\s*%\\s*(?:إلى|الى|على|ل)\\s*(?=\\d)") to " add $1% to ",
-      Regex("(?:ال)?فرق\\s+بين\\s+(\\d[\\d,.]*)\\s*(%?)\\s*(?:درهم|دراهم)?\\s+و\\s*(\\d[\\d,.]*)") to " difference between $1$2 and $3",
+      Regex("(?:ال)?فرق\\s+بين\\s+(\\d[\\d,.]*)\\s*(%?)\\s*(?:درهم|دراهم)?\\s+و\\s*(\\d[\\d,.]*)\\s*(%?)") to " difference between $1$2 and $3$4 ",
       Regex("(\\d+)\\s+(?:أشخاص|اشخاص|أصدقاء|اصدقاء|زملاء)\\s+(?:يتقاسمون|يتشاركون|يقسمون|يتقسمون)\\s+(?:(?:ال)?(?:إيجار|ايجار|فاتورة|مبلغ|حساب)\\s+)?(\\d[\\d,.]*)") to " $1 people share $2 ",
       Regex("اشتراك\\s+(?:ب\\s*)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:لمدة|ل|على)\\s*(\\d+)\\s*(?:شهر|شهرا|أشهر|اشهر|شهور)") to " $2 months of a $1 subscription ",
       Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
@@ -269,8 +269,17 @@ object WorkedOut {
     run {
       // A flight's landing time is by the clock where it left; the local time there may differ.
       val sum = Regex("(?i)\\b\\d{1,2}(?::\\d{2})?(?: [ap]m)? \\+ ").containsMatchIn(r.expression) || Regex("(?i)\\bleaves at\\b").containsMatchIn(english)
+      val plain = Regex("^-?\\d+(?:\\.\\d+)?$").matches(r.result)
+      val points = PERCENT_POINTS.find(english)
+      val part = if (WHOLE_ASK.containsMatchIn(english)) PART_PRICE.find(english) else null
       if (FLIGHT.containsMatchIn(question) && sum && Regex("(?i)\\b[ap]m\\b|:\\d{2}").containsMatchIn(r.result)) {
         r.copy(result = "${r.result} by the clock where it left (the local time where it lands may differ)")
+      } else if (points != null && plain) {
+        // "5" alone reads as 5%, which is not what the gap between two percents is.
+        r.copy(result = "${r.result} percentage points (from ${points.groupValues[1]}% to ${points.groupValues[2]}%)")
+      } else if (part != null && plain) {
+        val whole = if (part.groupValues[2].lowercase().startsWith("g")) "kg" else "litre"
+        r.copy(result = "${r.result} a $whole (${part.groupValues[3]} for ${part.groupValues[1]} ${part.groupValues[2]})")
       } else {
         r
       }

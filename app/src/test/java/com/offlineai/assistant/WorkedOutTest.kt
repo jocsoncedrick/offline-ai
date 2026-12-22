@@ -564,9 +564,9 @@ class WorkedOutTest {
 
   @Test
   fun percentagePointsPerItemTotalsAndPricesForAWholeKilo() {
-    assertTrue(result("What's the difference between 20% and 25%?").startsWith("5"))
+    assertEquals("5 percentage points (from 20% to 25%)", result("What's the difference between 20% and 25%?"))
     assertTrue(result("3.5 m of fabric at 22 per metre, how much?").startsWith("77"))
-    assertTrue(result("How much is 1 kg of mangoes if 250 g costs 6 AED?").startsWith("24"))
+    assertEquals("24 a kg (6 for 250 g)", result("How much is 1 kg of mangoes if 250 g costs 6 AED?"))
     assertTrue(result("I need 2.5 litres of paint per room and have 4 rooms, how many litres?").startsWith("10"))
   }
 
@@ -575,6 +575,8 @@ class WorkedOutTest {
     assertTrue(result("كم 1500 ناقص 18%؟").startsWith("1230"))
     assertTrue(result("أضف 15% إلى 800").startsWith("920"))
     assertTrue(result("ما الفرق بين 4500 و 3875؟").startsWith("625"))
+    assertTrue(result("ما الفرق بين 20% و 25%؟").startsWith("5 percentage points"))
+    assertTrue(result("كم سعر الكيلو إذا كان 250 غرام بـ 6 دراهم؟").startsWith("24 a kg"))
     assertTrue(result("3 أشخاص يتقاسمون إيجار 1250 درهم، كم على كل واحد؟").startsWith("416.67 each for 3"))
     assertTrue(result("كم سعر الكيلو إذا كان 250 غرام بـ 6 دراهم؟").startsWith("24"))
     assertTrue(result("اشتراك 49 درهم لمدة 12 شهر، كم المجموع؟").startsWith("588"))
