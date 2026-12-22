@@ -127,6 +127,10 @@ internal object Units {
   private val FEET_INCHES =
     Regex("^(\\d{1,2})\\s*(?:feet|foot|ft|')\\s*(?:and\\s*)?(\\d{1,2}(?:\\.\\d+)?)\\s*(?:inches|inch|in|\"|'')?(\\s+(?:in|to|into)\\s+.+)$")
 
+  /** "how many minutes in 3.5 hours", "how many seconds are in a day". */
+  private val HOW_MANY =
+    Regex("^how many ([\\p{L}/0-9 ]{1,20}?) (?:are |is )?(?:in|make up|in a|in an) (?:(an?|one|\\d+(?:\\.\\d+)?) )?([\\p{L}/0-9 ]{1,20}?)\\??$")
+
   fun parse(text: String): Triple<String, (BigDecimal) -> BigDecimal, String>? {
     val original = text.trim()
     val spelled = original.lowercase()
@@ -136,6 +140,9 @@ internal object Units {
       FEET_INCHES.matchEntire(areas)?.let { m ->
         val inches = BigDecimal(m.groupValues[1]).multiply(BigDecimal(12)).add(BigDecimal(m.groupValues[2]))
         "${inches.toPlainString()} inches${m.groupValues[3]}"
+      } ?: HOW_MANY.matchEntire(areas)?.let { m ->
+        val count = m.groupValues[2].let { if (it.isEmpty() || it == "a" || it == "an" || it == "one") "1" else it }
+        "$count ${m.groupValues[3]} to ${m.groupValues[1]}"
       } ?: areas
     val m = CONVERSION.matchEntire(lower) ?: return null
     val (amount, fromName, toName) = m.destructured

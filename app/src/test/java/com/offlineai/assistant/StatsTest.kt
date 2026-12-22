@@ -39,4 +39,18 @@ class StatsTest {
     assertNotNull(WorkedOut.find("What is the average of 85, 90 and 78?"))
     assertNotNull(WorkedOut.find("How much is my salary after a 10% raise on 12000?"))
   }
+
+  @Test
+  fun theWholeFromAPercentAndFractionsAsPercents() {
+    assertEquals("150 (20% of 150 is 30)", calc("30 is 20% of what"))
+    assertEquals("150 (20% of 150 is 30)", calc("20% of what is 30"))
+    assertEquals("300 (15% of 300 is 45)", calc("if 15% is 45, what is the total"))
+    assertEquals("75%", calc("3/4 as a percent"))
+  }
+
+  @Test
+  fun howManyOfOneUnitInAnother() {
+    assertEquals("210 minutes", calc("how many minutes in 3.5 hours"))
+    assertEquals("42 days", calc("how many days are in 6 weeks"))
+  }
 }

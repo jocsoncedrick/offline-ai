@@ -17,6 +17,14 @@ internal object Percents {
     Regex("(?i)^\\s*(?:what|which)\\s+$PCT\\s+(?:of\\s+)?$NUM\\s+is\\s+$NUM\\s*\\??\\s*$") to true,
     Regex("(?i)^\\s*$NUM\\s+is\\s+what\\s+$PCT\\s+of\\s+$NUM\\s*\\??\\s*$") to false,
   )
+  /** "30 is 20% of what?", "20% of what is 30?", "if 15% is 45, what is the total?" */
+  private val WHOLE = listOf(
+    Regex("(?i)^\\s*$NUM\\s+is\\s+$NUM\\s*$PCT\\s+of\\s+what(?:\\s+(?:number|amount|total|price))?\\s*\\??\\s*$") to true,
+    Regex("(?i)^\\s*$NUM\\s*$PCT\\s+of\\s+what(?:\\s+(?:number|amount|total|price))?\\s+is\\s+$NUM\\s*\\??\\s*$") to false,
+    Regex("(?i)^\\s*if\\s+$NUM\\s*$PCT\\s+(?:is|=)\\s+$NUM\\s*,?\\s+(?:what\\s+is|what's|how\\s+much\\s+is)\\s+(?:the\\s+)?(?:total|whole|full\\s+amount|100\\s*%)\\s*\\??\\s*$") to false,
+  )
+  /** "3/4 as a percent", "what is 3/8 in percent" */
+  private val FRACTION = Regex("(?i)^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*/\\s*([0-9]+(?:\\.[0-9]+)?)\\s+(?:as\\s+a\\s+|in\\s+|to\\s+)?$PCT\\s*\\??\\s*$")
   private val CHANGE = Regex(
     "(?i)^\\s*(?:$PCT\\s+)?(?:change|increase|decrease|difference|growth)\\s+(?:in\\s+$PCT\\s+)?from\\s+$NUM\\s+to\\s+$NUM\\s*\\??\\s*$"
   )
@@ -61,6 +69,21 @@ internal object Percents {
       val result = if (down) amount - change else amount + change
       val unit = if (cur.isEmpty()) "" else " " + cur.uppercase()
       return "${show(result)}$unit (${show(amount)}$unit ${if (down) "-" else "+"} ${show(pct)}% = ${show(change)}$unit ${if (down) "less" else "more"})"
+    }
+    for ((regex, partFirst) in WHOLE) {
+      val m = regex.find(text) ?: continue
+      val (partText, pctText) = if (partFirst) m.groupValues[1] to m.groupValues[2] else m.groupValues[2] to m.groupValues[1]
+      val part = number(partText) ?: return null
+      val pct = number(pctText) ?: return null
+      if (pct.signum() == 0) throw Calculator.CalcException("0% of a number is always 0")
+      val whole = part.multiply(HUNDRED).divide(pct, 10, RoundingMode.HALF_UP)
+      return "${show(whole)} (${show(pct)}% of ${show(whole)} is ${show(part)})"
+    }
+    FRACTION.find(text)?.let { m ->
+      val top = number(m.groupValues[1]) ?: return null
+      val bottom = number(m.groupValues[2]) ?: return null
+      if (bottom.signum() == 0) throw Calculator.CalcException("Can't divide by 0")
+      return "${show(top.multiply(HUNDRED).divide(bottom, 10, RoundingMode.HALF_UP))}%"
     }
     for ((regex, swapped) in SHARE) {
       val m = regex.find(text) ?: continue
