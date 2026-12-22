@@ -941,12 +941,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // A word count question is about the text, not a sum inside it.
         val workedOut =
           if (usesCalculator && countNote == null && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
-            com.offlineai.assistant.llm.WorkedOut.find(question)
+            // A fault in the calculator must never stop the answer, so it is skipped instead.
+            runCatching { com.offlineai.assistant.llm.WorkedOut.find(question) }.getOrNull()
           } else {
             null
           }
-        workedOut?.let { calculations.add(com.offlineai.assistant.llm.WorkedOut.shown(it)) }
-        val workedOutNote = workedOut?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty()
+        workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let { calculations.add(it) } }
+        val workedOutNote = workedOut?.let { runCatching { com.offlineai.assistant.llm.WorkedOut.note(it) }.getOrNull() }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)
         val clocks = Collections.synchronizedList(mutableListOf<ClockAction>())
@@ -1053,7 +1054,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             if (mine == generation) _status.value = null
           }
           if (stopped.get()) throw Stopped()
-          workedOut?.let { finalPrompt += com.offlineai.assistant.llm.WorkedOut.questionHint(it) }
+          workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.questionHint(sum) }.getOrNull()?.let { finalPrompt += it } }
           val promptTokens = Prompts.estimateTokens(finalPrompt)
           var pick = buildHistory(earlier, promptTokens)
           // A long chat's older messages no longer fit, so the model gets a summary of them.
@@ -1155,7 +1156,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }.let { answer ->
             // The model sometimes works the sum out again and gets it wrong, so say what the calculator got.
             val sum = workedOut
-            if (sum != null && !stopped.get() && com.offlineai.assistant.llm.WorkedOut.differs(sum, answer)) {
+            if (sum != null && !stopped.get() && runCatching { com.offlineai.assistant.llm.WorkedOut.differs(sum, answer) }.getOrDefault(false)) {
               words(R.string.calculator_got, com.offlineai.assistant.llm.WorkedOut.differsFigure(sum)) + "\n\n" + answer
             } else {
               answer
