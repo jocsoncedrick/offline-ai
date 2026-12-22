@@ -564,4 +564,6 @@
     <string name="new_saved">Save an answer from its ⋯ menu and find it again under Saved answers in the side menu.</string>
     <string name="chat_deleted">Chat deleted</string>
     <string name="undo">Undo</string>
+    <string name="attach_pdf_scan_page">%1$s is a scan, so the AI will look at it as a picture.</string>
+    <string name="attach_pdf_scan_first_page">%1$s is a scan of %2$s pages. The AI will look at the first page as a picture. To ask about another page, take a photo of it.</string>
 </resources>

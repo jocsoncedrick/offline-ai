@@ -583,4 +583,6 @@
     <string name="new_saved">احفظ أي إجابة من قائمة ⋯ وستجدها في الإجابات المحفوظة في القائمة الجانبية.</string>
     <string name="chat_deleted">حُذفت المحادثة</string>
     <string name="undo">تراجع</string>
+    <string name="attach_pdf_scan_page">%1$s ملف ممسوح ضوئيًا، لذا سينظر إليه الذكاء الاصطناعي كصورة.</string>
+    <string name="attach_pdf_scan_first_page">%1$s ملف ممسوح ضوئيًا من %2$s صفحات. سينظر الذكاء الاصطناعي إلى الصفحة الأولى كصورة. لتسأل عن صفحة أخرى، التقط صورة لها.</string>
 </resources>
