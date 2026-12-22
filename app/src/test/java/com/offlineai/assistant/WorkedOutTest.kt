@@ -544,5 +544,8 @@ class WorkedOutTest {
     // MB/s is megabytes a second; Mb/s is megabits.
     assertTrue(result("How long will it take to download a 700 MB file at 10 MB/s?").startsWith("1 minute 10 seconds"))
     assertTrue(result("How long to download 2 GB at 20 Mb/s?").startsWith("13 minutes 20 seconds"))
+    assertTrue(result("الرحلة تقلع الساعة 2:45 مساءً وتستغرق 7 ساعات و20 دقيقة، متى تصل؟").startsWith("10:05 pm by the clock where it left"))
+    assertEquals("2600", result("الفندق 650 درهم لليلة، كم تكلفة 4 ليالي؟"))
+    assertTrue(result("كم يستغرق تنزيل 4 جيجا بسرعة 50 ميجابت؟").startsWith("10 minutes 40 seconds"))
   }
 }
