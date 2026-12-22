@@ -65,7 +65,7 @@ data class Profile(
       val kept =
         p.notes.lines().map { oneLine(it).trim() }.filter { it.isNotEmpty() }
           .joinToString(" ") { if (it.last() in ".!?؟。") it else "$it." }
-      text += " The user asked you to keep this in mind when it is relevant: \"$kept\" Don't mention these facts when they don't matter to the question."
+      text += " The user asked you to keep this in mind when it is relevant: \"$kept\" Always follow these facts where they apply, for example a diet when you suggest food, but don't mention them when they don't matter to the question."
     }
     return text
   }
