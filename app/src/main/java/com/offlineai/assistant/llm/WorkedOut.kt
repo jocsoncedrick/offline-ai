@@ -58,6 +58,9 @@ object WorkedOut {
       Regex("(?<=1 sar is [^\\n]{0,80})(\\d[\\d,.]*)\\s*(?:ريال|ريالات)") to " $1 sar ",
       Regex("(?:ال)?جنيه(?:\\s+(?:ال)?(?:واحد|استرليني|إسترليني))?\\s*(?:=|يساوي|يعادل|بـ|ب|سعره)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)") to " 1 gbp is $1 aed ",
       Regex("(?<=1 gbp is [^\\n]{0,80})(\\d[\\d,.]*)\\s*(?:جنيه|جنيهات)") to " $1 gbp ",
+      // A kilo's price from a price for some grams.
+      Regex("(\\d[\\d,.]*)\\s*(?:غرام|غرامات|جرام|جم|غ)\\s+(?:ب|بـ\\s*|بسعر\\s+|يكلف\\s+|تكلف\\s+|سعرها\\s+)(\\d[\\d,.]*)") to " $1 g costs $2 ",
+      Regex("(?:سعر|ثمن|كم)\\s+(?:ال)?(?:كيلو|كيلوغرام|كيلوجرام)") to " how much is 1 kg ",
       Regex("(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)\\s+(?:[^\\s\\d]+\\s+)?(?:بـ|ب|ب\\s*ـ|سعرها|سعره|بسعر|ثمنها|تكلف)\\s*(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " $1 kg cost $2 aed ",
       Regex("(?<=kg cost [^\\n]{0,60})كم\\s+(?:سعر|ثمن|تكلفة)?\\s*(\\d[\\d,.]*)\\s*(?:كيلو|كغ|كجم)") to " how much $1 kg ",
       // A screen's width and height, and times every few hours.
@@ -156,6 +159,11 @@ object WorkedOut {
       Regex("كم\\s+(?:من\\s+)?(?:ال)?وقت") to " how long ",
       Regex("(\\d)\\s+(?:مقسوم(?:ة|ا)?\\s+على|تقسيم)\\s+(?=\\d)") to "$1 divided by ",
       Regex("(\\d)\\s+(?:ناقص|منها|سالب)\\s+(?=\\d)") to "$1 minus ",
+      // Adding a percent, a difference, people sharing a bill, a kilo's price from grams and months of a plan.
+      Regex("(?:أضف|اضف|أضيف|اضيف|زد)\\s+(\\d[\\d,.]*)\\s*%\\s*(?:إلى|الى|على|ل)\\s*(?=\\d)") to " add $1% to ",
+      Regex("(?:ال)?فرق\\s+بين\\s+(\\d[\\d,.]*)\\s*(%?)\\s*(?:درهم|دراهم)?\\s+و\\s*(\\d[\\d,.]*)") to " difference between $1$2 and $3",
+      Regex("(\\d+)\\s+(?:أشخاص|اشخاص|أصدقاء|اصدقاء|زملاء)\\s+(?:يتقاسمون|يتشاركون|يقسمون|يتقسمون)\\s+(?:(?:ال)?(?:إيجار|ايجار|فاتورة|مبلغ|حساب)\\s+)?(\\d[\\d,.]*)") to " $1 people share $2 ",
+      Regex("اشتراك\\s+(?:ب\\s*)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:لمدة|ل|على)\\s*(\\d+)\\s*(?:شهر|شهرا|أشهر|اشهر|شهور)") to " $2 months of a $1 subscription ",
       Regex("(?:عندما|حين|لما|إذا|اذا|لو)\\s+(?:تكون|يكون|كانت|كان)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+(?:في|ب)\\s+") to " when it's $1 in ",
       Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?شهر\\s*[,،]?\\s*كم\\s+(?:شهرا?|أشهر|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a month, how long until i have $2 ",
       Regex("(?:إذا|اذا|لو)\\s+(?:وفرت|وفّرت|ادخرت|إدخرت)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?\\s+(?:في|كل)\\s+(?:ال)?أسبوع\\s*[,،]?\\s*كم\\s+(?:أسبوعا?|أسابيع|من\\s+الوقت|مدة)\\s+(?:أحتاج\\s+|احتاج\\s+)?(?:حتى|لكي|كي|ل)\\s*(?:أجمع|اجمع|أوفر|اوفر|يصبح\\s+لدي|أصل\\s+إلى)\\s+(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " if i save $1 a week, how long until i have $2 ",
@@ -529,6 +537,27 @@ object WorkedOut {
   private val MONTHS_OF =
     Regex("(?i)\\b(\\d+)\\s+months?\\s+of\\s+(?:a|an|the|my)?\\s*(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:a month\\s+|monthly\\s+)?(?:subscription|plan|membership|package|bill)")
 
+  /** "The difference between 20% and 25%" is 5 percentage points, not 25%. */
+  private val PERCENT_POINTS = Regex("(?i)\\bdifference\\s+between\\s+($NUM)\\s*%\\s+and\\s+($NUM)\\s*%")
+  /** "2.5 litres of paint per room and I have 4 rooms" is "2.5 * 4". */
+  private val PER_HAVE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s+([a-z]+)\\s+(?:of\\s+[a-z]+\\s+)?(?:per|for each|for every|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,40}?\\b(?:have|got|there are|need|for)\\s+($NUM)\\s+\\3(?:e?s)?\\b")
+  private val AMOUNT_ASK = Regex("(?i)\\b(?:how many|how much|total|altogether|in all)\\b")
+  /** "250 g costs 6 AED, how much is 1 kg?" is "6 / 250 * 1000". */
+  private val PART_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(g|grams?|ml|millilit(?:re|er)s?)\\s+(?:of\\s+[a-z ]{1,20}?\\s+)?(?:costs?|is|are|for|at|sells? for)\\s+(?:aed\\s*)?($NUM)")
+  private val WHOLE_ASK = Regex("(?i)\\b(?:1|one|a)\\s*(kg|kilos?|kilograms?|lit(?:re|er)s?|l)\\b")
+
+  /** Words a unit is written as, so "3.5 m" counts as metres and "2 hrs" as hours. */
+  private fun unitWords(unit: String): String = when {
+    unit.startsWith("met") -> "met[a-z]*|m"
+    unit.startsWith("lit") -> "lit[a-z]*|l"
+    unit.startsWith("hour") -> "hour[a-z]*|hrs?|h"
+    unit.startsWith("kg") || unit.startsWith("kilo") -> "kg|kilo[a-z]*"
+    unit.startsWith("km") -> "km[a-z]*|kilomet[a-z]*"
+    else -> "${Regex.escape(unit)}[a-z]*"
+  }
+
   private val PER_EACH =
     Regex("(?i)($NUM)\\s+([a-z]+)\\s+(?:per|for each|for every|for one|each)\\s+([a-z]+?)(?:e?s)?\\b.{0,30}?\\bhow many\\s+\\2\\s+(?:for|in|do i need for|to make|would i need for)\\s+($NUM)\\s+\\3")
 
@@ -765,6 +794,22 @@ object WorkedOut {
       val amounts = Regex("(?i)(?<![\\d.])($NUM)\\s*$from\\b").findAll(t).filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
       if (amounts.size == 1) return "${amounts[0].groupValues[1].replace(",", "")} * ${m.groupValues[2].replace(",", "")}"
     }
+    PERCENT_POINTS.find(t)?.let { m ->
+      val a = m.groupValues[1].replace(",", "")
+      val b = m.groupValues[2].replace(",", "")
+      return if (a.toDouble() >= b.toDouble()) "$a - $b" else "$b - $a"
+    }
+    if (AMOUNT_ASK.containsMatchIn(t)) {
+      PER_HAVE.find(t)?.takeIf { m -> !Regex("(?i)^(?:sec|min|hour|hr|day|week|month|year)").containsMatchIn(m.groupValues[2]) }
+        ?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[4].replace(",", "")}" }
+    }
+    WHOLE_ASK.find(t)?.let { w ->
+      PART_PRICE.find(t)?.let { m ->
+        val grams = m.groupValues[2].lowercase().startsWith("g")
+        val whole = w.groupValues[1].lowercase()
+        if (grams == whole.startsWith("k")) return "round(${m.groupValues[3].replace(",", "")} / ${m.groupValues[1].replace(",", "")} * 1000, 2)"
+      }
+    }
     ADD_PERCENT.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} + ${m.groupValues[1]}%" }
     DIFFERENCE.find(t)?.let { m ->
       val a = m.groupValues[1].replace(",", "")
@@ -787,7 +832,7 @@ object WorkedOut {
       UNIT_PRICE.find(t)?.let { m ->
         val unit = m.groupValues[2].lowercase().removeSuffix("s").take(4)
         val amounts =
-          Regex("(?i)(?<![\\d.])($NUM)\\s*(${Regex.escape(unit)}[a-z]*)\\b").findAll(t)
+          Regex("(?i)(?<![\\d.])($NUM)\\s*(${unitWords(unit)})\\b").findAll(t)
             .filter { a -> a.range.first !in m.range && a.groupValues[1] != "1" }.toList()
         if (amounts.size == 1) return "${m.groupValues[1].replace(",", "")} * ${amounts[0].groupValues[1].replace(",", "")}"
       }

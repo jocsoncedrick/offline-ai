@@ -561,4 +561,22 @@ class WorkedOutTest {
     assertTrue(result("I pay 39 a month for my gym, how much over 2 years?").startsWith("936"))
     assertTrue(result("What's 18% tip on 260 split between 4?").startsWith("76.70 each for 4"))
   }
+
+  @Test
+  fun percentagePointsPerItemTotalsAndPricesForAWholeKilo() {
+    assertTrue(result("What's the difference between 20% and 25%?").startsWith("5"))
+    assertTrue(result("3.5 m of fabric at 22 per metre, how much?").startsWith("77"))
+    assertTrue(result("How much is 1 kg of mangoes if 250 g costs 6 AED?").startsWith("24"))
+    assertTrue(result("I need 2.5 litres of paint per room and have 4 rooms, how many litres?").startsWith("10"))
+  }
+
+  @Test
+  fun sharesAndPercentsInArabic() {
+    assertTrue(result("كم 1500 ناقص 18%؟").startsWith("1230"))
+    assertTrue(result("أضف 15% إلى 800").startsWith("920"))
+    assertTrue(result("ما الفرق بين 4500 و 3875؟").startsWith("625"))
+    assertTrue(result("3 أشخاص يتقاسمون إيجار 1250 درهم، كم على كل واحد؟").startsWith("416.67 each for 3"))
+    assertTrue(result("كم سعر الكيلو إذا كان 250 غرام بـ 6 دراهم؟").startsWith("24"))
+    assertTrue(result("اشتراك 49 درهم لمدة 12 شهر، كم المجموع؟").startsWith("588"))
+  }
 }

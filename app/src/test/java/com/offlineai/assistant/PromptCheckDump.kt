@@ -178,6 +178,12 @@ class PromptCheckDump {
     calc("calc-zz-kwh", "Electricity is 0.38 AED per kWh and I used 640 kWh, how much is the bill?")
     calc("calc-zz-download", "How long to download a 75 GB game at 200 Mbps?")
     calc("calc-zz-doses", "I take a tablet every 6 hours starting at 9 am, what are the times?")
+    calc("calc-zz-minus-percent", "What's 1500 minus 18%?")
+    calc("calc-zz-share-rent", "If 3 people share 1250 AED rent equally, how much each?")
+    calc("calc-zz-pack", "A pack of 24 bottles costs 18 AED, what is the price per bottle?")
+    calc("calc-zz-kilo", "How much is 1 kg of mangoes if 250 g costs 6 AED?")
+    calc("calc-zz-points", "What's the difference between 20% and 25%?")
+    calc("calc-zz-share-ar", "3 أشخاص يتقاسمون إيجار 1250 درهم، كم على كل واحد؟")
     calc("calc-zz-afford-ar", "معي 200 درهم وسعر البيتزا 45، كم بيتزا أستطيع أن أشتري؟")
     calc("calc-zz-dollars-ar", "كم درهم 2500 دولار؟")
 
