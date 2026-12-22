@@ -217,7 +217,7 @@
     <string name="try_again">حاول مجددًا</string>
     <string name="downloaded_checked">تم التنزيل والتحقق.</string>
     <string name="use_mobile_title">استخدام بيانات الجوال؟</string>
-    <string name="use_mobile_text">أنت غير متصل بشبكة Wi-Fi. حجم هذا التنزيل %1$s. قد يستهلك باقة بياناتك أو يكلّفك مالًا على بيانات الجوال.</string>
+    <string name="use_mobile_text">أنت غير متصل بشبكة Wi-Fi. حجم هذا التنزيل %1$s. قد يستهلك باقة بياناتك أو يكلّفك مالًا على بيانات الجوال. يسألك التطبيق في كل مرة قبل التنزيل باستخدام بيانات الجوال.</string>
     <string name="download_mobile">التنزيل باستخدام بيانات الجوال</string>
     <string name="wait_wifi">انتظار Wi-Fi</string>
     <string name="progress">%1$s من %2$s (%3$s%%)</string>
@@ -234,7 +234,7 @@
     <string name="welcome_title">مرحبًا بك في Off-Grid AI</string>
     <string name="welcome_text">Off-Grid AI مساعد خاص يعمل على هاتفك. بعد إعداد لمرة واحدة يعمل دون إنترنت، ولا تغادر محادثاتك هذا الهاتف أبدًا.</string>
     <string name="one_time_download">تنزيل لمرة واحدة</string>
-    <string name="one_time_text">يحتاج التطبيق إلى تنزيل نموذج الذكاء الاصطناعي مرة واحدة. حجم الملف %1$s، لذا يُفضّل استخدام Wi-Fi. يمكنك الإيقاف المؤقت والمتابعة لاحقًا، ويستمر التنزيل إن غادرت التطبيق.</string>
+    <string name="one_time_text">يحتاج التطبيق إلى تنزيل نموذج الذكاء الاصطناعي مرة واحدة. حجم الملف %1$s، لذا يُفضّل استخدام Wi-Fi. على بيانات الجوال يسألك التطبيق أولًا ويعرض الحجم. يمكنك الإيقاف المؤقت والمتابعة لاحقًا، ويستمر التنزيل إن غادرت التطبيق.</string>
     <string name="free_space">المساحة المتاحة في هذا الهاتف: %1$s</string>
     <string name="low_ram">ذاكرة هذا الهاتف أقل من 8 GB. قد يعمل Off-Grid AI ببطء أو قد لا يعمل عليه.</string>
     <string name="please_remember">يرجى التذكّر</string>

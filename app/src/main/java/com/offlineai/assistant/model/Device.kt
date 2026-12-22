@@ -40,7 +40,11 @@ object Device {
       0L
     }
 
+  /** Phone tests set this to pretend the phone is on mobile data (true) or Wi-Fi (false). */
+  @Volatile var mobileDataForTests: Boolean? = null
+
   fun isOnline(context: Context): Boolean {
+    if (mobileDataForTests != null) return true
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
     return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -48,6 +52,7 @@ object Device {
 
   /** True on mobile data or any other connection where data may cost money. */
   fun isMetered(context: Context): Boolean {
+    mobileDataForTests?.let { return it }
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     return cm.isActiveNetworkMetered
   }

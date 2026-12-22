@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextInput
@@ -76,6 +77,7 @@ class PhoneTest {
 
   @After fun close() {
     scenario?.close()
+    com.offlineai.assistant.model.Device.mobileDataForTests = null
     runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
@@ -208,6 +210,30 @@ class PhoneTest {
     picture("p1-first-launch")
   }
 
+  /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  @Test fun mobileDataDownloadAsksFirstWithTheSize() {
+    com.offlineai.assistant.model.Device.mobileDataForTests = true
+    open()
+    waitForText("Welcome to Off-Grid AI")
+    // Without this, Android 13 and later would ask about notifications first.
+    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+      "pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS"
+    ).close()
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).performScrollTo().performClick()
+    waitForText("Use mobile data?")
+    val size = com.offlineai.assistant.model.Device.formatSize(Models.E2B.sizeBytes)
+    compose.onNodeWithText("This download is $size", substring = true).assertExists()
+    compose.onNodeWithText("Download on mobile data").assertExists()
+    compose.onNodeWithText("Wait for Wi-Fi").assertExists()
+    picture("m1-mobile-data-question")
+    // Closing the question without choosing must not start a download.
+    InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    compose.waitForIdle()
+    assertTrue("Question should have closed", compose.onAllNodes(hasText("Use mobile data?")).fetchSemanticsNodes().isEmpty())
+    val work = androidx.work.WorkManager.getInstance(app)
+      .getWorkInfosByTag(com.offlineai.assistant.download.Downloads.TAG_WIFI_ONLY).get()
+    assertTrue("Nothing should be downloading", work.none { !it.state.isFinished })
+    compose.onNode(hasText("Download (", substring = true) and hasClickAction()).assertExists()
   /** The faster answers switch is off at first, and turning it on is kept. */
   @Test fun fasterAnswersSwitchIsOffUntilTurnedOn() {
     withStandInModel()

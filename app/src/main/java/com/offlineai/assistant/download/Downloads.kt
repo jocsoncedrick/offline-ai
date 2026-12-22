@@ -34,7 +34,7 @@ sealed interface DownloadState {
 
 /** Starts, pauses and watches model downloads. The work itself is done by WorkManager. */
 object Downloads {
-  private const val TAG_WIFI_ONLY = "wifi_only"
+  internal const val TAG_WIFI_ONLY = "wifi_only"
 
   private fun workName(spec: ModelSpec) = "download_${spec.id}"
 
