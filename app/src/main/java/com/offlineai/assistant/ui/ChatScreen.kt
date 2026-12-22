@@ -112,6 +112,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val summaries by vm.summaries.collectAsStateWithLifecycle()
   val searchResults by vm.searchResults.collectAsStateWithLifecycle()
   val savedAnswers by vm.savedAnswers.collectAsStateWithLifecycle()
+  val lastBackup by vm.lastBackup.collectAsStateWithLifecycle()
   val notice by vm.notice.collectAsStateWithLifecycle()
   val remembered by vm.remembered.collectAsStateWithLifecycle()
   val suggestNewChat by vm.suggestNewChat.collectAsStateWithLifecycle()
@@ -509,6 +510,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         summaries = summaries,
         searchResults = searchResults,
         savedAnswers = savedAnswers,
+        lastBackup = lastBackup,
         query = historyQuery,
         onQueryChange = {
           historyQuery = it

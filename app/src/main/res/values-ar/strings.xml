@@ -42,6 +42,8 @@
     <string name="restore_chats">استعادة المحادثات من نسخة احتياطية</string>
     <string name="no_chats_contain">لا توجد محادثات تحتوي على «%1$s».</string>
     <string name="backup_chats">نسخ المحادثات احتياطيًا إلى ملف</string>
+    <string name="last_backup">آخر نسخة احتياطية: %1$s</string>
+    <string name="never_backed_up">لا توجد نسخة احتياطية بعد. المحادثات محفوظة على هذا الهاتف فقط.</string>
     <string name="delete_all_chats">حذف كل المحادثات</string>
     <string name="your_profile">ملفك الشخصي</string>
     <string name="settings_and_profile">الإعدادات والملف الشخصي</string>

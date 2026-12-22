@@ -330,6 +330,8 @@ class PhoneTest {
     waitOrFail("the answer to finish") { shows("More options") }
     compose.onNodeWithContentDescription("Chat history and settings").performClick()
     waitForText("Back up chats to a file")
+    waitForText("No backup yet")
+    picture("k0-no-backup-yet")
     compose.onNodeWithText("Back up chats to a file").performClick()
     waitForText("Protect the backup with a password?")
     compose.onNodeWithText("Save without password").assertIsEnabled()
