@@ -67,6 +67,8 @@ class WorkedOutTest {
     val note = WorkedOut.note(WorkedOut.find("How much is 350 AED plus VAT?")!!)
     assertTrue(note.contains("367.50 AED"))
     assertTrue(note.contains("give this exact result"))
+    assertTrue(WorkedOut.note(WorkedOut.find("أي يوم يصادف 20 مارس 2030؟")!!).contains("answer in Arabic"))
+    assertTrue(!note.contains("Arabic"))
   }
 
   @Test
