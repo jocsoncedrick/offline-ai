@@ -63,4 +63,11 @@ class RememberThisTest {
     assertEquals("My locker is number 5.", RememberThis.fact("Remember that my locker is number 5. Where is the gym?"))
     assertEquals("My doctor is J. Smith.", RememberThis.fact("Remember that my doctor is J. Smith."))
   }
+
+  @Test fun undoTakesOnlyThatFactOut() {
+    val notes = "I'm vegetarian.\nMy car is a Swift.\nMy gym is in Al Barsha."
+    assertEquals("I'm vegetarian.\nMy car is a Swift.", RememberThis.remove(notes, "My gym is in Al Barsha."))
+    assertEquals("My car is a Swift.", RememberThis.remove("I'm vegetarian.\nMy car is a Swift.", "I'm vegetarian."))
+    assertEquals(notes, RememberThis.remove(notes, "Not there."))
+  }
 }

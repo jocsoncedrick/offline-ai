@@ -368,6 +368,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     _notice.value = null
   }
 
+  private val _remembered = MutableStateFlow<String?>(null)
+
+  /** A fact just kept from "Remember that …", shown with Undo until [rememberedShown]. */
+  val remembered: StateFlow<String?> = _remembered
+
+  fun rememberedShown() {
+    _remembered.value = null
+  }
+
+  /** Undo after "Remember that …": takes [fact] back out of the profile's notes. */
+  fun undoRemember(fact: String) {
+    val profile = profileStore.profile.value
+    val notes = RememberThis.remove(profile.notes, fact)
+    if (notes != profile.notes) profileStore.save(profile.copy(notes = notes))
+  }
+
   fun dismissNewChatSuggestion() {
     suggestionDismissed = true
     _suggestNewChat.value = false
@@ -720,7 +736,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       when (val r = RememberThis.add(profile.notes, fact, Profile.MAX_NOTES)) {
         is RememberThis.Result.Added -> {
           profileStore.save(profile.copy(notes = r.notes))
-          words(R.string.remembered)
+          // Shown with Undo instead of as a plain notice, in case the message wasn't meant to be kept.
+          _remembered.value = fact
+          null
         }
         RememberThis.Result.Already -> words(R.string.already_remembered)
         RememberThis.Result.NoRoom -> words(R.string.no_room_to_remember)

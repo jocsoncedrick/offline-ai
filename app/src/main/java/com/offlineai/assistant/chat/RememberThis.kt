@@ -64,6 +64,14 @@ object RememberThis {
     data object NoRoom : Result
   }
 
+  /** [notes] without the line [fact], as after Undo. Other lines, and their order, stay. */
+  fun remove(notes: String, fact: String): String {
+    val lines = notes.lines()
+    val at = lines.indexOfLast { it.trim() == fact.trim() }
+    if (at < 0) return notes
+    return (lines.take(at) + lines.drop(at + 1)).joinToString("\n").trim()
+  }
+
   /** Adds [fact] to [notes] on a line of its own, unless it is already there or won't fit in [max]. */
   fun add(notes: String, fact: String, max: Int): Result {
     val bare = fact.trimEnd('.').lowercase()
