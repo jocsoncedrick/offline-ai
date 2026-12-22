@@ -695,6 +695,23 @@ class WorkedOutTest {
     assertEquals("4.75", r("كيس أرز 20 كيلو بسعر 95 درهم، كم سعر الكيلو؟"))
     assertEquals("8.33", r("عندي 15000 درهم وأصرف 1800 في الشهر، كم شهر تكفيني؟"))
     assertEquals("2500", r("كم أوفر كل شهر عشان يكون عندي 60000 بعد سنتين؟"))
+    // Minutes as a fraction of an hour, monthly pay by the hour, a share of pay saved, a recipe for more.
+    assertEquals("3/4 (0.75)", r("How much is 45 minutes as a fraction of an hour?"))
+    assertEquals("45.67", r("I earn 9500 a month, what is that per hour if I work 48 hours a week?"))
+    assertEquals("21600", r("If I save 15% of 12000 every month, how much in a year?"))
+    assertEquals("625", r("A recipe needs 250 g flour for 4 people, how much for 10 people?"))
+    assertEquals("5:00 pm", r("I have a meeting at 3:15 pm that lasts 1 hour 45 minutes, when does it end?"))
+    assertEquals("8:50 am", r("Class at 8 am lasts 50 minutes, when is it over?"))
+    assertEquals("5:00 pm", r("عندي اجتماع الساعة 3:15 مساءً ومدته ساعة و45 دقيقة، متى ينتهي؟"))
+    assertEquals("45.67", r("راتبي 9500 في الشهر وأشتغل 48 ساعة في الأسبوع، كم أجري في الساعة؟"))
+    assertEquals("21600", r("لو وفرت 15% من 12000 كل شهر، كم أوفر في السنة؟"))
+    assertEquals("625", r("الوصفة تحتاج 250 غرام طحين لـ 4 أشخاص، كم أحتاج لـ 10 أشخاص؟"))
+    assertEquals("3/4 (0.75)", r("45 دقيقة كم جزء من الساعة؟"))
+    // A price with decimals per litre or kg, and a weekly fill scaled to a month or a year.
+    assertEquals("142.5", r("50 litres at 2.85 a litre, how much?"))
+    assertEquals("130.95", r("45 litres at 2.91, how much?"))
+    assertEquals("617.5", r("I fill 50 litres at 2.85 a litre every week, how much a month?"))
+    assertEquals("1924", r("I buy 2 kg of chicken at 18.50 a kg every week, how much a year?"))
     // Ratio splits, pace, height, monthly or yearly and sharing out, asked in Arabic.
     assertEquals("900 and 1500 (2400 in the ratio 3:5)", r("قسم 2400 بنسبة 3:5"))
     assertEquals("600 and 300 (900 in the ratio 2:1)", r("وزع 900 بين علي وسارة بنسبة 2 إلى 1"))
