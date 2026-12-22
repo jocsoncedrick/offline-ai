@@ -124,10 +124,19 @@ internal object Units {
    * If [text] asks for a conversion between two known units, returns the amount part, the
    * conversion to apply to it and the target unit as written. Otherwise null.
    */
+  private val FEET_INCHES =
+    Regex("^(\\d{1,2})\\s*(?:feet|foot|ft|')\\s*(?:and\\s*)?(\\d{1,2}(?:\\.\\d+)?)\\s*(?:inches|inch|in|\"|'')?(\\s+(?:in|to|into)\\s+.+)$")
+
   fun parse(text: String): Triple<String, (BigDecimal) -> BigDecimal, String>? {
     val original = text.trim()
     val spelled = original.lowercase()
-    val lower = SPELLED_AREAS.fold(spelled) { t, (words, name) -> t.replace(words, name) }
+    val areas = SPELLED_AREAS.fold(spelled) { t, (words, name) -> t.replace(words, name) }
+    // A height in feet and inches ("5 feet 8 inches", "5'8\"") is one length in inches.
+    val lower =
+      FEET_INCHES.matchEntire(areas)?.let { m ->
+        val inches = BigDecimal(m.groupValues[1]).multiply(BigDecimal(12)).add(BigDecimal(m.groupValues[2]))
+        "${inches.toPlainString()} inches${m.groupValues[3]}"
+      } ?: areas
     val m = CONVERSION.matchEntire(lower) ?: return null
     val (amount, fromName, toName) = m.destructured
     val from = UNITS[fromName] ?: return null
