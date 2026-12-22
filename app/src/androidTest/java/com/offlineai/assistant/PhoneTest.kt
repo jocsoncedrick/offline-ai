@@ -78,6 +78,7 @@ class PhoneTest {
   @After fun close() {
     scenario?.close()
     com.offlineai.assistant.model.Device.mobileDataForTests = null
+    com.offlineai.assistant.model.Heat.statusForTests = null
     runBlocking { app.engine.setFasterAnswers(false) }
     Languages.set(app, AppLanguage.SYSTEM)
     runBlocking { app.engine.useStandInForTests(Models.E2B.id, null) }
@@ -235,6 +236,19 @@ class PhoneTest {
     compose.waitForIdle()
     assertTrue(compose.onAllNodes(hasText("3 of 4")).fetchSemanticsNodes().isEmpty())
   /** On mobile data, the download asks first and shows its size; closing the question starts nothing. */
+  /** A very hot phone gets a notice that answers may be slower, which can be put away. */
+  @Test fun aHotPhoneSaysAnswersMayBeSlower() {
+    withStandInModel()
+    com.offlineai.assistant.model.Heat.statusForTests = android.os.PowerManager.THERMAL_STATUS_SEVERE
+    open()
+    waitForText("Your phone is very hot")
+    picture("h1-hot-phone-notice")
+    compose.onNodeWithText("Got it").performClick()
+    waitOrFail("the notice to go") {
+      compose.onAllNodes(hasText("Your phone is very hot", substring = true)).fetchSemanticsNodes().isEmpty()
+    }
+  }
+
   @Test fun mobileDataDownloadAsksFirstWithTheSize() {
     com.offlineai.assistant.model.Device.mobileDataForTests = true
     open()

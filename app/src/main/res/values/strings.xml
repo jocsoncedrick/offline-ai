@@ -552,4 +552,6 @@
     <string name="faster_answers">Faster answers (test)</string>
     <string name="faster_answers_detail">The AI guesses a few words ahead and checks them, which can make answers quicker. It is new and not yet tried on your phone, so it is off by default. Switch it off if answers get worse or the app slows down.</string>
     <string name="faster_answers_unsupported">This AI model could not start with faster answers, so the switch was turned back off.</string>
+    <string name="phone_hot">Your phone is very hot, so answers may come more slowly. Keeping it out of the sun and taking off its case helps it cool down.</string>
+    <string name="phone_too_hot">Your phone is too hot and may close apps to cool down. Let it cool before asking for long answers.</string>
 </resources>

@@ -606,6 +606,16 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           onRetry = { app.loadModel(ignoreLowMemory = true) },
           onRedownload = { app.modelStore.active.value?.let { app.modelStore.delete(it) } },
         )
+        val heat by remember { com.offlineai.assistant.model.Heat.statuses(context) }
+          .collectAsStateWithLifecycle(initialValue = com.offlineai.assistant.model.Heat.status(context))
+        var heatDismissed by remember { mutableStateOf(false) }
+        LaunchedEffect(heat) { if (!com.offlineai.assistant.model.Heat.isHot(heat)) heatDismissed = false }
+        if (com.offlineai.assistant.model.Heat.isHot(heat) && !heatDismissed) {
+          HotPhoneNotice(
+            critical = com.offlineai.assistant.model.Heat.isCritical(heat),
+            onDismiss = { heatDismissed = true },
+          )
+        }
         if (suggestNewChat) {
           LongChatNotice(onNewChat = startNewChat, onDismiss = { vm.dismissNewChatSuggestion() })
         }
