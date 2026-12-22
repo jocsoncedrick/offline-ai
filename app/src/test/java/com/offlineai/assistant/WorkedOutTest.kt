@@ -638,4 +638,18 @@ class WorkedOutTest {
     // Savings that grow are still savings.
     assertTrue(r("50000 saved at 6% for 10 years, how much will it be worth?").contains("89542.38"))
   }
+
+  @Test
+  fun sizesPeopleAreasServiceYearlyRentCommutesFuelRangeAndSleep() {
+    fun r(q: String) = WorkedOut.find(q)!!.result
+    assertEquals("201.45", r("I bought 3 shirts at 79 each and got 15% off, what do I pay?"))
+    assertEquals("1.67", r("A 1.5 litre bottle costs 2.5 AED, how much per litre?"))
+    assertEquals("5", r("If 8 people eat 2 kg of rice, how much for 20 people?"))
+    assertEquals("72", r("I need 3 tiles per square metre, how many for 24 sqm?"))
+    assertEquals("154", r("The bill is 420 AED with 10% service, how much each for 3 people?"))
+    assertEquals("5416.67", r("My rent is 65000 a year, how much a month?"))
+    assertEquals("450", r("If I drive 45 km each way to work 5 days a week, how many km a week?"))
+    assertEquals("500", r("How many km can I drive with 40 litres at 8 litres per 100 km?"))
+    assertTrue(r("I sleep from 11:30 pm to 6 am, how many hours of sleep?").startsWith("6 hours 30 minutes"))
+  }
 }
