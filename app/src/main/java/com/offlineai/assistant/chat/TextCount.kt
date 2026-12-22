@@ -66,8 +66,15 @@ object TextCount {
         else -> return null
       }
     val lines = targets.map { (what, text) -> "$what: ${describe(count(text))}" }
+    // In Arabic the model tends to recount, so it is handed the sentence to give.
+    val arabic =
+      if (question.any { it in '\u0600'..'\u06FF' }) {
+        " Answer in Arabic, starting with: \"عدد الكلمات: ${count(targets.first().second).words}\"."
+      } else {
+        ""
+      }
     return " The app counted the text for you. " + lines.joinToString(" ") +
-      " Give these numbers exactly as written and never count yourself."
+      " Give these numbers exactly as written and never count yourself." + arabic
   }
 
   /** The text pasted with the question: in quotes, after a colon, or on the other lines. */

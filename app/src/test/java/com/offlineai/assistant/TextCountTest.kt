@@ -48,4 +48,11 @@ class TextCountTest {
     assertNull(TextCount.note("How many words should a cover letter have?", emptyList(), "Hi"))
     assertNull(TextCount.note("What is the capital of France?", emptyList(), "Paris"))
   }
+
+  @Test fun arabicQuestionsGetTheSentenceToGive() {
+    val note = TextCount.note("كم كلمة في هذا النص؟\nتم تأجيل الاجتماع إلى يوم الخميس الساعة الثالثة. يرجى إحضار العقد.", emptyList(), null)!!
+    assertTrue(note.contains("11 words"))
+    assertTrue(note.contains("عدد الكلمات: 11"))
+    assertTrue(!TextCount.note("how many words?", listOf("a.txt" to "one two"), null)!!.contains("عدد"))
+  }
 }
