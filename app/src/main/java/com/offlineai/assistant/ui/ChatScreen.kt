@@ -623,6 +623,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       contentWindowInsets = WindowInsets.safeDrawing,
     ) { inner ->
       Column(modifier = Modifier.padding(inner).fillMaxSize()) {
+        AnswerAnnouncer(answering)
         if (finding) {
           FindBar(
             query = findQuery,
