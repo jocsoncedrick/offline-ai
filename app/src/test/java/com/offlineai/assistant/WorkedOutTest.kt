@@ -137,4 +137,12 @@ class WorkedOutTest {
     // A distance in metres is not an evening time.
     assertNull(WorkedOut.find("كم ساعة لمشي 100 م؟")?.takeIf { it.result.contains("pm") })
   }
+
+  @Test
+  fun howManyOfOneUnitInOneOfAnotherNeedsNoDigits() {
+    assertEquals("86400 seconds", result("how many seconds in a day?"))
+    assertTrue(result("How many grams in a pound?").startsWith("453.59"))
+    assertNull(WorkedOut.find("how many people in a family"))
+    assertNull(WorkedOut.find("how many miles in a kilogram"))
+  }
 }
