@@ -32,6 +32,13 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      // Price per kilo, "what is the price" and needing to be early.
+      Regex("(\\d+(?:\\.\\d+)?)\\s*(?:كيلو|كيلوغرام|كيلوجرام|كغ|كجم)\\s+(?:بسعر|ب|بـ)\\s*(\\d+(?:\\.\\d+)?)\\s*(?:درهم|دراهم)?\\s*(?:للكيلو|الكيلو|لكل كيلو|للكيلوغرام)") to " $1 kg at $2 aed a kg ",
+      Regex("كم\\s+(?:يصير\\s+|يكون\\s+|صار\\s+)?السعر(?:\\s+بعد\\s+الخصم)?") to " what is the price ",
+      Regex("(?:رحلتي|طيارتي|طيارة|الطيارة|الرحلة|موعدي|اجتماعي|مقابلتي|امتحاني|حفلتي)\\s+(?:في\\s+|على\\s+)?(?:الساعة|الساعه)\\s+(\\d{1,2}(?::\\d{2})?)") to " my event is at $1 ",
+      Regex("قبل(?:ها)?\\s+(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة|ساعه)(?!\\p{L})") to " $1 hours before ",
+      Regex("قبل(?:ها)?\\s+(\\d+)\\s*(?:دقيقة|دقائق|دقيقه)(?!\\p{L})") to " $1 minutes before ",
+      Regex("كل\\s+(?:واحد|واحدة|وحدة|طفل|ولد|بنت|شخص)\\s+(?:منهم\\s+)?(?:يحتاج|تحتاج|يبي|تبي|يبغى|يريد|تريد|ياخذ|يأخذ|يبغي)\\s+(\\d+)") to " each needs $1 ",
       // Dates with Arabic month names, days left, age from a birth date, time in a job, BMI, pages a day and a bus every few minutes.
       Regex("(\\d{1,2})\\s*(?:يناير)(?!\\p{L})") to "$1 january ",
       Regex("(\\d{1,2})\\s*(?:فبراير)(?!\\p{L})") to "$1 february ",
@@ -829,6 +836,24 @@ object WorkedOut {
 
   /** "I want 6000 in 6 months, how much should I save every week?" reads as "save every week to have 6000 in 6 months". */
   /** A date written as "15 March 2027", "March 15, 2027" or "2027-03-15". */
+  /** "My flight is at 14:30 and I need to be at the airport 3 hours before" is "14:30 - 3 hours". */
+  private val BE_THERE_BEFORE =
+    Regex("(?i)\\b(?:flight|train|bus|meeting|appointment|interview|exam|class|show|movie|match|event|wedding|party|check-?in)\\s+(?:is\\s+|starts\\s+|leaves\\s+|departs\\s+)?at\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\b.{0,60}?\\b(\\d+(?:\\.\\d+)?)\\s*(minutes?|mins?|hours?|hrs?)\\s+(?:before|early|earlier|ahead)\\b")
+  /** "3 kids and each needs 2 uniforms at 85 each" is 3 * 2 * 85. */
+  private val EACH_NEEDS_AT =
+    Regex("(?i)\\b(\\d+)\\s+(?:kids|children|sons|daughters|students|people|persons|friends|guests|staff|employees|rooms|cars)\\b.{0,30}?\\beach\\s+(?:one\\s+)?(?:needs?|gets?|wants?|has|have|takes?|uses?)\\s+(\\d+)\\s+[\\p{L}\\s-]{1,30}?\\s+(?:at|for|costing|of)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:each|apiece|a piece|per (?:piece|item|one))?\\b")
+  /** "25% off 480 AED, what is the price?" is "25% off 480". */
+  private val PERCENT_OFF_PRICE =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*%\\s+(?:off|discount on)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\b(?=.*\\b(?:price|cost|pay|how much)\\b)")
+  /** "Tip 15% on a 260 AED bill split between 4 people" is "260 split between 4 with 15% tip". */
+  private val TIP_FIRST_SPLIT =
+    Regex("(?i)\\b(?:tip|leave|add)\\s+(?:a\\s+)?(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:tip\\s+)?(?:on|for)\\s+(?:an?\\s+|the\\s+|my\\s+|our\\s+)?(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:bill|meal|dinner|lunch|check|tab)?\\s*,?\\s*(?:and\\s+)?split(?:\\s+it)?\\s+(?:between|among|by|in|into|for)\\s+(\\d+)")
+  /** "How many minutes are there in 3.5 hours?" is "3.5 hours in minutes". */
+  private val UNITS_IN_TIME =
+    Regex("(?i)\\bhow many\\s+(seconds|minutes|hours|days|weeks)\\s+(?:are\\s+)?(?:there\\s+)?in\\s+($NUM)\\s*(minutes?|hours?|days?|weeks?|months?|years?)\\b")
+  /** "A pizza is cut into 8 slices and 5 people want 3 slices each, how many pizzas?" rounds up. */
+  private val WHOLES_NEEDED =
+    Regex("(?i)\\b(?:cut|sliced|divided)\\s+into\\s+(\\d+)\\s+(?:slices|pieces|portions)\\b.{0,30}?\\b(\\d+)\\s+(?:people|persons|friends|kids|children|guests)\\s+(?:each\\s+)?(?:want|eat|need|get|have|take)s?\\s+(\\d+)\\b(?=.*\\bhow many\\s+(?:pizzas|cakes|pies|loaves|whole))")
   private const val DATE_TEXT =
     "(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?[a-z]{3,9}\\.?(?:,?\\s+\\d{4})?|[a-z]{3,9}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{4}-\\d{1,2}-\\d{1,2})"
   /** "My visa expires on 15 March 2027, how many days left?" is "days until 15 March 2027". */
@@ -1209,6 +1234,15 @@ object WorkedOut {
     t = BASE_WORDS.replace(t) { m -> "${m.groupValues[1]} AED" }
     t = VAT_RATE_FIVE.replace(t, "")
     val numCount = Regex(NUM).findAll(t).count()
+    BE_THERE_BEFORE.find(t)?.let { m ->
+      val unit = if (m.groupValues[3].lowercase().startsWith("h")) "hours" else "minutes"
+      return "${m.groupValues[1].trim()} - ${m.groupValues[2]} $unit"
+    }
+    if (numCount == 3) EACH_NEEDS_AT.find(t)?.let { m -> return "${m.groupValues[1]} * ${m.groupValues[2]} * ${m.groupValues[3].replace(",", "")}" }
+    TIP_FIRST_SPLIT.find(t)?.let { m -> return "${m.groupValues[2].replace(",", "")} split between ${m.groupValues[3]} with ${m.groupValues[1]}% tip" }
+    if (numCount == 2) PERCENT_OFF_PRICE.find(t)?.let { m -> return "${m.groupValues[1]}% off ${m.groupValues[2].replace(",", "")}" }
+    if (numCount == 1) UNITS_IN_TIME.find(t)?.let { m -> return "${m.groupValues[2]} ${m.groupValues[3]} in ${m.groupValues[1]}" }
+    if (numCount == 3) WHOLES_NEEDED.find(t)?.let { m -> return "ceil(${m.groupValues[2]} * ${m.groupValues[3]} / ${m.groupValues[1]})" }
     DATE_LEFT.find(t)?.let { m -> return "days until ${m.groupValues[1]}" }
     BORN_ON_AGE.find(t)?.let { m -> return "age of someone born ${m.groupValues[1]}" }
     SINCE_DATE.find(t)?.let { m -> return "days since ${m.groupValues[1]}" }
