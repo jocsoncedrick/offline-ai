@@ -529,7 +529,8 @@ object WorkedOut {
     DAILY_FOR.find(t)?.let { m ->
       val per = m.groupValues[2].lowercase().let { if (it == "night") "day" else it }
       val over = m.groupValues[4].lowercase().removeSuffix("s").let { if (it == "night") "day" else it }
-      if (per == over) return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}"
+      // "I earn 45 an hour and work 8 hours a day for 22 days" is a pay sum, not "8 * 22".
+      if (per == over && t.substring(0, m.range.first).none { it.isDigit() }) return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[3]}"
     }
     DAILY_TO.find(t)?.let { m ->
       val n = m.groupValues[1].replace(",", "")
