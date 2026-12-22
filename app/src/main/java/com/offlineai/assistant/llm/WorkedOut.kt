@@ -15,6 +15,7 @@ object WorkedOut {
   private val SENTENCE_END = Regex("[?.!؟]+$")
   private val SPACED_MINUS = Regex("\\d\\s+-\\s+\\d")
   private const val LONGEST = 400
+  private val UNIT_WORD = Regex("(?i)(?:feet|foot|ft|kg|kilos?|g|grams?|lbs?|pounds?|hours?|hrs?|h|km|m|metres?|meters?|miles?|years?|months?|weeks?|days?|aed|dhs?|usd|dirhams?|'|\")")
 
   data class Result(val expression: String, val result: String)
 
@@ -86,6 +87,9 @@ object WorkedOut {
         continue
       }
       if (!pure && part.split(Regex("\\s+")).size < 2) continue
+      // Starting just after an amount would drop part of it: "5 feet 8 inches in cm" is not
+      // "8 inches in cm", and "5 kg 200 g" is not "200 g".
+      if (i > 0 && (words[i - 1].any { it.isDigit() } || i > 1 && words[i - 2].any { it.isDigit() } && UNIT_WORD.matches(words[i - 1]))) continue
       val result =
         try {
           Calculator.evaluate(part)

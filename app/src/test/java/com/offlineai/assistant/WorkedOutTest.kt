@@ -70,6 +70,14 @@ class WorkedOutTest {
   }
 
   @Test
+  fun aHeightInFeetAndInchesIsOneLength() {
+    assertTrue(result("5 feet 8 inches in cm").startsWith("172.72 cm"))
+    assertTrue(result("How tall is 5'8\" in cm?").startsWith("172.72 cm"))
+    // Never only the end of an amount: "8 inches in cm" would be a wrong answer.
+    assertNull(WorkedOut.find("What is 3 kg 200 g in pounds?")?.takeIf { it.expression.startsWith("200") })
+  }
+
+  @Test
   fun numbersThatAreNotSumsAreLeftAlone() {
     assertNull(WorkedOut.find("I have 3 kids and 2 cats, what should I cook tonight?"))
     assertNull(WorkedOut.find("Tell me about the 2022 World Cup final"))
