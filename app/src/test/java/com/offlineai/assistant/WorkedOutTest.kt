@@ -695,6 +695,13 @@ class WorkedOutTest {
     assertEquals("4.75", r("كيس أرز 20 كيلو بسعر 95 درهم، كم سعر الكيلو؟"))
     assertEquals("8.33", r("عندي 15000 درهم وأصرف 1800 في الشهر، كم شهر تكفيني؟"))
     assertEquals("2500", r("كم أوفر كل شهر عشان يكون عندي 60000 بعد سنتين؟"))
+    // Ratio splits, pace, height, monthly or yearly and sharing out, asked in Arabic.
+    assertEquals("900 and 1500 (2400 in the ratio 3:5)", r("قسم 2400 بنسبة 3:5"))
+    assertEquals("600 and 300 (900 in the ratio 2:1)", r("وزع 900 بين علي وسارة بنسبة 2 إلى 1"))
+    assertEquals("5:12 per km (11.54 km/h)", r("ركضت 10 كم في 52 دقيقة، كم سرعتي لكل كيلو؟"))
+    assertEquals("5 ft 10.9 in (180 cm)", r("طولي 180 سم، كم بالقدم والإنش؟"))
+    assertEquals("paying yearly is cheaper by 500 a year (250 a month is 3000 a year, against 2500)", r("النادي 250 درهم في الشهر أو 2500 في السنة، أيهما أرخص؟"))
+    assertEquals("2 each, 2 left over (12 slices between 5)", r("بيتزا 12 قطعة بين 5 أشخاص، كم لكل واحد وكم يبقى؟"))
     // A fuel price still makes it a trip cost, not litres.
     assertTrue(WorkedOut.find("I get 12 km per litre and petrol is 2.85, how much for 300 km?")!!.expression.startsWith("fuel cost"))
   }
