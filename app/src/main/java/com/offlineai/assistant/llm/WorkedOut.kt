@@ -33,6 +33,8 @@ object WorkedOut {
   private val ARABIC =
     listOf(
       // Price per kilo, "what is the price" and needing to be early.
+      Regex("القسط\\s+(\\d+)\\s+(?:لمدة|ل|على)\\s+(\\d+)\\s+(?:شهر|شهور|أشهر|اشهر)[^؟?\\d]{0,10}?(?:المبلغ\\s+)?(?:الكلي|الإجمالي|الاجمالي|كله)") to " $1 a month for $2 months, what is the total ",
+      Regex("(\\d+)\\s+(?:ساعة|ساعات|ساعه)\\s+و\\s*(\\d+)\\s+(?:دقيقة|دقيقه|دقائق)[،,\\s]+(?:طلعت|خرجت|تحركت|مشيت)\\s+(?:الساعة\\s+)?(\\d{1,2}(?::\\d{2})?)[^؟?\\d]{0,10}?(?:متى|وين)\\s+(?:أوصل|اوصل|بوصل)") to " $3 + $1 hours $2 minutes ",
       Regex("((?:نمت|أنام|انام|نايم)[^\\d]{0,15}?)(?<![\\d:.])(\\d{1,2})\\s+(?:الليل|بالليل|في الليل)(?!\\p{L})") to "$1$2 pm",
       Regex("((?:صحيت|أصحى|اصحى|أصحو|استيقظت|قمت)[^\\d]{0,15}?)(?<![\\d:.])(\\d{1,2})\\s+(?:الصبح|في الصبح)(?!\\p{L})") to "$1$2 am",
       Regex("راتبي\\s+(\\d+)\\s+و\\s*(?:صرفت|دفعت|أنفقت|انفقت)\\s+(\\d+)") to " my salary is $1 and i spent $2 ",
@@ -1009,6 +1011,12 @@ object WorkedOut {
   /** "My salary is 7000 and I spent 4350, how much is left?" is "7000 - 4350". */
   private val SALARY_SPENT_LEFT =
     Regex("(?i)\\b(?:salary|income|pay|budget)\\s+(?:is|was|of)?\\s*(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,20}?\\b(?:spent|spend|paid|used|gave)\\s+(?:aed\\s*)?($NUM)\\b")
+  /** "350 a month in summer for 5 months and 180 for the other 7, how much a year?" is "350 * 5 + 180 * 7". */
+  private val TWO_SEASONS_YEAR =
+    Regex("(?i)(?<![\\d.])($NUM)\\s*(?:aed|dhs)?\\s*(?:a|per|each)\\s+month\\b[^?!\\d]{0,25}?\\bfor\\s+(\\d+)\\s+months?\\b[^?!\\d]{0,10}?\\band\\s+(?:aed\\s*)?($NUM)\\b[^?!\\d]{0,25}?\\b(?:for\\s+)?(?:the\\s+)?(?:other|remaining|rest of the|next)\\s+(\\d+)\\b")
+  /** "I leave at 6 pm and drive 140 km at 100 km/h, when do I arrive?" is "6 pm + 84 minutes". */
+  private val LEAVE_DRIVE_ARRIVE =
+    Regex("(?i)\\b(?:leave|left|start|set off|depart)\\b[^?!\\d]{0,20}?\\bat\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\b[^?!\\d]{0,25}?(?<![\\d.])($NUM)\\s*(?:km|kilometres?|kilometers?)\\s+at\\s+($NUM)\\s*(?:km/h|kmh|kph|km an hour|km per hour)\\b")
   private val ZERO_OVER =
     Regex("(?i)(?<![\\d.])($NUM)\\b.{0,25}?(?<![\\d.])0\\s*%\\s*(?:interest\\s+|instal+ments?\\s+)?(?:over|for|in)\\s+(\\d+)\\s+months\\b")
   /** "Salary is 12000 and deductions are 850" is 12000 - 850. */
@@ -1550,6 +1558,14 @@ object WorkedOut {
     if (numCount == 2 && Regex("(?i)\\b(?:left|remain|remaining)\\b").containsMatchIn(t)) SALARY_SPENT_LEFT.find(t)?.let { m ->
       val a = m.groupValues[1].replace(",", ""); val b = m.groupValues[2].replace(",", "")
       if (a.toDouble() >= b.toDouble()) return "$a - $b"
+    }
+    if (numCount == 4) TWO_SEASONS_YEAR.find(t)?.let { m ->
+      val g = m.groupValues
+      if (g[2].toInt() + g[4].toInt() == 12) return "${g[1].replace(",", "")} * ${g[2]} + ${g[3].replace(",", "")} * ${g[4]}"
+    }
+    LEAVE_DRIVE_ARRIVE.find(t)?.let { m ->
+      val km = m.groupValues[2].replace(",", "").toDouble(); val speed = m.groupValues[3].replace(",", "").toDouble()
+      if (speed > 0) return "${m.groupValues[1].trim()} + ${Math.round(km / speed * 60)} minutes"
     }
     if (numCount == 3) ZERO_OVER.find(t)?.let { m -> return "round(${m.groupValues[1].replace(",", "")} / ${m.groupValues[2]}, 2)" }
     if (numCount == 2) SALARY_LESS.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} - ${m.groupValues[2].replace(",", "")}" }
