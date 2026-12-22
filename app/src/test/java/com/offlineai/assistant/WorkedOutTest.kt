@@ -548,4 +548,17 @@ class WorkedOutTest {
     assertEquals("2600", result("الفندق 650 درهم لليلة، كم تكلفة 4 ليالي؟"))
     assertTrue(result("كم يستغرق تنزيل 4 جيجا بسرعة 50 ميجابت؟").startsWith("10 minutes 40 seconds"))
   }
+
+  @Test
+  fun sharesDifferencesPackPricesAndPercentOnTop() {
+    assertTrue(result("What's 1500 minus 18%?").startsWith("1230"))
+    assertTrue(result("Add 15% to 800").startsWith("920"))
+    assertTrue(result("What's the difference between 4500 and 3875?").startsWith("625"))
+    assertTrue(result("If 3 people share 1250 AED rent equally, how much each?").startsWith("416.67 each for 3"))
+    assertTrue(result("Water bill 180 split between 3 flatmates").startsWith("60 each for 3"))
+    assertTrue(result("A pack of 24 bottles costs 18 AED, what is the price per bottle?").startsWith("0.75"))
+    assertTrue(result("How much is 12 months of a 49 AED subscription?").startsWith("588"))
+    assertTrue(result("I pay 39 a month for my gym, how much over 2 years?").startsWith("936"))
+    assertTrue(result("What's 18% tip on 260 split between 4?").startsWith("76.70 each for 4"))
+  }
 }

@@ -104,7 +104,13 @@ class CalculatorEdgeCaseTest {
   @Test fun percentVariants() {
     assertEquals("40", calc("50% of 80"))
     assertEquals("2", calc("10 % 3 + 1"))
-    assertEquals("99.8", calc("100 - 20%"))
+    // A percent after + or - is a share of what comes before it, as on a phone calculator.
+    assertEquals("80", calc("100 - 20%"))
+    assertEquals("1230", calc("1500 - 18%"))
+    assertEquals("920", calc("800 + 15%"))
+    assertEquals("115.5", calc("100 + 10% + 5%"))
+    assertEquals("230", calc("200 * (1 + 15%)"))
+    assertEquals("25", calc("20 + 5"))
   }
 
   @Test fun commasInNumbersAndArguments() {

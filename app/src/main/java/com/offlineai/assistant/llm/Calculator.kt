@@ -192,16 +192,20 @@ object Calculator {
       return if (i < s.length) s[i] else null
     }
 
+    // "1500 - 18%" takes 18% off 1500 (1230), as a phone calculator does, and "800 + 15%" adds 15%
+    // of 800 (920). A percent on its own after + or - is a share of what comes before it.
     private fun expr(): BigDecimal {
       var v = term()
       while (true) {
         when (peek()) {
-          '+' -> { i++; v = v.add(term(), MC) }
-          '-' -> { i++; v = v.subtract(term(), MC) }
+          '+' -> { i++; val from = i; val t = term(); v = v.add(if (barePercent(from)) v.multiply(t, MC) else t, MC) }
+          '-' -> { i++; val from = i; val t = term(); v = v.subtract(if (barePercent(from)) v.multiply(t, MC) else t, MC) }
           else -> return v
         }
       }
     }
+
+    private fun barePercent(from: Int): Boolean = Regex("^\\s*\\d+(?:\\.\\d+)?\\s*%\\s*$").matches(s.substring(from, i))
 
     private fun term(): BigDecimal {
       var v = unary()
