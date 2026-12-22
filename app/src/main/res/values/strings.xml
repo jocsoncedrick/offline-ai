@@ -553,7 +553,6 @@
     <string name="new_find">Find a word in the chat you have open with the search button at the top.</string>
     <string name="new_smaller">The app is half the size it was, so updates download faster.</string>
     <string name="new_faster">Try “Faster answers” in the model settings. It is off until you turn it on.</string>
-    <string name="new_heat">When your phone gets very hot, the app tells you answers may be slower.</string>
     <string name="save_answer">Save answer</string>
     <string name="unsave_answer">Remove from saved</string>
     <string name="answer_saved">Saved. Find it under Saved answers in the side menu.</string>
@@ -568,4 +567,7 @@
     <string name="attach_pdf_scan_page">%1$s is a scan, so the AI will look at it as a picture.</string>
     <string name="attach_pdf_scan_first_page">%1$s is a scan of %2$s pages. The AI will look at the first page as a picture. To ask about another page, take a photo of it.</string>
     <string name="read_scanned_page">Read this scanned page and sum up what it says.</string>
+    <string name="new_scanned_pdf">Attach a scanned PDF and the AI reads its first page as a picture.</string>
+    <string name="new_undo">Deleted a chat by mistake? Tap Undo straight after.</string>
+    <string name="new_copy_corrected">After Fix grammar, Copy corrected text copies only your fixed text.</string>
 </resources>
