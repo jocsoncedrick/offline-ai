@@ -467,3 +467,26 @@ own name in its instructions, English and Arabic). Kept on purpose: the package 
 `com.offlineai.assistant`, the `OfflineAI.apk` file name on Releases (so the download link stays the
 same), and the header inside chat backups ("Offline AI chat backup, version 1") so backups made
 before the rename still restore. Mark knows other apps use the OffGrid name and chose to keep it.
+
+## Built on 22 Dec 2026 (CI and emulator tests green, not yet run on the phone)
+- Smaller app (#208): unused licence files and BouncyCastle's post-quantum classes are left out,
+  and dex files are stored uncompressed. 92 MB down to 44 MB. CI fails if the APK passes 75 MB.
+- "Remember that …" (#209, `chat/RememberThis.kt`): English and Arabic. The fact goes into the
+  profile's notes, which every chat's instructions include. Notes can hold 1000 characters.
+- Long chats (#210, `chat/EarlierChat.kt`): when older turns no longer fit, a short summary of them
+  is kept beside the chat (`.earlier` file) and given to the model, so it still knows the start.
+- Accessibility check (#211): a phone test walks the screens at the largest font size and fails on
+  any clickable thing without a label.
+- Faster answers (#212, `llm/FasterAnswers.kt`): a switch in the model screen, off by default, that
+  starts LiteRT-LM with `SpeculativeDecodingConfig(ADAPTIVE)`. If the model can't start that way it
+  falls back and turns the switch off. Whether it is faster with the current model file is unknown.
+- Mobile data (#213, issue #2 settled by Mark: "Yes, ask first"): on mobile data every big download
+  asks first and shows its size. Closing the question starts nothing.
+- Find in this chat (`chat/ChatFind.kt`, `ui/FindBar.kt`): search button in the top bar, "x of y",
+  earlier and later arrows. Ignores case, accents and Arabic marks.
+- Hot phone notice (`model/Heat.kt`): when Android reports severe heat, a notice says answers may be
+  slower; at critical it says the phone may close apps.
+- What's new card raised to version 3 with these changes.
+- Lesson: when resolving PhoneTest.kt merge conflicts by keeping both sides, check the braces; two
+  tests can end up sharing one closing brace. The build doesn't compile androidTest, only the phone
+  test workflow does.
