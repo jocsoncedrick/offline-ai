@@ -269,4 +269,20 @@ class WorkedOutTest {
     assertEquals("507", WorkedOut.find("اشتريت 3 قمصان بـ 89 درهم للواحد و 2 بنطلون بـ 120 درهم للواحد، كم المجموع؟")?.result)
     assertEquals("72", WorkedOut.find("كم سعر 4 قهوة بـ 18 درهم للواحد؟")?.result)
   }
+
+  @Test
+  fun percentWordingsAndOfIt() {
+    // "45 of 180" alone was once read as 45 times 180.
+    assertEquals(null, WorkedOut.find("3 of 5"))
+    assertTrue(WorkedOut.find("What percent is 45 of 180?")!!.result.startsWith("25%"))
+    assertTrue(WorkedOut.find("What % of 180 is 45?")!!.result.startsWith("25%"))
+    assertTrue(WorkedOut.find("I scored 45 out of 60, what percentage is that?")!!.result.startsWith("75%"))
+    assertTrue(WorkedOut.find("45 out of 60 as a percentage")!!.result.startsWith("75%"))
+    assertEquals("750", WorkedOut.find("My salary is 15000, how much is 5% of it?")?.result)
+    assertEquals("750", WorkedOut.find("My salary is 15,000 AED, what is 5% of that?")?.result)
+    assertEquals("397.8", WorkedOut.find("What is 17% of 2340, rounded?")?.result)
+    assertTrue(WorkedOut.find("كم نسبة 45 من 180؟")!!.result.startsWith("25%"))
+    assertTrue(WorkedOut.find("حصلت على 45 من 60، كم النسبة المئوية؟")!!.result.startsWith("75%"))
+    assertEquals("750", WorkedOut.find("راتبي 15000 درهم، كم 5% منه؟")?.result)
+  }
 }
