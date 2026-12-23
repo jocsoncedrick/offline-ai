@@ -39,6 +39,9 @@ class ChatRepository(context: Context) {
   /** All saved chats, newest first. */
   val summaries: StateFlow<List<ChatSummary>> = _summaries
 
+  /** Held while a chat file is written or deleted, so two saves can't mix in one file. */
+  private val writeLock = Any()
+
   private fun fileFor(id: String) = File(dir, "$id.json")
 
   /** The summary of a long chat's earlier messages (see [EarlierChat]), kept beside the chat. */
@@ -153,20 +156,22 @@ class ChatRepository(context: Context) {
    */
   suspend fun save(chat: Chat): Boolean =
     withContext(Dispatchers.IO) {
-      if (chat.id in deleted) return@withContext true
-      try {
-        // Write to a temporary file first so a crash cannot leave a half-written chat.
-        val tmp = File(dir, "${chat.id}.tmp")
-        tmp.writeText(chat.toJson().toString())
-        val target = fileFor(chat.id)
-        if (!tmp.renameTo(target)) {
-          target.writeText(chat.toJson().toString())
-          tmp.delete()
+      synchronized(writeLock) {
+        if (chat.id in deleted) return@withContext true
+        try {
+          // Write to a temporary file first so a crash cannot leave a half-written chat.
+          val tmp = File(dir, "${chat.id}.tmp")
+          tmp.writeText(chat.toJson().toString())
+          val target = fileFor(chat.id)
+          if (!tmp.renameTo(target)) {
+            target.writeText(chat.toJson().toString())
+            tmp.delete()
+          }
+        } catch (e: Exception) {
+          Log.e(TAG, "Could not save chat", e)
+          File(dir, "${chat.id}.tmp").delete()
+          return@withContext false
         }
-      } catch (e: Exception) {
-        Log.e(TAG, "Could not save chat", e)
-        File(dir, "${chat.id}.tmp").delete()
-        return@withContext false
       }
       val summary = ChatSummary(chat.id, chat.title, chat.updatedAt, chat.id in pinnedIds())
       _summaries.value =
@@ -214,10 +219,12 @@ class ChatRepository(context: Context) {
 
   suspend fun delete(id: String) =
     withContext(Dispatchers.IO) {
-      deleted.add(id)
       if (id in pinnedIds()) setPinned(id, false)
-      fileFor(id).delete()
-      earlierFor(id).delete()
+      synchronized(writeLock) {
+        deleted.add(id)
+        fileFor(id).delete()
+        earlierFor(id).delete()
+      }
       _summaries.value = _summaries.value.filter { it.id != id }
     }
 

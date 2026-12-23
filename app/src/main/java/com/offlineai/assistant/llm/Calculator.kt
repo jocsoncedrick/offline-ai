@@ -415,18 +415,7 @@ object Calculator {
       return fromDouble(Math.pow(base.toDouble(), exp.toDouble()))
     }
 
-    private fun sqrt(v: BigDecimal): BigDecimal {
-      if (v.signum() < 0) throw CalcException("Square root of a negative number")
-      if (v.signum() == 0) return BigDecimal.ZERO
-      val guess = Math.sqrt(v.toDouble())
-      if (guess.isNaN() || guess.isInfinite() || guess == 0.0) {
-        throw CalcException("The number is out of range")
-      }
-      var x = BigDecimal(guess, MC)
-      val two = BigDecimal(2)
-      repeat(6) { x = x.add(v.divide(x, MC), MC).divide(two, MC) }
-      return x
-    }
+    private fun sqrt(v: BigDecimal): BigDecimal = squareRoot(v, MC)
 
     private fun factorial(v: BigDecimal): BigDecimal {
       val n =
@@ -442,4 +431,21 @@ object Calculator {
       return BigDecimal(r)
     }
   }
+}
+
+/**
+ * The square root of [v]. BigDecimal's own sqrt needs Android 13, and the app runs on Android 12,
+ * so it is worked out here: a close first guess, then Newton's method.
+ */
+internal fun squareRoot(v: BigDecimal, context: MathContext): BigDecimal {
+  if (v.signum() < 0) throw Calculator.CalcException("Square root of a negative number")
+  if (v.signum() == 0) return BigDecimal.ZERO
+  val guess = Math.sqrt(v.toDouble())
+  if (guess.isNaN() || guess.isInfinite() || guess == 0.0) {
+    throw Calculator.CalcException("The number is out of range")
+  }
+  var x = BigDecimal(guess, context)
+  val two = BigDecimal(2)
+  repeat(6) { x = x.add(v.divide(x, context), context).divide(two, context) }
+  return x
 }
