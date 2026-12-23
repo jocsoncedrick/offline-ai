@@ -36,6 +36,7 @@ class ChatBackupTest {
     saveChat(chats, chat("b-2", "Rent", 20))
     File(chats, "notes.tmp").writeText("ignored")
     File(files, "p-1.jpg").writeBytes(byteArrayOf(1, 2, 3))
+    File(files, "v-1.wav").writeBytes(byteArrayOf(4, 5))
     val out = ByteArrayOutputStream()
     assertEquals(2, ChatBackup.write(out, chats, files))
 
@@ -45,6 +46,7 @@ class ChatBackupTest {
     assertEquals(ChatBackup.Result(added = 2, updated = 0, skipped = 0), result)
     assertEquals("Trip", readChat(newChats, "a-1").title)
     assertTrue(File(newFiles, "p-1.jpg").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
+    assertTrue(File(newFiles, "v-1.wav").readBytes().contentEquals(byteArrayOf(4, 5)))
     assertFalse(File(newChats, "notes.tmp").exists())
   }
 

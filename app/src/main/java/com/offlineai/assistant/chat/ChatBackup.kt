@@ -26,7 +26,7 @@ object ChatBackup {
   const val MAX_TOTAL_BYTES = 1_000_000_000L
 
   private val ID = Regex("[A-Za-z0-9-]{1,64}")
-  private val ATTACHMENT = Regex("([A-Za-z0-9-]{1,64})\\.(jpg|txt)")
+  private val ATTACHMENT = Regex("([A-Za-z0-9-]{1,64})\\.(jpg|wav|txt)")
 
   /** What a restore did. */
   data class Result(

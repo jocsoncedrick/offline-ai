@@ -22,6 +22,7 @@ class StatsTest {
   fun rootsPowersAndRounding() {
     assertEquals("12", calc("square root of 144"))
     assertEquals("3", calc("cube root of 27"))
+    assertEquals("1.41", calc("square root of 2"))
     assertEquals("225", calc("15 squared"))
     assertEquals("3.14", calc("round 3.14159 to 2 decimals"))
   }

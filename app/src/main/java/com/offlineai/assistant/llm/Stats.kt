@@ -64,7 +64,7 @@ internal object Stats {
       val n = number(m.groupValues[2]) ?: return null
       return if (m.groupValues[1] == "square") {
         if (n.signum() < 0) throw Calculator.CalcException("A negative number has no square root")
-        show(n.sqrt(MathContext(20)))
+        show(squareRoot(n, MathContext(20)))
       } else {
         val v = Math.cbrt(n.toDouble())
         show(BigDecimal(v.toString()))
