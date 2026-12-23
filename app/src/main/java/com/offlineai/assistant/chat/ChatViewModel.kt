@@ -1116,6 +1116,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
               (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
               (if (asksRules) AppConfig.RULES_PROMPT else "") +
+              (if (WebIntent.asksAboutTheWeb(question)) AppConfig.WEB_ASKED_PROMPT else "") +
               workedOutNote +
               countNote.orEmpty()
           askedAt = System.nanoTime()

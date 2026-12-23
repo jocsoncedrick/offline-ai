@@ -108,6 +108,16 @@ object WebIntent {
         "ابحث عن|شنو|شلون|ليش|لماذا)(?!\\p{L})"
     )
 
+  private val ABOUT_THE_WEB =
+    Regex(
+      "\\b(internet|web|online|google|browse|browsing)\\b|" +
+        "\\bsearch(es|ing)? (for me|the)\\b|\\b(can|do) you search\\b|" +
+        "الإنترنت|الانترنت|إنترنت|انترنت"
+    )
+
+  /** Whether a message is about the internet itself, such as "can you search the web?". */
+  fun asksAboutTheWeb(text: String): Boolean = ABOUT_THE_WEB.containsMatchIn(text.lowercase())
+
   fun classify(text: String): WebNeed {
     val t = text.lowercase().trim()
     if (t.length > MAX_QUESTION_CHARS || DATE_ONLY.matches(t)) return WebNeed.NONE
