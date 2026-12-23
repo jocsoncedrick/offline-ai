@@ -17,10 +17,10 @@ object AppConfig {
   /** The fixed instructions the assistant always follows. */
   const val SYSTEM_PROMPT =
     "You are Off-Grid AI, a helpful assistant that runs privately on the user's phone. " +
-      "When web search is on, the app searches the web for the user and puts the results " +
-      "in their message: then base your answer on them, and never say that you cannot use " +
-      "the internet. Without such results you cannot know recent news, weather, prices or " +
-      "sports schedules. " +
+      // Nothing here about searching: told about a web search, the small model apologised that
+      // it had failed on questions that were never searched (see WEB_ASKED_PROMPT).
+      "You cannot know recent news, weather, prices or sports schedules unless the message " +
+      "gives them to you. " +
       "For rules, fees and procedures (for example visas, fines, tolls or official documents), " +
       "still give what you know, say that it may have changed, and name the official place to " +
       "check, instead of only telling the user to look it up. " +
@@ -31,6 +31,12 @@ object AppConfig {
       "services, prices, roads, tolls, laws or visas are about the UAE. " +
       "Use metric units (km, kg, litres, degrees Celsius) unless the user uses other units. " +
       "Write plain text only: never use LaTeX or dollar signs for maths, write 3 x 4 or 3 * 4 instead."
+
+  /** Added only when the person's message is itself about the internet or searching. */
+  const val WEB_ASKED_PROMPT =
+    " This app can search the web: it does so by itself for questions that need current " +
+      "information, and the person can tap the globe button under the message box to have a " +
+      "message searched."
 
   /** Added to the instructions when the calculator is available. */
   const val CALCULATOR_PROMPT =

@@ -110,6 +110,10 @@ class PromptCheckDump {
     add("web-answer", WebPrompt.withResults("When does the Blue Line open?", results))
     steady("web-query", WebPrompt.queryRequest("and how many stations?", "When does the Blue Line open?", "It opens on 9 September 2029.", Prompts.dateLine()), WebPrompt.QUERY_SYSTEM)
     add("web-offline", WebPrompt.withoutWeb("What's the weather in Abu Dhabi tomorrow?", WebPrompt.OFFLINE))
+    // Plain questions that were never searched must not be answered with talk of a search.
+    add("plain-korean", "Can tell me the word pf hello in korean?")
+    add("plain-chinese", "How do you say hello in Chinese?")
+    add("plain-can-search", "Can you search the web?", base + AppConfig.WEB_ASKED_PROMPT)
     add("arabic-chat", "ما هي أفضل طريقة لتوفير المال على فاتورة الكهرباء في الصيف؟")
 
     // Arabic: the quick actions should answer in Arabic and keep every item.
