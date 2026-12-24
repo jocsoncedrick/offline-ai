@@ -61,5 +61,6 @@ Milestone 3 (voice) and Milestone 4 (weekly update checks).
 - Library versions mirror the ones used by Google's
   [AI Edge Gallery](https://github.com/google-ai-edge/gallery) app
   (LiteRT-LM 0.18.1), so the engine is used in a combination known to work.
-- `keystore/testing.jks` signs **test builds only**, so each new test build installs
-  over the previous one. The Google Play release must use a separate, private key.
+- The published build is signed with a private key kept in the repository's secrets
+  (`SIGNING_KEYSTORE_BASE64`, `SIGNING_PASSWORD`), so each new build installs over
+  the previous one. Other builds use Android's debug key.

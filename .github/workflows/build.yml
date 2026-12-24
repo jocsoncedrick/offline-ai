@@ -32,7 +32,23 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
+      # The private signing key, only for the build that gets published. Without it the build
+      # stops here, so the app is never published under any other key.
+      - name: Get the signing key
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$PASSWORD" ]; then
+            echo "::error title=Signing key::The SIGNING_KEYSTORE_BASE64 and SIGNING_PASSWORD secrets are missing"; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Run the tests and build the app
+        env:
+          SIGNING_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.SIGNING_PASSWORD || '' }}
         shell: bash
         run: |
           set -o pipefail

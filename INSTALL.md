@@ -15,12 +15,10 @@ one file (called an APK) and open it.
 ## Step 1: Download the app file
 
 1. On the phone, open **Chrome**.
-2. Go to **github.com** and sign in with your GitHub account. (The project is
-   private, so you must be signed in to see it.)
-3. Open this page:
+2. Open this page (no GitHub account is needed):
    **https://github.com/jocsoncedrick/offline-ai/releases/tag/test-build**
-4. Under **Assets**, tap **OfflineAI.apk**.
-5. If Chrome says "File might be harmful", tap **Download anyway**. This warning
+3. Under **Assets**, tap **OfflineAI.apk**.
+4. If Chrome says "File might be harmful", tap **Download anyway**. This warning
    appears for every app that does not come from the Play Store.
 
 ## Step 2: Install it
@@ -63,6 +61,17 @@ Airplane mode.
 
 Repeat Step 1 and Step 2. The new version installs over the old one. Your chats
 and the downloaded AI model stay in place.
+
+### One-time reinstall (December 2026)
+
+The app now has a new, private signing key. A copy installed before this change
+can't be updated in place: Android says "App not installed". Do this once:
+
+1. In the old app, back up your chats and save the file in **Downloads** or Google
+   Drive. Check that the file is there.
+2. Uninstall the old app. This deletes its chats, settings and AI model.
+3. Install the new one as above and let it download the AI model again (on Wi-Fi).
+4. Restore your chats from the backup file.
 
 ## Removing the app
 
