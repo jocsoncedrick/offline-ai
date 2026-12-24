@@ -14,6 +14,8 @@ data class ModelSpec(
   val fileName: String,
   val sizeBytes: Long,
   val minRamGb: Int,
+  /** The file's SHA-256 fingerprint. When set, a download must match it, whatever the server says. */
+  val sha256: String? = null,
 ) {
   val url: String
     get() = "https://huggingface.co/$repo/resolve/$commit/$fileName?download=true"
@@ -30,6 +32,7 @@ object Models {
       fileName = "gemma-4-E2B-it.litertlm",
       sizeBytes = 2_588_147_712L,
       minRamGb = 8,
+      sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
     )
 
   val E4B =
@@ -41,6 +44,7 @@ object Models {
       fileName = "gemma-4-E4B-it.litertlm",
       sizeBytes = 3_659_530_240L,
       minRamGb = 12,
+      sha256 = "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
     )
 
   /** The models built into the app. */

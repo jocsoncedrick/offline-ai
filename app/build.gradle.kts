@@ -29,23 +29,26 @@ android {
     testInstrumentationRunnerArguments["useTestStorageService"] = "true"
   }
 
+  // Published builds are signed with a private key that is never stored in this repository: the
+  // build on main reads it from the repository's secrets (see build.yml). Without it (other
+  // branches, the phone test, a local build) Android's ordinary debug key is used, and such a
+  // build can't be installed over the published app.
+  val keystorePath = System.getenv("SIGNING_KEYSTORE")?.takeIf { it.isNotBlank() }
   signingConfigs {
-    // A fixed key for TEST builds only, so that every test build can be
-    // installed over the previous one. The Google Play release will use a
-    // separate, private key that is never stored in this repository.
-    create("testing") {
-      storeFile = rootProject.file("keystore/testing.jks")
-      storePassword = "offlineai-testing"
-      keyAlias = "testing"
-      keyPassword = "offlineai-testing"
+    if (keystorePath != null) {
+      create("release") {
+        storeFile = file(keystorePath)
+        storePassword = System.getenv("SIGNING_PASSWORD")
+        keyAlias = "release"
+        keyPassword = System.getenv("SIGNING_PASSWORD")
+      }
     }
   }
 
   buildTypes {
-    debug { signingConfig = signingConfigs.getByName("testing") }
     release {
       isMinifyEnabled = false
-      signingConfig = signingConfigs.getByName("testing")
+      signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
     }
   }
 

@@ -35,8 +35,9 @@ phones with Android 12 (the oldest supported) and Android 14 on every merge to `
 on a branch with `gh api -X POST repos/jocsoncedrick/offline-ai/actions/workflows/device-test.yml/dispatches -f ref=BRANCH`.
 Java's `readNBytes`, `readAllBytes` and `transferTo` are missing on Android 12: use
 `readUpTo` (Streams.kt); `StreamsTest` fails the build if they come back.
-Test builds are signed with `keystore/testing.jks`; the Google Play release needs its own
-private key.
+The published build is signed with a private key from the secrets `SIGNING_KEYSTORE_BASE64` and
+`SIGNING_PASSWORD` (alias `release`); never commit a key. The old `keystore/testing.jks` was public
+and was retired on 24 Dec 2026. Other builds use the debug key and can't be installed over it.
 
 ## Key technical choices
 - Engine: `com.google.ai.edge.litertlm:litertlm-android:0.21.0` (was 0.18.1, the AI Edge

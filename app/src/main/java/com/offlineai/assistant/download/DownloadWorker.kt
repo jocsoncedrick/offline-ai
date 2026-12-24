@@ -205,7 +205,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
   /** Checks the finished file: exact size, and its SHA-256 checksum when the server gave one. */
   private suspend fun verify(spec: ModelSpec, store: ModelStore, part: File, total: Long): Boolean {
     if (part.length() != total) return false
-    val expected = store.expectedSha256(spec) ?: return true
+    val expected = spec.sha256 ?: store.expectedSha256(spec) ?: return true
     val digest = MessageDigest.getInstance("SHA-256")
     FileInputStream(part).use { input ->
       val buffer = ByteArray(1024 * 1024)
