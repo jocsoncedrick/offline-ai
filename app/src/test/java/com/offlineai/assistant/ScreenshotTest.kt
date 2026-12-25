@@ -608,6 +608,32 @@ class ScreenshotTest {
     save("84-arabic-answer-in-english-app")
   }
 
+  @Test fun automaticBackupsSetUp() {
+    show(dark = false) {
+      com.offlineai.assistant.ui.AutoBackupDialog(null, onPickFolder = { _, _ -> }, onEvery = {}, onBackUpNow = {}, onTurnOff = {}, onClose = {})
+    }
+    save("86-automatic-backups-set-up")
+  }
+
+  @Test fun automaticBackupsWithAProblem() {
+    show(dark = true) {
+      com.offlineai.assistant.ui.AutoBackupDialog(
+        com.offlineai.assistant.chat.AutoBackupChoice(
+          com.offlineai.assistant.chat.BackupEvery.WEEK,
+          "Documents",
+          locked = true,
+          problem = com.offlineai.assistant.chat.BackupProblem.FOLDER,
+        ),
+        onPickFolder = { _, _ -> },
+        onEvery = {},
+        onBackUpNow = {},
+        onTurnOff = {},
+        onClose = {},
+      )
+    }
+    save("87-automatic-backups-problem-dark")
+  }
+
   @Test fun answerThatRanOutOfRoom() {
     answered("1. Kite Beach: open all day\n2. Al Mamzar Beach Park: 08:00 to", ending = com.offlineai.assistant.chat.AnswerEnding.NO_ROOM)
     compose.onNodeWithText("The answer reached its length limit").assertExists()

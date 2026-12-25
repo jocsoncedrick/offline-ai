@@ -383,6 +383,121 @@ class PhoneTest {
     waitOrFail("the password question to close") { !shows("Protect the backup with a password?") }
   }
 
+  /**
+   * Automatic backups with Android's real folder screen: pick a folder, get a first copy, lose
+   * nothing when a chat is deleted, and get the chat and the profile back from the copy.
+   */
+  @Test fun automaticBackupsGoToThePickedFolder() {
+    withStandInModel()
+    val id = "auto-backup-${System.nanoTime()}"
+    val chat = Chat(id, "Camping list", 1, System.currentTimeMillis(), listOf(ChatMessage("m", true, "Tent and lamp", 1)))
+    runBlocking {
+      app.backups.turnOff()
+      app.chats.save(chat)
+    }
+    app.chats.setPinned(id, true)
+    app.profileStore.save(com.offlineai.assistant.chat.Profile(name = "Sam"))
+    open()
+    try {
+      waitOrFail("the chat screen") { shows("Chat history and settings") }
+      compose.onNodeWithContentDescription("Chat history and settings").performClick()
+      waitForText("Automatic backups")
+      compose.onNodeWithText("Automatic backups").performScrollTo()
+      picture("k2-automatic-backups-off")
+      compose.onNodeWithText("Automatic backups").performClick()
+      waitForText("Choose a folder")
+      compose.onNode(hasTestTag(BACKUP_PASSWORD_TAG)).performTextInput("falcon-26")
+      waitOrFail("the second password box") {
+        compose.onAllNodes(hasTestTag(BACKUP_PASSWORD_AGAIN_TAG)).fetchSemanticsNodes().isNotEmpty()
+      }
+      compose.onNodeWithText("Choose a folder").assertIsNotEnabled()
+      compose.onNode(hasTestTag(BACKUP_PASSWORD_AGAIN_TAG)).performTextInput("falcon-26")
+      waitOrFail("the folder button") {
+        compose.onAllNodes(hasText("Choose a folder") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+      }
+      picture("k3-automatic-backups-set-up")
+      compose.onNodeWithText("Choose a folder").performClick()
+      // Android's own folder screen, and its question whether the app may use the folder.
+      tapInAndroid("Use this folder")
+      tapInAndroid("Allow")
+      waitOrFail("the first copy") { app.backups.auto.value != null && app.backups.last.value != null }
+      waitForText("Saved 1 chat to the backup file.")
+      val choice = app.backups.auto.value!!
+      assertTrue(choice.locked)
+      assertNull(choice.problem)
+
+      // Nothing changed, so the daily look makes no second copy. A new message does.
+      assertEquals(1, copies().size)
+      runBlocking { assertTrue(app.backups.saveIfDue()) }
+      assertEquals(1, copies().size)
+      runBlocking { app.chats.save(chat.copy(title = "Camping list for Hatta")) }
+      runBlocking { assertTrue(app.backups.saveIfDue(System.currentTimeMillis() + 8L * 24 * 60 * 60 * 1000)) }
+      assertEquals(2, copies().size)
+
+      compose.onNodeWithContentDescription("Chat history and settings").performClick()
+      waitForText("Every week to")
+      compose.onNodeWithText("Automatic backups").performScrollTo().performClick()
+      waitForText("Back up now")
+      picture("k4-automatic-backups-on")
+      compose.onNodeWithText("Done").performClick()
+
+      // The newest copy brings back the chat, its pin and the profile.
+      runBlocking { app.chats.deleteAll() }
+      app.profileStore.clear()
+      val newest = copies().last()
+      val result = runBlocking {
+        app.contentResolver.openInputStream(newest)!!.use {
+          app.chats.restoreFrom(com.offlineai.assistant.chat.BackupLock.unlock(it, "falcon-26".toCharArray()))
+        }
+      }
+      assertEquals(1, result?.added)
+      assertTrue(app.profileStore.restore(result?.profile))
+      val back = app.chats.summaries.value.single { it.id == id }
+      assertEquals("Camping list for Hatta", back.title)
+      assertTrue("The pin comes back", back.pinned)
+      assertEquals("Sam", app.profileStore.profile.value.name)
+    } finally {
+      runCatching { copies().forEach { android.provider.DocumentsContract.deleteDocument(app.contentResolver, it) } }
+      runBlocking {
+        app.backups.turnOff()
+        app.chats.delete(id)
+      }
+      app.profileStore.clear()
+    }
+  }
+
+  /** The finished copies in the folder of the automatic backups, oldest first. */
+  private fun copies(): List<android.net.Uri> =
+    app.getSharedPreferences("backup", 0).getString("auto_made", null).orEmpty().lines().filter { it.isNotBlank() }
+      .map(android.net.Uri::parse)
+      .onEach { uri -> app.contentResolver.openInputStream(uri)!!.close() }
+
+  /** Taps a button on one of Android's own screens, which the app's test tools can't see. */
+  private fun tapInAndroid(label: String) {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val end = System.currentTimeMillis() + 30_000
+    while (System.currentTimeMillis() < end) {
+      val root = automation.rootInActiveWindow
+      if (root != null && root.packageName != app.packageName) {
+        val button =
+          root.findAccessibilityNodeInfosByText(label).firstOrNull { it.text?.toString().equals(label, true) && it.isEnabled }
+        var node = button
+        while (node != null && !node.isClickable) node = node.parent
+        if (node?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true) {
+          Thread.sleep(700)
+          return
+        }
+      }
+      Thread.sleep(300)
+    }
+    runCatching {
+      TestStorage().openOutputFile("failed-android-$label.png".replace(' ', '-')).use {
+        automation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+      }
+    }
+    throw AssertionError("Never saw \"$label\" on Android's own screen")
+  }
+
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
     withStandInModel()

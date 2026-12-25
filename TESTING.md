@@ -23,6 +23,9 @@ issue #3.
 - [ ] Restore the same backup again: "Your chats were already up to date."
 - [ ] Restore a file that isn't a backup (any other zip): "That file isn't an Off-Grid AI
       backup."
+- [ ] Automatic backups (side menu): choose a folder, with a password. A copy appears there at once.
+      The next day, after a new message, there is a second one. Rename the folder in Files: the side
+      menu then says the last one failed, and choosing the folder again fixes it.
 - [ ] Save a template, back up, delete the template, restore: the template comes back and
       the message says "Added 1 saved template."
 - [ ] Type in the message box, open Templates and tap "Save message box text": it's added

@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.Search
+import com.offlineai.assistant.chat.BackupEvery
 import com.offlineai.assistant.chat.ChatFind
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -241,6 +242,25 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         uri == null -> password?.fill(' ')
         wantedLock && password == null -> showResult(context.getString(R.string.backup_failed))
         else -> vm.backup(uri, password, showResult)
+      }
+    }
+  // Automatic backups go to a folder picked once. Its password is kept in memory only until the
+  // folder is picked, like the one above.
+  val autoBackup by vm.autoBackup.collectAsStateWithLifecycle()
+  var showAutoBackup by rememberSaveable { mutableStateOf(false) }
+  var autoPassword by remember { mutableStateOf<CharArray?>(null) }
+  var autoLocked by rememberSaveable { mutableStateOf(false) }
+  var autoEvery by rememberSaveable { mutableStateOf(BackupEvery.WEEK) }
+  val pickBackupFolder =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+      val password = autoPassword
+      autoPassword = null
+      val wantedLock = autoLocked
+      autoLocked = false
+      when {
+        uri == null -> password?.fill(' ')
+        wantedLock && password == null -> showResult(context.getString(R.string.auto_backup_failed))
+        else -> vm.turnOnAutoBackup(uri, password, autoEvery, showResult)
       }
     }
   // A locked backup asks for its password, and again if it was wrong.
@@ -520,6 +540,11 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
         searchResults = searchResults,
         savedAnswers = savedAnswers,
         lastBackup = lastBackup,
+        autoBackup = autoBackup,
+        onAutoBackup = {
+          scope.launch { drawerState.close() }
+          showAutoBackup = true
+        },
         query = historyQuery,
         onQueryChange = {
           historyQuery = it
@@ -1135,6 +1160,30 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     )
   }
 
+  if (showAutoBackup) {
+    AutoBackupDialog(
+      choice = autoBackup,
+      onPickFolder = { password, every ->
+        showAutoBackup = false
+        autoPassword = password
+        autoLocked = password != null
+        autoEvery = every
+        app.holdModel()
+        pickBackupFolder.launch(DOCUMENTS_FOLDER)
+      },
+      onEvery = vm::setAutoBackupEvery,
+      onBackUpNow = {
+        showAutoBackup = false
+        vm.backUpNow(showResult)
+      },
+      onTurnOff = {
+        showAutoBackup = false
+        vm.turnOffAutoBackup()
+      },
+      onClose = { showAutoBackup = false },
+    )
+  }
+
   val lockedBackup = restoreUri
   if (lockedBackup != null) {
     RestorePasswordDialog(
@@ -1194,6 +1243,10 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
     )
   }
 }
+
+/** Where Android's folder screen opens; the person can go anywhere else from there. */
+private val DOCUMENTS_FOLDER: android.net.Uri =
+  android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
 
 /** Asks for a new name for a saved chat. */
 @Composable

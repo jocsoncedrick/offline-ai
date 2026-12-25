@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.offlineai.assistant.chat.AutoBackupChoice
 import com.offlineai.assistant.chat.ChatMatch
 import com.offlineai.assistant.chat.ChatSearch
 import com.offlineai.assistant.chat.ChatSummary
@@ -87,6 +88,9 @@ fun HistoryDrawer(
   onOpenProfile: () -> Unit,
   onBackup: () -> Unit = {},
   onRestore: () -> Unit = {},
+  /** Opens the automatic backups; [autoBackup] is how they are set up, or null while off. */
+  onAutoBackup: () -> Unit = {},
+  autoBackup: AutoBackupChoice? = null,
   /** True when the app shows dark colours now; the moon or sun button switches. */
   darkNow: Boolean = false,
   onToggleTheme: (() -> Unit)? = null,
@@ -243,6 +247,8 @@ fun HistoryDrawer(
               Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
                 DrawerLink(stringResource(R.string.backup_chats), onBackup)
                 if (summaries.isNotEmpty()) BackupAge(lastBackup)
+                DrawerLink(stringResource(R.string.auto_backup), onAutoBackup)
+                DrawerNote(autoBackupLine(autoBackup), standsOut = autoBackup?.problem != null)
                 DrawerLink(stringResource(R.string.restore_chats), onRestore)
                 DrawerLink(stringResource(R.string.delete_all_chats), onDeleteAll)
               }
@@ -522,10 +528,16 @@ private fun BackupAge(lastBackup: Long?) {
     if (lastBackup == null) stringResource(R.string.never_backed_up)
     else stringResource(R.string.last_backup, DateUtils.getRelativeTimeSpanString(lastBackup, now, DateUtils.DAY_IN_MILLIS).toString())
   val old = lastBackup == null || BackupReminder.isOld(lastBackup, now)
+  DrawerNote(text, standsOut = old)
+}
+
+/** A quiet line under a [DrawerLink], in a warmer colour when it needs a look. */
+@Composable
+private fun DrawerNote(text: String, standsOut: Boolean) {
   Text(
     text,
     style = MaterialTheme.typography.bodySmall,
-    color = if (old) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+    color = if (standsOut) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
   )
 }

@@ -182,20 +182,36 @@ class ChatRepository(context: Context) {
     }
 
   /**
-   * Writes every chat, with its photos and files, and the saved templates ([templatesJson])
-   * to [out]. Returns how many chats were saved.
+   * Writes every chat, with its photos and files, which ones are pinned, the saved templates
+   * ([templatesJson]) and the profile ([profileJson]) to [out]. Returns how many chats were saved.
+   * It takes a while, so call it away from the screen's thread.
    */
-  suspend fun backupTo(out: OutputStream, templatesJson: String? = null): Int =
-    withContext(Dispatchers.IO) { ChatBackup.write(out, dir, attachmentsDir, templatesJson) }
+  fun backupTo(out: OutputStream, templatesJson: String? = null, profileJson: String? = null): Int =
+    ChatBackup.write(out, dir, attachmentsDir, templatesJson, profileJson, pinnedIds())
+
+  /** When a chat was last saved, or null if there are none. */
+  suspend fun lastChange(): Long? =
+    withContext(Dispatchers.IO) {
+      dir.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".json") }.maxOfOrNull { it.lastModified() }
+    }
 
   /** Adds the chats in a backup to this phone. Returns null if it is not an Off-Grid AI backup. */
   suspend fun restoreFrom(input: InputStream): ChatBackup.Result? {
+    val here = withContext(Dispatchers.IO) { savedIds() }
     val result = withContext(Dispatchers.IO) { ChatBackup.read(input, dir, attachmentsDir) }
-    // Chats brought back from a backup can be saved again.
-    if (result != null) deleted.clear()
-    if (result != null) loadSummaries()
+    if (result != null) {
+      // Chats brought back from a backup can be saved again.
+      deleted.clear()
+      // A chat that was here already keeps the pin it has here.
+      val pinned = result.pinned.filter { it !in here && fileFor(it).exists() }
+      if (pinned.isNotEmpty()) pins.edit().putStringSet(KEY_PINNED, pinnedIds() + pinned).apply()
+      loadSummaries()
+    }
     return result
   }
+
+  private fun savedIds(): Set<String> =
+    dir.listFiles().orEmpty().filter { it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }.toSet()
 
   /** How many chats are saved, and how many bytes they and their files use. */
   suspend fun storageCounts(): Pair<Int, Long> =

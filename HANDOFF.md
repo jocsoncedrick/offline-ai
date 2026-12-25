@@ -651,6 +651,18 @@ before the rename still restore. The owner knows other apps use the OffGrid name
 - **The look:** shared parts are in `ui/Parts.kt` (`AppCard`, `AppMenu`, `PickerButton`). Settings save
   by themselves. Wrapped list lines use a hanging indent (`AnswerFormat.runs`).
 
+## Automatic backups and the answer check (25 Dec 2026)
+- **Automatic backups** (`chat/AutoBackup.kt`, `BackupStore`, `BackupWorker`, `ui/AutoBackupDialog.kt`):
+  a folder picked with Android's own screen gets a copy every day or week, if a chat changed. A copy is
+  written under a temporary name, read back, then named, and only then does the oldest go. Three are
+  kept, and only copies this install made are ever removed: a folder can hold an earlier phone's. A
+  password is kept in `SecretStore`; if it can't be read, no copy is made rather than an unlocked one.
+- **Backups now hold the profile and the pins** too. The profile is only restored when nothing is
+  filled in on the phone. Older versions skip both.
+- **Answer check** (`llm/AnswerCheck.kt`): "The calculator got ..." now also shows for a wrong time,
+  date, weekday, length of time, share, gratuity total or amount in words, not just a wrong first
+  figure. It stays quiet when the answer writes the same thing another way.
+
 ## Screen tour (on GitHub)
 `.github/workflows/screen-tour.yml` runs `ScreenTour` on a virtual phone the size of an S24 Ultra and
 prints about 80 pictures of every screen, in light, dark and Arabic, into its log between

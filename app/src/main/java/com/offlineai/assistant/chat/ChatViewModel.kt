@@ -79,11 +79,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   val streaming: StateFlow<String?> = _streaming
 
   private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
-  private val backupPrefs = application.getSharedPreferences("backup", android.content.Context.MODE_PRIVATE)
-  private val _lastBackup = MutableStateFlow(backupPrefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
 
   /** When chats were last backed up to a file, or null if never. */
-  val lastBackup: StateFlow<Long?> = _lastBackup
+  val lastBackup: StateFlow<Long?> = app.backups.last
+
+  /** The automatic backups, or null while they are off. */
+  val autoBackup: StateFlow<AutoBackupChoice?> = app.backups.auto
 
   /** "Think harder": the model reasons step by step before it answers. Slower, but more careful. */
   private val _thinkHarder = MutableStateFlow(chatPrefs.getBoolean(KEY_THINK, false))
@@ -571,16 +572,56 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 } finally {
                   password?.fill(' ')
                 }
-              out.use { repository.backupTo(it, app.templates.toJson()) }
+              out.use { repository.backupTo(it, app.templates.toJson(), app.profileStore.profile.value.toJson()) }
             }
-          val now = System.currentTimeMillis()
-          backupPrefs.edit().putLong(KEY_LAST_BACKUP, now).apply()
-          _lastBackup.value = now
+          app.backups.recordSaved()
           if (count == 1) words(R.string.backup_one) else words(R.string.backup_many, count.toString())
         } catch (e: Exception) {
           words(R.string.backup_failed)
         }
       onDone(message)
+    }
+  }
+
+  /**
+   * Switches automatic backups on, into the [folder] the person just picked, and makes the first
+   * one, so a folder that doesn't work shows now and not in a week. It carries on if the screen is
+   * closed.
+   */
+  fun turnOnAutoBackup(folder: android.net.Uri, password: CharArray?, every: BackupEvery, onDone: (String) -> Unit) {
+    app.answerScope.launch {
+      val kept = app.backups.turnOn(folder, password, every)
+      password?.fill(' ')
+      when {
+        !kept -> onDone(words(R.string.auto_backup_folder_refused))
+        repository.lastChange() != null -> saveAutoBackup(onDone)
+        else -> onDone(words(R.string.auto_backup_on))
+      }
+      BackupWorker.schedule(app, app.backups.auto.value != null)
+    }
+  }
+
+  fun backUpNow(onDone: (String) -> Unit) {
+    app.answerScope.launch { saveAutoBackup(onDone) }
+  }
+
+  private suspend fun saveAutoBackup(onDone: (String) -> Unit) {
+    val count = app.backups.saveNow()
+    onDone(
+      when (count) {
+        null -> words(R.string.auto_backup_failed)
+        1 -> words(R.string.backup_one)
+        else -> words(R.string.backup_many, count.toString())
+      }
+    )
+  }
+
+  fun setAutoBackupEvery(every: BackupEvery) = app.backups.setEvery(every)
+
+  fun turnOffAutoBackup() {
+    app.answerScope.launch {
+      app.backups.turnOff()
+      BackupWorker.schedule(app, false)
     }
   }
 
@@ -646,7 +687,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               0 -> ""
               1 -> words(R.string.templates_added_one)
               else -> words(R.string.templates_added_many, newTemplates.toString())
-            }
+            } + if (app.profileStore.restore(result?.profile)) words(R.string.profile_restored) else ""
           when {
             result == null -> words(R.string.not_backup)
             result.added == 0 && result.updated == 0 -> words(R.string.up_to_date, templateNote)
@@ -1656,7 +1697,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
     const val KEY_THINK = "think_harder"
-    const val KEY_LAST_BACKUP = "last"
     const val KEY_WEB = "web_search"
     /** Search words are short: a few tokens are enough. */
     const val QUERY_TOKENS = 40
