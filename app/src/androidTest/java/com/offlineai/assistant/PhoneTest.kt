@@ -352,6 +352,7 @@ class PhoneTest {
   /** Backing up asks about a password and only lets a long enough, matching one through. */
   @Test fun backupAsksForAnOptionalPassword() {
     withStandInModel()
+    app.backups.forgetLastForTests()
     useStandIn { "The Louvre Abu Dhabi is closed on Mondays." }
     open()
     val box = hasTestTag(MESSAGE_BOX_TAG)

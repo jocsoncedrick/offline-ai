@@ -66,6 +66,12 @@ class BackupStore(
     _last.value = now
   }
 
+  /** Lets each phone test start as on a phone without any backup. */
+  fun forgetLastForTests() {
+    prefs.edit().remove(KEY_LAST).commit()
+    _last.value = null
+  }
+
   /**
    * Switches automatic backups on: into [folder], which the person just picked, locked with
    * [password] if there is one. Returns false if Android doesn't let the app keep the folder.
@@ -75,6 +81,7 @@ class BackupStore(
       busy.withLock {
         val before = prefs.getString(KEY_FOLDER, null)
         val typed = password?.concatToString()
+        val passwordBefore = secrets.get(SECRET)
         // The folder is tried before anything is changed, so a refusal leaves the old choice working.
         try {
           context.contentResolver.takePersistableUriPermission(folder, READ_WRITE)
@@ -82,6 +89,7 @@ class BackupStore(
           if (secrets.get(SECRET) != typed) throw PasswordLost()
         } catch (e: Exception) {
           if (before != folder.toString()) letGo(folder.toString())
+          runCatching { secrets.put(SECRET, passwordBefore) }
           return@withContext false
         }
         if (before != null && before != folder.toString()) letGo(before)
