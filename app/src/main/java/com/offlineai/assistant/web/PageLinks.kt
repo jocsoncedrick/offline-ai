@@ -61,6 +61,24 @@ object PageLinks {
     return (bytes[0].toInt() and 0xfe) == 0xfc
   }
 
+  private val CHARSET = Regex("""charset\s*=\s*["']?([A-Za-z0-9_.:-]+)""", RegexOption.IGNORE_CASE)
+  private val XML_ENCODING = Regex("""^<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9_.:-]+)""")
+
+  /**
+   * A downloaded page or feed as text, read in the alphabet it says it uses: the server's
+   * [contentType] first, then the page's own tag. Many older Arabic sites use windows-1256, which
+   * came out as unreadable marks when everything was read as UTF-8.
+   */
+  fun decode(bytes: ByteArray, contentType: String?): String {
+    val head = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
+    val name =
+      contentType?.let { CHARSET.find(it) }?.groupValues?.get(1)
+        ?: XML_ENCODING.find(head)?.groupValues?.get(1)
+        ?: CHARSET.find(head)?.groupValues?.get(1)
+    val charset = name?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
+    return String(bytes, charset)
+  }
+
   /** The page's title, from its og:title or title tag. */
   fun title(html: String): String {
     val og =

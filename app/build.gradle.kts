@@ -13,8 +13,11 @@ android {
     applicationId = "com.offlineai.assistant"
     minSdk = 31 // Android 12
     targetSdk = 36
-    versionCode = 1
-    versionName = "0.1.0"
+    // Each published build gets its own number (the build's run number on GitHub), so the
+    // version shown in the app says which build is on the phone.
+    val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    versionCode = build ?: 1
+    versionName = "0.1.${build ?: 0}"
 
     // Phones with 8 GB of memory or more all use 64-bit ARM chips, so only that
     // version of the AI engine is packed. This keeps the app download smaller.
