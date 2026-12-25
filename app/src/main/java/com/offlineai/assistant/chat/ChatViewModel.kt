@@ -78,6 +78,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val _streaming = MutableStateFlow<String?>(null)
   val streaming: StateFlow<String?> = _streaming
 
+  /** The sum the app worked out from the question, shown while the answer is still being written. */
+  private val _streamingSum = MutableStateFlow<String?>(null)
+  val streamingSum: StateFlow<String?> = _streamingSum
+
   private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
 
   /** When chats were last backed up to a file, or null if never. */
@@ -410,6 +414,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     mobileDataAnswer?.complete(false)
     generation++
     _streaming.value = null
+    _streamingSum.value = null
     _streamingThought.value = ""
     _status.value = null
   }
@@ -989,7 +994,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val think = _thinkHarder.value
     // "Write it 50 times" asks for a repeat; anything else that repeats itself is stuck.
     val watchRepeats = !RepeatGuard.askedFor(question)
+    val tidiesMaths = !PlainMaths.wantsLatex(question)
     _streaming.value = ""
+    _streamingSum.value = null
     _streamingThought.value = ""
     _status.value = null
     // Keeps the answer going if the app is switched away from (see BackgroundAnswers).
@@ -1007,12 +1014,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // A word count question is about the text, not a sum inside it.
         val workedOut =
           if (usesCalculator && countNote == null && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
-            // A fault in the calculator must never stop the answer, so it is skipped instead.
-            runCatching { com.offlineai.assistant.llm.WorkedOut.find(question) }.getOrNull()
+            // A fault in the calculator must never stop the answer, so it is skipped instead. A long
+            // pasted text takes a moment to look through, so that isn't done on the screen's thread.
+            withContext(Dispatchers.Default) { runCatching { com.offlineai.assistant.llm.WorkedOut.find(question) }.getOrNull() }
           } else {
             null
           }
-        workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let { Calculations.add(calculations, it) } }
+        workedOut?.let { sum ->
+          runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let {
+            Calculations.add(calculations, it)
+            // The exact figure shows at once; the AI's own words can take a while.
+            if (mine == generation) _streamingSum.value = it
+          }
+        }
         val workedOutNote = workedOut?.let { runCatching { com.offlineai.assistant.llm.WorkedOut.note(it) }.getOrNull() }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)
@@ -1226,7 +1240,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ) { piece ->
               if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
               val soFar = synchronized(written) { written.append(piece).toString() }
-              if (mine == generation) _streaming.value = soFar
+              if (mine == generation) _streaming.value = if (tidiesMaths) PlainMaths.tidy(soFar) else soFar
               watch(soFar)
             }
           }
@@ -1255,14 +1269,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         val text =
           CorrectedText.dropUnchanged(
-            synchronized(written) { written.toString() }.trim().let { if (repeated.get()) RepeatGuard.trimmed(it) else it }
+            synchronized(written) { written.toString() }
+              .trim()
+              .let { if (repeated.get()) RepeatGuard.trimmed(it) else it }
+              .let { if (tidiesMaths) PlainMaths.tidy(it) else it }
           ).let { answer ->
             val note = saidNote
             if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
           }.let { answer ->
             // The model sometimes works the sum out again and gets it wrong, so say what the calculator got.
             val sum = workedOut
-            if (sum != null && !stopped.get() && runCatching { com.offlineai.assistant.llm.WorkedOut.differs(sum, answer) }.getOrDefault(false)) {
+            val differs =
+              sum != null && !stopped.get() &&
+                withContext(Dispatchers.Default) {
+                  runCatching { com.offlineai.assistant.llm.WorkedOut.differs(sum, answer) }.getOrDefault(false)
+                }
+            if (sum != null && differs) {
               words(R.string.calculator_got, com.offlineai.assistant.llm.WorkedOut.differsFigure(sum)) + "\n\n" + answer
             } else {
               answer
@@ -1328,6 +1350,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (mine == generation) {
           _messages.value = finished
           _streaming.value = null
+          _streamingSum.value = null
           _streamingThought.value = ""
           _status.value = null
           if (problem != null && text.isNotEmpty()) _notice.value = problem

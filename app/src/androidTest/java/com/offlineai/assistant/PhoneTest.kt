@@ -498,6 +498,25 @@ class PhoneTest {
     throw AssertionError("Never saw \"$label\" on Android's own screen")
   }
 
+  /** The exact figure shows while the AI is still working, and a wrong time in its answer is pointed out. */
+  @Test fun theExactFigureShowsBeforeTheAnswer() {
+    withStandInModel()
+    useStandIn {
+      Thread.sleep(6_000)
+      "You will arrive at 6:40 pm."
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    typeAndSend(box, "If I leave Dubai at 6 pm and drive 140 km at 100 km/h, when do I arrive?")
+    waitForText("= 7:24 pm")
+    assertTrue("It shows before the answer", shows("Stop answering"))
+    picture("p16-exact-figure-first")
+    waitForText("The calculator got 7:24 pm")
+    waitForText("6:40 pm")
+    picture("p17-wrong-time-pointed-out")
+  }
+
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
   @Test fun aHotPhoneSaysAnswersMayBeSlower() {
     withStandInModel()

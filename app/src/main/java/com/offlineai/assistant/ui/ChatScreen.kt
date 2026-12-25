@@ -109,6 +109,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   val messages by vm.messages.collectAsStateWithLifecycle()
   val streaming by vm.streaming.collectAsStateWithLifecycle()
   val streamingThought by vm.streamingThought.collectAsStateWithLifecycle()
+  val streamingSum by vm.streamingSum.collectAsStateWithLifecycle()
   val engineState by vm.engineState.collectAsStateWithLifecycle()
   val themeMode by app.theme.mode.collectAsStateWithLifecycle()
   val darkNow = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -784,7 +785,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             ) {
               val live = streaming
               if (live != null) {
-                item(key = "streaming") { StreamingMessage(live, streamingThought, status) }
+                item(key = "streaming") { StreamingMessage(live, streamingThought, status, streamingSum) }
               }
               items(newestFirst, key = { it.id }) { message ->
                 Column(

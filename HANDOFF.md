@@ -662,6 +662,10 @@ before the rename still restore. The owner knows other apps use the OffGrid name
 - **Answer check** (`llm/AnswerCheck.kt`): "The calculator got ..." now also shows for a wrong time,
   date, weekday, length of time, share, gratuity total or amount in words, not just a wrong first
   figure. It stays quiet when the answer writes the same thing another way.
+- **The worked-out sum shows at once** (`ChatViewModel.streamingSum`), above the answer while the AI is
+  still writing. Looking for sums in a long pasted text no longer runs on the screen's thread.
+- **LaTeX in answers** (`chat/PlainMaths.kt`) is turned into plain signs, except in code, and when the
+  question is about LaTeX.
 
 ## Screen tour (on GitHub)
 `.github/workflows/screen-tour.yml` runs `ScreenTour` on a virtual phone the size of an S24 Ultra and
