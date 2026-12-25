@@ -29,7 +29,11 @@ private val LightColors =
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE3E8E3),
     onSecondaryContainer = Color(0xFF1E2420),
-    tertiary = Color(0xFF4E6170),
+    // Warm sand, for notices that ask for attention without alarming.
+    tertiary = Color(0xFF6F5F36),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF3EDDC),
+    onTertiaryContainer = Color(0xFF3B321D),
     background = Color(0xFFF8F8F5),
     onBackground = Color(0xFF1B1D1B),
     surface = Color(0xFFF8F8F5),
@@ -46,8 +50,8 @@ private val LightColors =
     outline = Color(0xFF878C87),
     outlineVariant = Color(0xFFDDE0DA),
     error = Color(0xFFB3261E),
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B),
+    errorContainer = Color(0xFFF8E6E2),
+    onErrorContainer = Color(0xFF5A1D16),
   )
 
 private val DarkColors =
@@ -60,12 +64,17 @@ private val DarkColors =
     onSecondary = Color(0xFF232825),
     secondaryContainer = Color(0xFF39403B),
     onSecondaryContainer = Color(0xFFE2E8E3),
-    tertiary = Color(0xFFB3C7D6),
+    tertiary = Color(0xFFD9C89B),
+    onTertiary = Color(0xFF3A3016),
+    tertiaryContainer = Color(0xFF3B3628),
+    onTertiaryContainer = Color(0xFFEFE5CB),
     background = Color(0xFF1D1F1E),
     onBackground = Color(0xFFE9ECE8),
     surface = Color(0xFF1D1F1E),
     onSurface = Color(0xFFE9ECE8),
-    surfaceVariant = Color(0xFF2F3331),
+    // Not the same as surfaceContainerHigh: Compose picks the text colour by the surface's colour, and
+    // would then draw the words on cards in the quieter grey.
+    surfaceVariant = Color(0xFF303432),
     onSurfaceVariant = Color(0xFFB4BAB5),
     surfaceContainerLowest = Color(0xFF171918),
     surfaceContainerLow = Color(0xFF222524),
@@ -77,16 +86,21 @@ private val DarkColors =
     outline = Color(0xFF8A908B),
     outlineVariant = Color(0xFF414643),
     error = Color(0xFFF2B8B5),
-    errorContainer = Color(0xFF8C1D18),
-    onErrorContainer = Color(0xFFF9DEDC),
+    errorContainer = Color(0xFF4A2D2A),
+    onErrorContainer = Color(0xFFF6DAD5),
   )
 
 /** A card or box that sits on the page: white in light mode, a lifted grey in dark mode. */
 val ColorScheme.raised: Color
   get() = if (background.luminance() > 0.5f) surfaceContainerLowest else surfaceContainerHigh
 
+/** A card on a settings page: white in light mode, one step up from the page in dark mode. */
+val ColorScheme.card: Color
+  get() = if (background.luminance() > 0.5f) surfaceContainerLowest else surfaceContainer
+
 private val AppShapes =
   Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
@@ -103,6 +117,14 @@ private val AppTypography =
       headlineSmall =
         base.headlineSmall.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal),
       titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium),
+      titleMedium = base.titleMedium.copy(letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold),
+      titleSmall = base.titleSmall.copy(letterSpacing = 0.sp),
+      // Android's usual letter spacing is wide for reading whole sentences.
+      bodyLarge = base.bodyLarge.copy(letterSpacing = 0.1.sp),
+      bodyMedium = base.bodyMedium.copy(letterSpacing = 0.1.sp),
+      bodySmall = base.bodySmall.copy(letterSpacing = 0.15.sp, lineHeight = 17.sp),
+      labelMedium = base.labelMedium.copy(letterSpacing = 0.2.sp),
+      labelSmall = base.labelSmall.copy(letterSpacing = 0.2.sp),
     )
   }
 
@@ -113,7 +135,8 @@ val AnswerTextStyle: TextStyle
     MaterialTheme.typography.bodyLarge.copy(
       fontFamily = ReadingFont,
       fontSize = 17.sp,
-      lineHeight = 26.sp,
+      lineHeight = 27.sp,
+      letterSpacing = 0.sp,
     )
 
 /**

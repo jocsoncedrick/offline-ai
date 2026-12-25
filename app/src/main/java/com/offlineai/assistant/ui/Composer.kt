@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
@@ -122,7 +123,12 @@ fun Composer(
               if (event.type == KeyEventType.KeyDown && canSend && !answering) onSend()
               true
             },
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle =
+          MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            // Arabic is typed from the right, also when the app is in English.
+            textDirection = if (input.isEmpty()) TextDirection.Unspecified else TextDirection.Content,
+          ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         // The keyboard's Enter key sends the message, like the send button.
         keyboardOptions =
@@ -144,36 +150,36 @@ fun Composer(
       )
 
       Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-          onClick = onPlus,
-          enabled = !answering,
-          modifier = Modifier.size(40.dp),
-          colors =
-            IconButtonDefaults.iconButtonColors(
-              contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-        ) {
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.raised,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(34.dp),
+        // This side gives way on a narrow screen, so Send always keeps its round shape.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+          IconButton(
+            onClick = onPlus,
+            enabled = !answering,
+            modifier = Modifier.size(40.dp),
           ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(
-                Icons.Filled.Add,
-                contentDescription = stringResource(R.string.add_more),
-                modifier = Modifier.size(20.dp),
-              )
+            Surface(
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.raised,
+              contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+              modifier = Modifier.size(34.dp),
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  Icons.Filled.Add,
+                  contentDescription = stringResource(R.string.add_more),
+                  modifier = Modifier.size(20.dp),
+                )
+              }
             }
           }
+          GlobeButton(on = webSearch, enabled = !answering, onClick = onWebSearch)
+          if (thinkHarder) {
+            Spacer(Modifier.size(4.dp))
+            ThinkHarderPill(onOff = onThinkHarderOff, enabled = !answering, modifier = Modifier.weight(1f, fill = false))
+          }
         }
-        GlobeButton(on = webSearch, enabled = !answering, onClick = onWebSearch)
-        if (thinkHarder) {
-          Spacer(Modifier.size(4.dp))
-          ThinkHarderPill(onOff = onThinkHarderOff, enabled = !answering)
-        }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.size(4.dp))
         if (showMic) {
           IconButton(onClick = onMic, modifier = Modifier.size(40.dp)) {
             Icon(
@@ -197,6 +203,8 @@ fun Composer(
             modifier = Modifier.size(36.dp),
             colors =
               IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 disabledContentColor = MaterialTheme.colorScheme.outline,
               ),
@@ -222,7 +230,7 @@ private fun GlobeButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
       shape = CircleShape,
       color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.raised,
       contentColor =
-        if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
       border = if (on) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
       modifier = Modifier.size(34.dp),
     ) {
@@ -239,9 +247,10 @@ private fun GlobeButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
 
 /** Shows that Think harder is on; tapping it switches it off. */
 @Composable
-private fun ThinkHarderPill(onOff: () -> Unit, enabled: Boolean) {
+private fun ThinkHarderPill(onOff: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
   Surface(
     onClick = onOff,
+    modifier = modifier,
     enabled = enabled,
     shape = CircleShape,
     color = MaterialTheme.colorScheme.primaryContainer,
@@ -253,7 +262,13 @@ private fun ThinkHarderPill(onOff: () -> Unit, enabled: Boolean) {
     ) {
       Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
       Spacer(Modifier.size(4.dp))
-      Text(stringResource(R.string.think_harder), style = MaterialTheme.typography.labelMedium)
+      Text(
+        stringResource(R.string.think_harder),
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false),
+      )
       Spacer(Modifier.size(4.dp))
       Icon(
         Icons.Filled.Close,

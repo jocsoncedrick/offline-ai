@@ -51,18 +51,13 @@ fun SetupScreen(app: OfflineAiApp) {
         style = MaterialTheme.typography.bodyLarge,
       )
 
-      Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          Text(stringResource(R.string.one_time_download), style = MaterialTheme.typography.titleMedium)
-          Text(
-            stringResource(R.string.one_time_text, Device.formatSize(spec.sizeBytes))
-          )
-          Text(stringResource(R.string.free_space, Device.formatSize(free)))
-          DownloadPanel(app, spec)
-        }
+      AppCard(stringResource(R.string.one_time_download), spacing = 10.dp) {
+        Text(
+          stringResource(R.string.one_time_text, Device.formatSize(spec.sizeBytes)),
+          style = MaterialTheme.typography.bodyMedium,
+        )
+        SettingNote(stringResource(R.string.free_space, Device.formatSize(free)))
+        DownloadPanel(app, spec)
       }
 
       if (!Device.hasRamFor(context, spec)) {
@@ -79,16 +74,12 @@ fun SetupScreen(app: OfflineAiApp) {
         }
       }
 
-      Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Text(stringResource(R.string.please_remember), style = MaterialTheme.typography.titleMedium)
-          Text(
-            stringResource(R.string.remember_text)
-          )
-        }
+      AppCard(stringResource(R.string.please_remember), spacing = 8.dp) {
+        Text(
+          stringResource(R.string.remember_text),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     }
   }

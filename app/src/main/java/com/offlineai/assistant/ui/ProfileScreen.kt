@@ -20,15 +20,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Profile
@@ -66,6 +66,26 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   var notes by remember { mutableStateOf(saved.notes) }
   var style by remember { mutableStateOf(saved.style) }
   var languageMenu by remember { mutableStateOf(false) }
+  var confirmClear by remember { mutableStateOf(false) }
+
+  // Saved a moment after each change and when leaving, so nothing typed here is ever lost.
+  val typed = Profile(name, job, tone, signature, replyLanguage, answerLength, notes, style)
+  val newest by androidx.compose.runtime.rememberUpdatedState(typed)
+  // What is in the boxes already saved. "Remember this" in a chat can add to the profile meanwhile,
+  // so nothing is saved here unless something here changed.
+  var kept by remember { mutableStateOf(saved.cleaned()) }
+  fun keep() {
+    val now = newest.cleaned()
+    if (now == kept) return
+    kept = now
+    app.profileStore.save(now)
+  }
+  androidx.compose.runtime.LaunchedEffect(typed) {
+    kotlinx.coroutines.delay(500)
+    keep()
+  }
+  androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) { keep() }
+  androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keep() } }
 
   Scaffold(
     topBar = {
@@ -82,116 +102,133 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   ) { inner ->
     Column(
       modifier =
-        Modifier.padding(inner).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.padding(inner).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       val themeMode by app.theme.mode.collectAsStateWithLifecycle()
-      ThemePicker(mode = themeMode, onMode = { app.theme.set(it) })
-      AppLanguageSetting()
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-      Text(stringResource(R.string.your_profile), style = MaterialTheme.typography.titleSmall)
-      Text(
-        stringResource(R.string.profile_note),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      OutlinedTextField(
-        value = name,
-        onValueChange = { name = it.take(Profile.MAX_SHORT) },
-        label = { Text(stringResource(R.string.your_name)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-      )
-      OutlinedTextField(
-        value = job,
-        onValueChange = { job = it.take(Profile.MAX_SHORT) },
-        label = { Text(stringResource(R.string.your_job)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-      )
-      Text(stringResource(R.string.email_tone), style = MaterialTheme.typography.titleSmall)
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FilterChip(
-          selected = tone == QuickOptions.TONE_FORMAL,
-          onClick = { tone = QuickOptions.TONE_FORMAL },
-          label = { Text(stringResource(R.string.tone_formal)) },
-        )
-        FilterChip(
-          selected = tone == QuickOptions.TONE_FRIENDLY,
-          onClick = { tone = QuickOptions.TONE_FRIENDLY },
-          label = { Text(stringResource(R.string.tone_friendly)) },
-        )
-      }
-      OutlinedTextField(
-        value = signature,
-        onValueChange = { signature = it.take(Profile.MAX_SIGNATURE) },
-        label = { Text(stringResource(R.string.email_signature)) },
-        placeholder = { Text(stringResource(R.string.signature_hint)) },
-        minLines = 3,
-        modifier = Modifier.fillMaxWidth(),
-      )
-      OutlinedTextField(
-        value = notes,
-        onValueChange = { notes = it.take(Profile.MAX_NOTES) },
-        label = { Text(stringResource(R.string.ai_should_know)) },
-        placeholder = { Text(stringResource(R.string.ai_should_know_hint)) },
-        supportingText = { Text(stringResource(R.string.count_of, notes.length.toString(), Profile.MAX_NOTES.toString())) },
-        minLines = 3,
-        modifier = Modifier.fillMaxWidth(),
-      )
-      Text(stringResource(R.string.answer_language), style = MaterialTheme.typography.titleSmall)
-      Box {
-        OutlinedButton(onClick = { languageMenu = true }, modifier = Modifier.fillMaxWidth()) {
-          Text(if (replyLanguage.isEmpty()) stringResource(R.string.same_as_i_write) else languageName(replyLanguage))
-        }
-        DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-          DropdownMenuItem(
-            text = { Text(stringResource(R.string.same_as_i_write)) },
-            onClick = {
-              replyLanguage = ""
-              languageMenu = false
-            },
-          )
-          for (language in QuickOptions.LANGUAGES) {
-            DropdownMenuItem(
-              text = { Text(languageName(language)) },
-              onClick = {
-                replyLanguage = language
-                languageMenu = false
-              },
-            )
-          }
-        }
-      }
       val textSize by app.theme.textSize.collectAsStateWithLifecycle()
-      AnswerAndLookSettings(
+      AppCard(stringResource(R.string.look_and_language)) {
+        ThemePicker(mode = themeMode, onMode = { app.theme.set(it) })
+        TextSizeSetting(textSize) { app.theme.setTextSize(it) }
+        AppLanguageSetting()
+      }
+
+      AppCard(stringResource(R.string.your_profile)) {
+        SettingNote(stringResource(R.string.profile_note))
+        OutlinedTextField(
+          value = name,
+          onValueChange = { name = it.take(Profile.MAX_SHORT) },
+          label = { Text(stringResource(R.string.your_name)) },
+          singleLine = true,
+          shape = FieldShape,
+          colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+          value = job,
+          onValueChange = { job = it.take(Profile.MAX_SHORT) },
+          label = { Text(stringResource(R.string.your_job)) },
+          singleLine = true,
+          shape = FieldShape,
+          colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+          value = notes,
+          onValueChange = { notes = it.take(Profile.MAX_NOTES) },
+          label = { Text(stringResource(R.string.ai_should_know)) },
+          placeholder = { Text(stringResource(R.string.ai_should_know_hint)) },
+          supportingText = { Text(stringResource(R.string.count_of, notes.length.toString(), Profile.MAX_NOTES.toString())) },
+          minLines = 3,
+          shape = FieldShape,
+          colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        ChipSetting(stringResource(R.string.email_tone)) {
+          AppChip(
+            selected = tone == QuickOptions.TONE_FORMAL,
+            onClick = { tone = QuickOptions.TONE_FORMAL },
+            label = { Text(stringResource(R.string.tone_formal)) },
+          )
+          AppChip(
+            selected = tone == QuickOptions.TONE_FRIENDLY,
+            onClick = { tone = QuickOptions.TONE_FRIENDLY },
+            label = { Text(stringResource(R.string.tone_friendly)) },
+          )
+        }
+        OutlinedTextField(
+          value = signature,
+          onValueChange = { signature = it.take(Profile.MAX_SIGNATURE) },
+          label = { Text(stringResource(R.string.email_signature)) },
+          placeholder = { Text(stringResource(R.string.signature_hint)) },
+          minLines = 3,
+          shape = FieldShape,
+          colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { confirmClear = true }, enabled = typed != Profile()) {
+          Text(stringResource(R.string.clear_profile))
+        }
+      }
+
+      AnswerSettings(
         answerLength = answerLength,
         style = style,
         onStyle = { style = it },
-        textSize = textSize,
         onAnswerLength = { answerLength = it },
-        onTextSize = { app.theme.setTextSize(it) },
-      )
-      Text(stringResource(R.string.web_search), style = MaterialTheme.typography.titleSmall)
-      val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
-      val mobileData by app.webSettings.mobileData.collectAsStateWithLifecycle()
-      SettingSwitch(
-        title = stringResource(R.string.search_auto),
-        detail = stringResource(R.string.search_auto_detail),
-        checked = autoSearch,
-        onChange = { app.webSettings.setAuto(it) },
-      )
-      SettingSwitch(
-        title = stringResource(R.string.search_mobile),
-        detail = stringResource(R.string.search_mobile_detail),
-        checked = mobileData,
-        onChange = { app.webSettings.setMobileData(it) },
-      )
-      SearchKeySetting(app)
-      Text(
-        stringResource(R.string.search_privacy),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          SettingLabel(stringResource(R.string.answer_language))
+          Box {
+            PickerButton(if (replyLanguage.isEmpty()) stringResource(R.string.same_as_i_write) else languageName(replyLanguage)) {
+              languageMenu = true
+            }
+            AppMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.same_as_i_write)) },
+                onClick = {
+                  replyLanguage = ""
+                  languageMenu = false
+                },
+              )
+              for (language in QuickOptions.LANGUAGES) {
+                DropdownMenuItem(
+                  text = { Text(languageName(language)) },
+                  onClick = {
+                    replyLanguage = language
+                    languageMenu = false
+                  },
+                )
+              }
+            }
+          }
+        }
+      }
+
+      AppCard(stringResource(R.string.web_search)) {
+        val autoSearch by app.webSettings.auto.collectAsStateWithLifecycle()
+        val mobileData by app.webSettings.mobileData.collectAsStateWithLifecycle()
+        SettingSwitch(
+          title = stringResource(R.string.search_auto),
+          detail = stringResource(R.string.search_auto_detail),
+          checked = autoSearch,
+          onChange = { app.webSettings.setAuto(it) },
+        )
+        SettingSwitch(
+          title = stringResource(R.string.search_mobile),
+          detail = stringResource(R.string.search_mobile_detail),
+          checked = mobileData,
+          onChange = { app.webSettings.setMobileData(it) },
+        )
+        SettingNote(stringResource(R.string.search_privacy))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SearchKeySetting(app)
+      }
+
       val readAloud by app.voiceSettings.readAloud.collectAsStateWithLifecycle()
       val handsFree by app.voiceSettings.handsFree.collectAsStateWithLifecycle()
       val speed by app.voiceSettings.speed.collectAsStateWithLifecycle()
@@ -232,68 +269,86 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         onHideScreensChange = { app.lock.setHideScreens(it) },
       )
       val keepChats by app.chats.keepChats.collectAsStateWithLifecycle()
-      KeepChatsSetting(keep = keepChats, onKeep = { app.chats.setKeepChats(it) })
       val summaries by app.chats.summaries.collectAsStateWithLifecycle()
       val counts by
         androidx.compose.runtime.produceState<Pair<Int, Long>?>(null, summaries) { value = app.chats.storageCounts() }
-      val storage = counts?.let { (chats, bytes) -> storageText(chats, bytes) }.orEmpty()
-      if (storage.isNotEmpty()) {
-        Text(
-          storage,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      Button(
-        onClick = {
-          app.profileStore.save(Profile(name, job, tone, signature, replyLanguage, answerLength, notes, style))
-          onBack()
-        },
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(stringResource(R.string.save))
-      }
-      OutlinedButton(
-        onClick = {
-          app.profileStore.clear()
-          onBack()
-        },
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(stringResource(R.string.clear_profile))
-      }
+      KeepChatsSetting(
+        keep = keepChats,
+        onKeep = { app.chats.setKeepChats(it) },
+        storage = counts?.let { (chats, bytes) -> storageText(chats, bytes) }.orEmpty(),
+      )
+    }
+  }
+
+  if (confirmClear) {
+    AlertDialog(
+      onDismissRequest = { confirmClear = false },
+      title = { Text(stringResource(R.string.clear_profile_title)) },
+      text = { Text(stringResource(R.string.clear_profile_text)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmClear = false
+            val empty = Profile()
+            name = empty.name
+            job = empty.job
+            tone = empty.tone
+            signature = empty.signature
+            replyLanguage = empty.replyLanguage
+            answerLength = empty.answerLength
+            notes = empty.notes
+            style = empty.style
+            kept = empty
+            app.profileStore.clear()
+          }
+        ) {
+          Text(stringResource(R.string.clear_profile_confirm))
+        }
+      },
+      dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
+}
+
+/** The choices for one setting as chips under its name, on another line when they don't fit. */
+@Composable
+private fun ChipSetting(label: String?, content: @Composable () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    if (label != null) SettingLabel(label)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+  }
+}
+
+/** The text size in chats. */
+@Composable
+fun TextSizeSetting(textSize: com.offlineai.assistant.TextSize, onTextSize: (com.offlineai.assistant.TextSize) -> Unit) {
+  ChipSetting(stringResource(R.string.text_size)) {
+    for (size in com.offlineai.assistant.TextSize.entries) {
+      AppChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
     }
   }
 }
 
-/** How the AI talks, how long answers are, and the text size in chats. */
+/** How the AI talks and how long its answers are, with [more] settings about answers above them. */
 @Composable
-fun AnswerAndLookSettings(
+fun AnswerSettings(
   answerLength: String,
-  textSize: com.offlineai.assistant.TextSize,
   onAnswerLength: (String) -> Unit,
-  onTextSize: (com.offlineai.assistant.TextSize) -> Unit,
   style: String = "",
   onStyle: (String) -> Unit = {},
+  more: @Composable () -> Unit = {},
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    Text(stringResource(R.string.how_ai_talks), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+  AppCard(stringResource(R.string.answers)) {
+    more()
+    ChipSetting(stringResource(R.string.how_ai_talks)) {
       for ((value, label) in
         listOf("" to R.string.style_everyday, Profile.TEACHER to R.string.style_teacher, Profile.COACH to R.string.style_coach, Profile.EXPERT to R.string.style_expert)) {
-        FilterChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
+        AppChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
       }
     }
-    Text(stringResource(R.string.answer_length), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    ChipSetting(stringResource(R.string.answer_length)) {
       for ((value, label) in listOf(Profile.SHORT to R.string.length_short, "" to R.string.length_normal, Profile.DETAILED to R.string.length_detailed)) {
-        FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
-      }
-    }
-    Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      for (size in com.offlineai.assistant.TextSize.entries) {
-        FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
+        AppChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
       }
     }
   }
@@ -312,14 +367,11 @@ fun VoiceSettingsSection(
   onListenLanguage: (String) -> Unit = {},
 ) {
   var listenMenu by remember { mutableStateOf(false) }
-  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(stringResource(R.string.voice), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.language_you_speak), style = MaterialTheme.typography.bodyMedium)
+  AppCard(stringResource(R.string.voice)) {
+    SettingLabel(stringResource(R.string.language_you_speak))
     Box {
-      OutlinedButton(onClick = { listenMenu = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(listenLanguageName(com.offlineai.assistant.voice.ListenLanguages.clean(listenLanguage)))
-      }
-      DropdownMenu(expanded = listenMenu, onDismissRequest = { listenMenu = false }) {
+      PickerButton(listenLanguageName(com.offlineai.assistant.voice.ListenLanguages.clean(listenLanguage))) { listenMenu = true }
+      AppMenu(expanded = listenMenu, onDismissRequest = { listenMenu = false }) {
         for ((tag, _) in com.offlineai.assistant.voice.ListenLanguages.ALL) {
           DropdownMenuItem(
             text = { Text(listenLanguageName(tag)) },
@@ -344,10 +396,9 @@ fun VoiceSettingsSection(
       checked = handsFree,
       onChange = onHandsFree,
     )
-    Text(stringResource(R.string.reading_speed), style = MaterialTheme.typography.bodyMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    ChipSetting(stringResource(R.string.reading_speed)) {
       for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
-        FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
+        AppChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
       }
     }
   }
@@ -356,13 +407,8 @@ fun VoiceSettingsSection(
 /** Picking Off-Grid AI as the phone's digital assistant, so holding the side button opens it. */
 @Composable
 fun AssistantSetting(isAssistant: Boolean, onOpenSettings: () -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.phone_assistant), style = MaterialTheme.typography.titleSmall)
-    Text(
-      stringResource(if (isAssistant) R.string.phone_assistant_on else R.string.phone_assistant_detail),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+  AppCard(stringResource(R.string.phone_assistant)) {
+    SettingNote(stringResource(if (isAssistant) R.string.phone_assistant_on else R.string.phone_assistant_detail))
     OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(if (isAssistant) R.string.phone_assistant_change else R.string.phone_assistant_set))
     }
@@ -371,19 +417,20 @@ fun AssistantSetting(isAssistant: Boolean, onOpenSettings: () -> Unit) {
 
 /** How long chats are kept before they delete themselves. Pinned chats always stay. */
 @Composable
-fun KeepChatsSetting(keep: com.offlineai.assistant.chat.KeepChats, onKeep: (com.offlineai.assistant.chat.KeepChats) -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.keep_chats), style = MaterialTheme.typography.bodyLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+fun KeepChatsSetting(
+  keep: com.offlineai.assistant.chat.KeepChats,
+  onKeep: (com.offlineai.assistant.chat.KeepChats) -> Unit,
+  /** How many chats there are and how much room they take. */
+  storage: String = "",
+) {
+  AppCard(stringResource(R.string.keep_chats), spacing = 6.dp) {
+    ChipSetting(label = null) {
       for (k in com.offlineai.assistant.chat.KeepChats.entries) {
-        FilterChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
+        AppChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
       }
     }
-    Text(
-      stringResource(R.string.keep_chats_detail),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SettingNote(stringResource(R.string.keep_chats_detail))
+    if (storage.isNotEmpty()) SettingNote(storage)
   }
 }
 
@@ -396,8 +443,7 @@ fun PrivacySettings(
   onLockChange: (Boolean) -> Unit,
   onHideScreensChange: (Boolean) -> Unit,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(stringResource(R.string.privacy), style = MaterialTheme.typography.titleSmall)
+  AppCard(stringResource(R.string.privacy)) {
     // The whole row is the switch, so a screen reader says "Lock the app" with it.
     SettingSwitch(
       title = stringResource(R.string.lock_app),
@@ -418,7 +464,7 @@ fun PrivacySettings(
 
 /** A setting with a title, a line of explanation and a switch. */
 @Composable
-private fun SettingSwitch(
+fun SettingSwitch(
   title: String,
   detail: String,
   checked: Boolean,
@@ -438,11 +484,7 @@ private fun SettingSwitch(
   ) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) {
       Text(title, style = MaterialTheme.typography.bodyLarge)
-      Text(
-        detail,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      if (detail.isNotEmpty()) SettingNote(detail)
     }
     Switch(checked = checked, onCheckedChange = null, enabled = enabled)
   }

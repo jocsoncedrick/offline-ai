@@ -18,6 +18,7 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.BuildConfig
+import com.offlineai.assistant.ProblemReport
 import com.offlineai.assistant.model.Device
 import com.offlineai.assistant.model.ModelSpec
 import com.offlineai.assistant.model.ModelStore
@@ -26,10 +27,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,8 +88,21 @@ class LlmEngine(private val appContext: Context) {
   @Volatile var fullPrecisionInUse = false
     private set
 
-  /** Set when Stop is pressed, so a model that has to be started again doesn't go on to answer. */
-  @Volatile private var stopAsked = false
+  /** One answer being asked for, so Stop reaches it wherever it is: waiting, reading or writing. */
+  private class Asking {
+    val stopped = CompletableDeferred<Unit>()
+    val isStopped: Boolean
+      get() = stopped.isCompleted
+  }
+
+  @Volatile private var asking: Asking? = null
+
+  /**
+   * Where the model works. It can't be interrupted while it reads the question, which takes several
+   * seconds for a long one, so after Stop it finishes that here while the screen moves on. The next
+   * answer waits for it through [lock].
+   */
+  private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   /** True when the loaded model's listening part is loaded too, for sound recordings. */
   @Volatile
@@ -94,7 +115,6 @@ class LlmEngine(private val appContext: Context) {
    * can be tried on a virtual phone without the large model file. The app never sets it.
    */
   @Volatile private var standIn: ((String) -> String)? = null
-  @Volatile private var standInStopped = false
 
   /** Tests only: the instructions the stand-in was last given, to check what the model would see. */
   @Volatile var standInSystemForTests: String? = null
@@ -109,10 +129,15 @@ class LlmEngine(private val appContext: Context) {
     }
   }
 
+  /** True after Android closed this version of the app for memory while it was in use. */
+  val savesMemory: Boolean by lazy {
+    MemorySaver(prefs, BuildConfig.VERSION_CODE).shouldSave(ProblemReport.lastClosedForMemory(appContext))
+  }
+
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
   val contextTokens: Int
     get() =
-      if (Device.hasLargeMemory(appContext)) AppConfig.CONTEXT_TOKENS_LARGE
+      if (Device.hasLargeMemory(appContext) && !savesMemory) AppConfig.CONTEXT_TOKENS_LARGE
       else AppConfig.CONTEXT_TOKENS_STANDARD
 
   /**
@@ -308,11 +333,12 @@ class LlmEngine(private val appContext: Context) {
     hearsAudio = false
   }
 
-  /** Stops the answer that is being written, if any. */
+  /**
+   * Stops the answer that is being waited for or written, if any: [generate] returns at once, and
+   * the model is told to stop in the background (see [answerLocked]).
+   */
   fun stop() {
-    standInStopped = true
-    stopAsked = true
-    runCatching { conversation?.cancelProcess() }
+    asking?.stopped?.complete(Unit)
   }
 
   /**
@@ -340,15 +366,63 @@ class LlmEngine(private val appContext: Context) {
     onThought: (String) -> Unit = {},
     onText: (String) -> Unit,
   ) {
-    standIn?.let { answer ->
-      lock.withLock {
-        standInStopped = false
-        standInSystemForTests = systemPrompt
-        for ((i, word) in answer(prompt).split(" ").withIndex()) {
-          if (standInStopped) break
-          delay(STAND_IN_WORD_MS)
-          onText(if (i == 0) word else " $word")
+    val mine = Asking()
+    asking = mine
+    // Nothing the model still writes after Stop reaches the screen.
+    val answering =
+      work.async {
+        lock.withLock {
+          if (mine.isStopped) return@withLock
+          answerLocked(
+            mine,
+            systemPrompt,
+            history,
+            prompt,
+            tools,
+            images,
+            audio,
+            think,
+            maxTokens,
+            temperature,
+            { if (!mine.isStopped) onThought(it) },
+            { if (!mine.isStopped) onText(it) },
+          )
         }
+      }
+    try {
+      select<Unit> {
+        answering.onAwait {}
+        mine.stopped.onAwait {}
+      }
+    } catch (e: CancellationException) {
+      // Nobody is waiting for the answer any more.
+      mine.stopped.complete(Unit)
+      throw e
+    } finally {
+      if (asking === mine) asking = null
+    }
+  }
+
+  private suspend fun answerLocked(
+    mine: Asking,
+    systemPrompt: String,
+    history: List<Turn>,
+    prompt: String,
+    tools: List<ToolProvider>,
+    images: List<ByteArray>,
+    audio: List<ByteArray>,
+    think: Boolean,
+    maxTokens: Int?,
+    temperature: Double,
+    onThought: (String) -> Unit,
+    onText: (String) -> Unit,
+  ) {
+    standIn?.let { answer ->
+      standInSystemForTests = systemPrompt
+      for ((i, word) in answer(prompt).split(" ").withIndex()) {
+        if (mine.isStopped) break
+        delay(STAND_IN_WORD_MS)
+        onText(if (i == 0) word else " $word")
       }
       return
     }
@@ -369,95 +443,106 @@ class LlmEngine(private val appContext: Context) {
             maxTokens
               ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
         )
+      if (mine.isStopped) return
       val active = current.createConversation(config)
       conversation = active
 
-      suspendCancellableCoroutine<Unit> { continuation ->
-        continuation.invokeOnCancellation { runCatching { active.cancelProcess() } }
-        val callback =
-          object : MessageCallback {
-            override fun onMessage(message: Message) {
-              val reasoning = message.channels[THOUGHT_CHANNEL]
-              if (!reasoning.isNullOrEmpty()) thought(reasoning)
-              val piece = message.toString()
-              if (piece.isNotEmpty()) text(piece)
-            }
+      // Told again until it has stopped, since being told just before it starts has no effect.
+      val stopper =
+        work.launch {
+          mine.stopped.await()
+          while (true) {
+            runCatching { active.cancelProcess() }
+            delay(STOP_AGAIN_MS)
+          }
+        }
+      try {
+        suspendCancellableCoroutine<Unit> { continuation ->
+          val callback =
+            object : MessageCallback {
+              override fun onMessage(message: Message) {
+                val reasoning = message.channels[THOUGHT_CHANNEL]
+                if (!reasoning.isNullOrEmpty()) thought(reasoning)
+                val piece = message.toString()
+                if (piece.isNotEmpty()) text(piece)
+              }
 
-            override fun onDone() {
-              if (continuation.isActive) continuation.resume(Unit)
-            }
+              override fun onDone() {
+                if (continuation.isActive) continuation.resume(Unit)
+              }
 
-            override fun onError(throwable: Throwable) {
-              if (!continuation.isActive) return
-              if (throwable is CancellationException) {
-                // The person pressed Stop. That is not an error.
-                continuation.resume(Unit)
-              } else {
-                continuation.resumeWithException(throwable)
+              override fun onError(throwable: Throwable) {
+                if (!continuation.isActive) return
+                if (throwable is CancellationException) {
+                  // The person pressed Stop. That is not an error.
+                  continuation.resume(Unit)
+                } else {
+                  continuation.resumeWithException(throwable)
+                }
               }
             }
+          try {
+            active.sendMessageAsync(
+              if (images.isEmpty() && audio.isEmpty()) Message.user(prompt)
+              else
+                Message.user(
+                  Contents.of(
+                    images.map { Content.ImageBytes(it) } +
+                      audio.map { Content.AudioBytes(it) } +
+                      Content.Text(prompt)
+                  )
+                ),
+              callback,
+              extraContext = mapOf("enable_thinking" to think),
+            )
+          } catch (t: Throwable) {
+            if (continuation.isActive) continuation.resumeWithException(t)
           }
-        try {
-          active.sendMessageAsync(
-            if (images.isEmpty() && audio.isEmpty()) Message.user(prompt)
-            else
-              Message.user(
-                Contents.of(
-                  images.map { Content.ImageBytes(it) } +
-                    audio.map { Content.AudioBytes(it) } +
-                    Content.Text(prompt)
-                )
-              ),
-            callback,
-            extraContext = mapOf("enable_thinking" to think),
-          )
-        } catch (t: Throwable) {
-          if (continuation.isActive) continuation.resumeWithException(t)
         }
+      } finally {
+        stopper.cancelAndJoin()
       }
     }
-    lock.withLock {
-      stopAsked = false
-      withContext(Dispatchers.IO) {
-        val spec = loadedSpec
-        val file = loadedFile
-        if (!fullPrecisionInUse || spec == null || file == null || fullPrecision.works(spec.id)) {
-          ask(onThought, onText)
-          return@withContext
-        }
-        // The first answer at full precision is watched: a few graphics chips start the model with
-        // it and then can't write a word. Those go back to half precision and are asked again.
-        val wrote = AtomicBoolean(false)
-        fun writing() {
-          if (wrote.compareAndSet(false, true)) fullPrecision.worked(spec.id)
-        }
-        fullPrecision.trying(spec.id)
-        try {
-          ask({ writing(); onThought(it) }, { writing(); onText(it) })
-          return@withContext
-        } catch (t: Throwable) {
-          if (t is CancellationException || wrote.get() || stopAsked) throw t
-          Log.w(TAG, "No first answer at full precision, so trying half precision: ${t.message}")
-        } finally {
-          if (!wrote.get()) fullPrecision.survived(spec.id)
-        }
-        val withAudio = hearsAudio
-        closeLocked()
-        startLocked(spec, file, withAudio, full = false)?.let { throw it }
-        if (stopAsked) return@withContext
-        var answered = false
-        ask({ answered = true; onThought(it) }, { answered = true; onText(it) })
-        // Only now is it sure that full precision was the trouble, and not the question.
-        if (answered) {
-          fullPrecision.failed(spec.id)
-          ModelStore.clearSpeedUpFiles(file, ModelStore.fullPrecisionFolder(file))
-        }
-      }
+    val spec = loadedSpec
+    val file = loadedFile
+    if (!fullPrecisionInUse || spec == null || file == null || fullPrecision.works(spec.id)) {
+      ask(onThought, onText)
+      return
+    }
+    // The first answer at full precision is watched: a few graphics chips start the model with
+    // it and then can't write a word. Those go back to half precision and are asked again.
+    val wrote = AtomicBoolean(false)
+    fun writing() {
+      if (wrote.compareAndSet(false, true)) fullPrecision.worked(spec.id)
+    }
+    fullPrecision.trying(spec.id)
+    try {
+      ask({ writing(); onThought(it) }, { writing(); onText(it) })
+      return
+    } catch (t: Throwable) {
+      if (t is CancellationException || wrote.get() || mine.isStopped) throw t
+      Log.w(TAG, "No first answer at full precision, so trying half precision: ${t.message}")
+    } finally {
+      if (!wrote.get()) fullPrecision.survived(spec.id)
+    }
+    val withAudio = hearsAudio
+    closeLocked()
+    startLocked(spec, file, withAudio, full = false)?.let { throw it }
+    if (mine.isStopped) return
+    var answered = false
+    ask({ answered = true; onThought(it) }, { answered = true; onText(it) })
+    // Only now is it sure that full precision was the trouble, and not the question.
+    if (answered) {
+      fullPrecision.failed(spec.id)
+      ModelStore.clearSpeedUpFiles(file, ModelStore.fullPrecisionFolder(file))
     }
   }
 
   companion object {
     private const val STAND_IN_WORD_MS = 60L
+
+    /** How often the model is told to stop until it has. */
+    private const val STOP_AGAIN_MS = 500L
 
     /** True when the engine's error says the model file itself could not be read. */
     fun looksLikeDamagedFile(message: String?): Boolean {

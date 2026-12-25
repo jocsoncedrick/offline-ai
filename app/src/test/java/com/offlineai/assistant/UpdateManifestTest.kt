@@ -9,8 +9,10 @@ import org.junit.Test
 class UpdateManifestTest {
   private val commit = "a".repeat(40)
 
-  private fun model(id: String = "e9", repo: String = "litert-community/x", size: Long = 3_000_000_000L) =
-    """{"id":"$id","displayName":"Test","repo":"$repo","commit":"$commit","fileName":"m.litertlm","sizeBytes":$size,"minRamGb":8}"""
+  private val sha = "0123456789abcdef".repeat(4)
+
+  private fun model(id: String = "e9", repo: String = "litert-community/x", size: Long = 3_000_000_000L, sha256: String = sha) =
+    """{"id":"$id","displayName":"Test","repo":"$repo","commit":"$commit","fileName":"m.litertlm","sizeBytes":$size,"minRamGb":8,"sha256":"$sha256"}"""
 
   @Test
   fun readsAGoodFile() {
@@ -21,12 +23,13 @@ class UpdateManifestTest {
       )
     assertNotNull(offer)
     assertEquals(1, offer!!.models.size)
+    assertEquals(sha, offer.models[0].sha256)
     assertEquals("Hello", offer.templates[0].text)
   }
 
   @Test
   fun dropsBadModels() {
-    val bad = listOf(model(id = "e2b"), model(repo = "evil host/x"), model(size = 5))
+    val bad = listOf(model(id = "e2b"), model(repo = "evil host/x"), model(size = 5), model(sha256 = ""), model(sha256 = "abc"))
     val offer =
       UpdateManifest.parse("""{"version":1,"models":[${bad.joinToString(",")}]}""", setOf("e2b"))
     assertEquals(0, offer!!.models.size)

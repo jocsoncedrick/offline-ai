@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -445,7 +444,7 @@ private fun ChatRow(
         }
       }
     }
-    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+    AppMenu(expanded = menu, onDismissRequest = { menu = false }) {
       DropdownMenuItem(
         text = { Text(stringResource(if (summary.pinned) R.string.unpin else R.string.pin_to_top)) },
         leadingIcon = { Icon(Icons.Outlined.PushPin, null) },
@@ -526,7 +525,7 @@ private fun BackupAge(lastBackup: Long?) {
   Text(
     text,
     style = MaterialTheme.typography.bodySmall,
-    color = if (old) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    color = if (old) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
   )
 }

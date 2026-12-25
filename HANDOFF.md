@@ -2,13 +2,8 @@
 
 Read this first if you are continuing this project.
 
-## The person
-Richard is not a developer. Explain everything in plain English and give exact
-steps. Phone: Samsung S24 Ultra (Android 12+, 8 GB+ RAM). Time zone: Asia/Dubai.
-
-## The rule for working
-Build one milestone at a time, then stop so Richard can test. Milestone 1 and most of
-Milestone 2 are built. See below for what remains.
+## The owner
+Not a developer. Explain everything in plain English and give exact steps.
 
 ## Where things stand
 - The test build is on the Releases page (tag `test-build`) and is rebuilt from every merge
@@ -17,8 +12,7 @@ Milestone 2 are built. See below for what remains.
   and in desktop tests. TESTING.md lists what still needs the real phone.
 - Open to-dos are GitHub issues #1 (real support email, placeholder in
   `AppConfig.SUPPORT_EMAIL`) and #3 (the on-device test checklist). #2 (mobile data) was
-  settled on 22 Dec: on mobile data the app asks before each big download. PR #25 (README and
-  INSTALL) waits on the owner.
+  settled on 22 Dec: on mobile data the app asks before each big download.
 - A GitHub Project board could not be created (needs GraphQL). Milestones 1 to 4
   and the issues are used instead.
 
@@ -116,7 +110,8 @@ GPU vs CPU, voice, app lock, and everything below.
   Wi-Fi. `UpdateManifest` strictly validates it. Templates are offered (Add / Not now); newer
   models appear with the normal Wi-Fi-first download. To publish a template or model, edit
   `updates/manifest.json` and merge to `main`. Model entries need id, displayName, repo, a
-  40-character commit, fileName ending `.litertlm`, sizeBytes and minRamGb.
+  40-character commit, fileName ending `.litertlm`, sizeBytes, minRamGb and the file's sha256
+  (64 hex characters); an entry without it is ignored.
 
 ## Think harder and today's date
 - A "Think harder" chip starts the quick-action row. When on (saved in prefs `chat_options`),
@@ -233,7 +228,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Sunrise, sunset and Qibla** in the calculator (`Sun`, #134): NOAA sun equations and the
   great-circle bearing to the Kaaba, for UAE cities and about 70 world cities in `Sun.PLACES`.
   With no city it uses the phone's time zone. Prayer times were left out on purpose: the UAE
-  uses official adjustments that could not be checked from here, so ask Mark before adding them.
+  uses official adjustments that could not be checked from here, so ask the owner before adding them.
 - **Old Office files** (Office 97 to 2003), read on the phone with no library: Word .doc
   (`DocText`, #135), Excel .xls (`XlsText`, #136) and PowerPoint .ppt (`PptText`, #137), all on
   one container reader (`OleFile`). Tables become "a | b" rows, formulas show their saved
@@ -247,7 +242,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 - **Calculators:** end-of-service gratuity for UAE private-sector staff (#139) and savings with
   compound interest (#140).
 - **Keyboard (#141):** the keyboard closes after sending, and Enter sends (Shift+Enter makes a new
-  line). Mark asked for this after seeing the keyboard cover answers.
+  line). The owner asked for this after seeing the keyboard cover answers.
 - **Theme (#142):** Light / Dark / System is the first choice in Settings, with a quick moon or sun
   switch in the side menu. Pictures 23 and 24.
 - **Saved emails (#143):** .eml and Outlook .msg files (`MailText`, on `OleFile`). Sender, date,
@@ -269,10 +264,10 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
   "Download again" (after a confirm). Picture 25.
 - **Model comparison (branch `model-compare`, never merge):** 12 prompts on a cloud CPU with
   llama.cpp. Gemma 4 E2B 10/12, E4B 11/12, Qwen 3.5 4B 11/12, Qwen 3.5 2B 6/12, Phi-4 Mini 6/12
-  (Phi-4 Mini pretends to call the calculator). Gemma 4 stays the default; Mark has not asked to
+  (Phi-4 Mini pretends to call the calculator). Gemma 4 stays the default; the owner has not asked to
   change it.
 - **Icon and colour ideas (branch `icon-colour-options`, never merge):** Midnight, Desert and
-  Graphite previews for Mark to pick from on 21 Dec. The real icon and colours are unchanged
+  Graphite previews for the owner to pick from on 21 Dec. The real icon and colours are unchanged
   until he picks.
 
 ## Arabic interface (PRs #149 to #153, CI green, not yet run on the phone)
@@ -350,7 +345,7 @@ into a .tgz and unpack it. The cloud sandbox cannot download the `screenshots` a
 
 ## Not built yet
 - RAR files: the free readers only open the older RAR 4 kind, so the app asks for a .zip or .7z
-  instead. Prayer times: Mark said to skip them.
+  instead. Prayer times: the owner said to skip them.
 - Ideas from similar open-source apps (surveyed 20 Dec 2026): Gemma 4's faster MTP model files
   (needs LiteRT-LM 0.21's `SpeculativeDecodingConfig` and a new model download). Hands-free voice
   chat and assistant styles are now built (#44, #49).
@@ -481,12 +476,12 @@ says so.
 - A caption shared with a photo or file now goes into the message box too.
 
 ## App name: Off-Grid AI (21 Dec 2026)
-Mark renamed the app from "Offline AI" to **Off-Grid AI** (launcher label, title bar, side menu,
+The owner renamed the app from "Offline AI" to **Off-Grid AI** (launcher label, title bar, side menu,
 share and text-selection menus, widget, quick settings tile, notifications, exports, the model's
 own name in its instructions, English and Arabic). Kept on purpose: the package id
 `com.offlineai.assistant`, the `OfflineAI.apk` file name on Releases (so the download link stays the
 same), and the header inside chat backups ("Offline AI chat backup, version 1") so backups made
-before the rename still restore. Mark knows other apps use the OffGrid name and chose to keep it.
+before the rename still restore. The owner knows other apps use the OffGrid name and chose to keep it.
 
 ## Built on 22 Dec 2026 (CI and emulator tests green, not yet run on the phone)
 - Smaller app (#208): unused licence files and BouncyCastle's post-quantum classes are left out,
@@ -500,7 +495,7 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
 - Faster answers (#212, `llm/FasterAnswers.kt`): a switch in the model screen, off by default, that
   starts LiteRT-LM with `SpeculativeDecodingConfig(ADAPTIVE)`. If the model can't start that way it
   falls back and turns the switch off. Whether it is faster with the current model file is unknown.
-- Mobile data (#213, issue #2 settled by Mark: "Yes, ask first"): on mobile data every big download
+- Mobile data (#213, issue #2 settled by the owner: "Yes, ask first"): on mobile data every big download
   asks first and shows its size. Closing the question starts nothing.
 - Find in this chat (`chat/ChatFind.kt`, `ui/FindBar.kt`): search button in the top bar, "x of y",
   earlier and later arrows. Ignores case, accents and Arabic marks.
@@ -637,6 +632,29 @@ before the rename still restore. Mark knows other apps use the OffGrid name and 
   Arabic, كيلو next to a bag is kilograms, not kilometres.
 - Local check: every `assertEquals(…, result(…))` in the tests can be run through the cloud
   playground before pushing, which saved several 8-minute CI runs today.
+
+## Built on 25 Dec 2026: endings, Stop, Arabic and the look
+- **Endings (`chat/AnswerEnding.kt`):** `ChatMessage.ending` says an answer ran out of room
+  (`NO_ROOM`, with Continue) or began to repeat itself (`REPEATED`: `RepeatGuard` ends it and takes the
+  copies off, unless the question asked for repeats). An answer with no words in it is asked once more
+  without thinking or without tools.
+- **Room is measured:** the instructions, the calculator's description and the question are counted
+  before the history is picked, instead of a fixed 500 tokens. Long files are read in bigger parts.
+- **Calculator description (`llm/CalculatorSchema.kt`):** about 650 to 1,000 characters instead of
+  4,000. It carries only the topics the question is about; `CalculatorSchemaTest` runs every example in
+  it. `WorkedOut.calculate` is what the tool calls, so everyday wording works there too.
+- **Stop (`LlmEngine.Asking`):** the engine can't be interrupted while it reads the question, so it
+  finishes that in the background and the screen moves on at once. The next answer waits for it.
+- **Sending while the model loads** works: the question waits (`ChatViewModel.awaitModel`).
+- **Arabic:** unit questions and VAT (`llm/ArabicUnits.kt`), windows-1256 files (`TextDecoding`), and
+  answers laid out from the right in the English app (`AnswerFormat.isRtl`).
+- **The look:** shared parts are in `ui/Parts.kt` (`AppCard`, `AppMenu`, `PickerButton`). Settings save
+  by themselves. Wrapped list lines use a hanging indent (`AnswerFormat.runs`).
+
+## Screen tour (on GitHub)
+`.github/workflows/screen-tour.yml` runs `ScreenTour` on a virtual phone the size of an S24 Ultra and
+prints about 80 pictures of every screen, in light, dark and Arabic, into its log between
+PHONE-PICTURES-BEGIN and PHONE-PICTURES-END. It runs when `ui/` changes, and from the Actions tab.
 
 ## Prompt check (manual, on GitHub)
 `.github/workflows/prompt-check.yml` runs the app's real prompts on Gemma 4 E2B (Q4_0 GGUF through

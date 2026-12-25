@@ -89,6 +89,7 @@ import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.ChatTitles
 import com.offlineai.assistant.chat.ChatDays
 import com.offlineai.assistant.chat.ChatViewModel
+import com.offlineai.assistant.chat.FollowUp
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.chat.Templates
 import com.offlineai.assistant.llm.LlmEngine
@@ -372,7 +373,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       app.speaker.toggle(last.id, spokenAnswer(last.text))
     }
   }
-  val ready = engineState is LlmEngine.State.Ready
+  // A question sent while the model is still loading waits for it, so only a failed start holds one back.
+  val ready = engineState !is LlmEngine.State.Failed
 
   // Hands-free: a question that was just spoken is sent as soon as the microphone stops.
   LaunchedEffect(autoSend) {
@@ -764,8 +766,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   verticalArrangement = Arrangement.spacedBy(18.dp),
                   modifier =
                     if (message.id == currentMatch) {
-                      Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                        .padding(8.dp)
+                      Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .padding(12.dp)
                     } else Modifier,
                 ) {
                 val heading = dayHeadings[message.id]
@@ -822,7 +824,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = {
                       hideKeyboard()
-                      vm.send(CONTINUE_PROMPT)
+                      vm.send(FollowUp.carryOn(message.text))
                     },
                     onFollowUp = {
                       hideKeyboard()
@@ -877,7 +879,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           )
         }
 
-        Composer(
+        // Hidden while finding, so more of the chat shows above the keyboard.
+        if (!finding) Composer(
           input = input,
           onInput = {
             input = it
@@ -1172,7 +1175,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       title = { Text(stringResource(R.string.report_title)) },
       text = {
         Text(
-          stringResource(R.string.report_text)
+          stringResource(if (com.offlineai.assistant.AppConfig.SUPPORT_EMAIL.isEmpty()) R.string.report_text_share else R.string.report_text)
         )
       },
       confirmButton = {
@@ -1184,7 +1187,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             reportTarget = null
           }
         ) {
-          Text(stringResource(R.string.open_email))
+          Text(stringResource(if (com.offlineai.assistant.AppConfig.SUPPORT_EMAIL.isEmpty()) R.string.share else R.string.open_email))
         }
       },
       dismissButton = { TextButton(onClick = { reportTarget = null }) { Text(stringResource(R.string.cancel)) } },
@@ -1213,6 +1216,3 @@ fun RenameChatDialog(chat: ChatSummary, onSave: (String) -> Unit, onDismiss: () 
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
   )
 }
-
-/** Sent as the person's message when they tap Continue under a stopped answer. */
-private const val CONTINUE_PROMPT = "Please continue from where you stopped."

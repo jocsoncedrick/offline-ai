@@ -32,4 +32,16 @@ class TextDecodingTest {
     val le = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "abc".toByteArray(Charsets.UTF_16LE)
     assertEquals("ab", TextDecoding.decode(le.copyOf(le.size - 1)))
   }
+
+  @Test
+  fun olderWindowsFilesAreRead() {
+    val arabic = "قائمة المشتريات: خبز، حليب، 2 كيلو تفاح\nTotal 45"
+    assertEquals(arabic, TextDecoding.decode(arabic.toByteArray(charset("windows-1256"))))
+    val western = "Café Résumé, 5 € each"
+    assertEquals(western, TextDecoding.decode(western.toByteArray(charset("windows-1252"))))
+    // Good UTF-8 stays UTF-8, also when the size limit cut its last letter in half.
+    val utf8 = "قائمة المشتريات".toByteArray()
+    assertEquals("قائمة المشتريات", TextDecoding.decode(utf8))
+    assertEquals("قائمة المشتريا\uFFFD", TextDecoding.decode(utf8.copyOf(utf8.size - 1)))
+  }
 }

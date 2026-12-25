@@ -5,10 +5,10 @@ package com.offlineai.assistant
  */
 object AppConfig {
   /**
-   * Where "Report this answer" emails are sent.
-   * TODO: replace with the real support address before publishing on Google Play.
+   * Where "Report a problem" sends an answer, and where download problems are reported. While it is
+   * empty, a report opens the phone's share list instead, so nothing goes to an address that isn't ours.
    */
-  const val SUPPORT_EMAIL = "support@example.com"
+  const val SUPPORT_EMAIL = ""
 
   /** The public update list that the weekly check reads (templates and newer models). */
   const val UPDATE_URL =
@@ -40,11 +40,8 @@ object AppConfig {
 
   /** Added to the instructions when the calculator is available. */
   const val CALCULATOR_PROMPT =
-    " For any arithmetic, unit conversion, counting of days between dates, the time in another " +
-      "city, a Hijri date, an age, days until a date, VAT, splitting a bill, a percentage change, a loan " +
-      "payment, a savings goal, interest on savings, which pack or size is cheaper, fuel for a drive and what it costs, sunrise or sunset times, the Qibla direction or an end-of-service " +
-      "gratuity, always call the " +
-      "calculate tool and use its result. Never work out numbers yourself."
+    " For anything that needs working out (sums, percentages, prices, bills, loans, savings, units, dates, " +
+      "ages, times or distances), always call the calculate tool and use its result. Never work out numbers yourself."
 
   /** Added when the person's message is about a reminder, meeting or the calendar. */
   const val CALENDAR_PROMPT =
@@ -108,9 +105,6 @@ object AppConfig {
   /** Working memory of the model, in tokens. Bigger phones get more room for long texts. */
   const val CONTEXT_TOKENS_STANDARD = 4096
   const val CONTEXT_TOKENS_LARGE = 8192
-
-  /** Tokens set aside for the fixed instructions and the calculator description. */
-  const val RESERVED_TOKENS = 500
 
   /** After this many messages the app suggests starting a new chat. */
   const val LONG_CHAT_MESSAGES = 20

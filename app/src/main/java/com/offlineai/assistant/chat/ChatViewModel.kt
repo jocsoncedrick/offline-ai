@@ -8,6 +8,7 @@ import com.google.ai.edge.litertlm.tool
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.Languages
 import com.offlineai.assistant.OfflineAiApp
+import com.offlineai.assistant.llm.CalculatorSchema
 import com.offlineai.assistant.llm.CalculatorTool
 import com.offlineai.assistant.llm.CalendarTool
 import com.offlineai.assistant.llm.ClockTool
@@ -744,10 +745,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       }
     if (body.isEmpty() || isAnswering) return false
     if (finishingElsewhere()) return false
-    if (engine.state.value !is LlmEngine.State.Ready) {
-      _notice.value = words(R.string.model_not_ready)
-      return false
-    }
+    if (!modelIsComing()) return false
 
     val (prompt, longFiles) =
       when (val p = plan(action, body, options, extra, attached)) {
@@ -788,6 +786,34 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
       longFiles = longFiles,
     )
     return true
+  }
+
+  /**
+   * True when the model is ready or on its way: a question sent while it still loads waits for it
+   * (see [awaitModel]). When it couldn't be started, says so and returns false.
+   */
+  private fun modelIsComing(): Boolean {
+    if (engine.state.value !is LlmEngine.State.Failed) return true
+    _notice.value = words(R.string.model_not_ready)
+    return false
+  }
+
+  /** Waits until the model is loaded, saying so on screen. Stop works meanwhile. */
+  private suspend fun awaitModel(mine: Int, stopped: AtomicBoolean) {
+    if (engine.state.value is LlmEngine.State.Ready) return
+    if (mine == generation) _status.value = words(R.string.getting_ready_short)
+    // Coming back to the app loads it by itself; this is for when it was put away in between.
+    app.loadModel()
+    var waited = 0L
+    while (engine.state.value !is LlmEngine.State.Ready) {
+      if (stopped.get()) throw Stopped()
+      val state = engine.state.value
+      // "Not loaded" for this long means nothing is loading it.
+      if (state is LlmEngine.State.Failed || state is LlmEngine.State.NotLoaded && waited > MODEL_START_MS) throw NotLoaded()
+      delay(STOP_CHECK_MS)
+      waited = if (state is LlmEngine.State.NotLoaded) waited + STOP_CHECK_MS else 0
+    }
+    if (mine == generation) _status.value = null
   }
 
   /** Keeps a fact the person asked to remember, so every chat knows it (see [RememberThis]). */
@@ -853,10 +879,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val list = _messages.value
     val lastUserIndex = list.indexOfLast { it.fromUser }
     if (lastUserIndex < 0) return
-    if (engine.state.value !is LlmEngine.State.Ready) {
-      _notice.value = words(R.string.model_not_ready)
-      return
-    }
+    if (!modelIsComing()) return
     val userMessage = list[lastUserIndex]
     val earlier = list.subList(0, lastUserIndex)
     val action = QuickAction.byId(userMessage.action)
@@ -923,6 +946,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val answeringCreatedAt = createdAt
     val shown = _messages.value
     val think = _thinkHarder.value
+    // "Write it 50 times" asks for a repeat; anything else that repeats itself is stuck.
+    val watchRepeats = !RepeatGuard.askedFor(question)
     _streaming.value = ""
     _streamingThought.value = ""
     _status.value = null
@@ -946,7 +971,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           } else {
             null
           }
-        workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let { calculations.add(it) } }
+        workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let { Calculations.add(calculations, it) } }
         val workedOutNote = workedOut?.let { runCatching { com.offlineai.assistant.llm.WorkedOut.note(it) }.getOrNull() }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)
@@ -962,9 +987,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         var askedAt = 0L
         var firstWordsAt = 0L
         var finishedAt = 0L
+        // How the answer ended, and how much the model could write and wrote (see AnswerEnding).
+        val repeated = AtomicBoolean(false)
+        val pieces = java.util.concurrent.atomic.AtomicInteger()
+        var room = 0
         var sources = emptyList<WebSource>()
         var webUse = WebUse.NONE
         try {
+          awaitModel(mine, stopped)
           var finalPrompt = prompt
           if (longFiles.isNotEmpty()) {
             finalPrompt = readLongFiles(prompt, question, longFiles, mine, stopped)
@@ -1055,20 +1085,39 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
           }
           if (stopped.get()) throw Stopped()
           workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.questionHint(sum) }.getOrNull()?.let { finalPrompt += it } }
+          // The question with the one before it, which a follow-up ("and for 7 years?") is about.
+          val asked = listOfNotNull(earlier.lastOrNull { it.fromUser }?.text?.take(400), question).joinToString("\n")
+          val instructions =
+            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition()
+          val extras =
+            (if (usesCalculator) AppConfig.CALCULATOR_PROMPT else "") +
+              (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
+              (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
+              (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
+              (if (asksRules) AppConfig.RULES_PROMPT else "") +
+              (if (WebIntent.asksAboutTheWeb(question)) AppConfig.WEB_ASKED_PROMPT else "") +
+              workedOutNote +
+              countNote.orEmpty()
+          // Measured, not guessed: what is taken by the instructions can't hold earlier messages.
+          val fixedTokens =
+            Prompts.estimateTokens(instructions + extras) +
+              (if (usesCalculator) Prompts.estimateTokens(CalculatorSchema.forQuestion(asked)) else 0) +
+              listOf(offersCalendar, offersClock, offersMaps).count { it } * TOOL_TOKENS
           val promptTokens = Prompts.estimateTokens(finalPrompt)
-          var pick = buildHistory(earlier, promptTokens)
+          val historyRoom = engine.contextTokens - answerTokens() - fixedTokens - SPARE_TOKENS - promptTokens
+          var pick = buildHistory(earlier, historyRoom)
           // A long chat's older messages no longer fit, so the model gets a summary of them.
           var earlierNote = ""
           if (pick.dropped.isNotEmpty()) {
-            pick = buildHistory(earlier, promptTokens + EarlierChat.RESERVE_TOKENS)
+            pick = buildHistory(earlier, historyRoom - EarlierChat.RESERVE_TOKENS)
             val summary = earlierSummary(answeringChatId, pick.dropped, pick.keptIds, mine, stopped)
             if (summary != null) earlierNote = EarlierChat.systemLine(summary)
-            else pick = buildHistory(earlier, promptTokens)
+            else pick = buildHistory(earlier, historyRoom)
           }
           val history = pick.turns
           val tools = buildList {
             if (usesCalculator) {
-              add(tool(CalculatorTool { expression, result -> calculations.add("$expression = $result") }))
+              add(tool(CalculatorTool(asked) { expression, result -> Calculations.add(calculations, "$expression = $result") }))
             }
             if (offersCalendar) {
               add(
@@ -1107,43 +1156,56 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               )
             }
           }
-          val base =
-            AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition() +
-              earlierNote
-          val system =
-            base + (if (usesCalculator) AppConfig.CALCULATOR_PROMPT else "") +
-              (if (offersCalendar) AppConfig.CALENDAR_PROMPT else "") +
-              (if (offersClock) AppConfig.CLOCK_PROMPT else "") +
-              (if (offersMaps) AppConfig.MAPS_PROMPT else "") +
-              (if (asksRules) AppConfig.RULES_PROMPT else "") +
-              (if (WebIntent.asksAboutTheWeb(question)) AppConfig.WEB_ASKED_PROMPT else "") +
-              workedOutNote +
-              countNote.orEmpty()
-          askedAt = System.nanoTime()
-          engine.generate(
-            system,
-            history,
-            finalPrompt,
-            tools,
-            images,
-            audio = hear,
-            think = think,
-            temperature = Prompts.temperatureFor(temperature, history.map { it.text } + finalPrompt),
-            onThought = { piece ->
+          val given = fixedTokens + AnswerEnding.tokens(earlierNote + history.joinToString("") { it.text } + finalPrompt)
+          suspend fun ask(think: Boolean, withTools: Boolean = true) {
+            if (stopped.get()) throw Stopped()
+            pieces.set(0)
+            repeated.set(false)
+            room = minOf(if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS, engine.contextTokens - given)
+            // A small model can get stuck on one line until its room is used up, so that is ended here.
+            fun watch(soFar: String) {
+              if (pieces.incrementAndGet() % REPEAT_CHECK_PIECES != 0 || !watchRepeats) return
+              if (RepeatGuard.stuck(soFar) && repeated.compareAndSet(false, true)) engine.stop()
+            }
+            engine.generate(
+              instructions + earlierNote + if (withTools) extras else workedOutNote + countNote.orEmpty(),
+              history,
+              finalPrompt,
+              if (withTools) tools else emptyList(),
+              images,
+              audio = hear,
+              think = think,
+              temperature = Prompts.temperatureFor(temperature, history.map { it.text } + finalPrompt),
+              onThought = { piece ->
+                if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
+                val soFar = synchronized(thinking) { thinking.append(piece).toString() }
+                if (mine == generation) _streamingThought.value = soFar
+                watch(soFar)
+              },
+            ) { piece ->
               if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
-              val soFar = synchronized(thinking) { thinking.append(piece).toString() }
-              if (mine == generation) _streamingThought.value = soFar
-            },
-          ) { piece ->
-            if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
-            val soFar = synchronized(written) { written.append(piece).toString() }
-            if (mine == generation) _streaming.value = soFar
+              val soFar = synchronized(written) { written.append(piece).toString() }
+              if (mine == generation) _streaming.value = soFar
+              watch(soFar)
+            }
+          }
+          askedAt = System.nanoTime()
+          ask(think)
+          // Nothing written: all the room went on thinking, or the model lost its way. It is asked once
+          // more, straight out, before the person is told that there is no answer.
+          if (!stopped.get() && synchronized(written) { written.isBlank() }) {
+            val thoughtOnly = synchronized(thinking) { thinking.isNotBlank() }
+            if (mine == generation && thoughtOnly) _status.value = words(R.string.answering_now)
+            ask(think = false, withTools = thoughtOnly)
+            if (mine == generation) _status.value = null
           }
           finishedAt = System.nanoTime()
         } catch (e: Stopped) {
           // Stopped before the answer started: the reply below says so.
         } catch (e: CannotHear) {
           problem = words(R.string.audio_not_supported)
+        } catch (e: NotLoaded) {
+          problem = words(R.string.model_did_not_start)
         } catch (e: CancellationException) {
           throw e
         } catch (t: Throwable) {
@@ -1151,7 +1213,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val text =
-          CorrectedText.dropUnchanged(synchronized(written) { written.toString() }.trim()).let { answer ->
+          CorrectedText.dropUnchanged(
+            synchronized(written) { written.toString() }.trim().let { if (repeated.get()) RepeatGuard.trimmed(it) else it }
+          ).let { answer ->
             val note = saidNote
             if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
           }.let { answer ->
@@ -1163,7 +1227,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               answer
             }
           }
-        val thought = synchronized(thinking) { thinking.toString() }.trim()
+        val thought = synchronized(thinking) { thinking.toString() }.trim().let { if (watchRepeats) RepeatGuard.trimmed(it) else it }
+        val ending =
+          when {
+            stopped.get() || problem != null -> AnswerEnding.WHOLE
+            repeated.get() -> AnswerEnding.REPEATED
+            AnswerEnding.ranOut(synchronized(written) { written.toString() }, thought, pieces.get(), room) -> AnswerEnding.NO_ROOM
+            else -> AnswerEnding.WHOLE
+          }
         val now = System.currentTimeMillis()
         val reply =
           when {
@@ -1177,7 +1248,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 speed =
                   if (askedAt == 0L || finishedAt == 0L) null
                   else AnswerSpeed.measure(askedAt, firstWordsAt, finishedAt, synchronized(written) { written.toString() }),
-                stopped = stopped.get(),
+                // An answer broken off by a problem can be carried on like a stopped one.
+                stopped = stopped.get() || problem != null,
+                ending = ending,
                 thought = thought,
                 sources = sources,
                 web = webUse,
@@ -1234,10 +1307,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     mine: Int,
     stopped: AtomicBoolean,
   ): String {
-    val chunkChars = ((maxPromptTokens() - 500) * CHARS_PER_TOKEN).coerceAtLeast(1500)
-    val all = files.map { (name, text) -> name to LongText.chunks(text, chunkChars) }
+    // A part is read on its own, with only short notes to write, so it can fill most of the model's
+    // room. Arabic takes about twice as much of it as English, letter for letter.
+    val partTokens = engine.contextTokens - MOST_NOTE_TOKENS - PART_SPARE_TOKENS
+    val all =
+      files.map { (name, text) ->
+        val charsPerToken = 0.75 * text.length / AnswerEnding.tokens(text).coerceAtLeast(1)
+        name to LongText.chunks(text, (partTokens * charsPerToken).toInt().coerceAtLeast(1500))
+      }
     val total = minOf(all.sumOf { it.second.size }, LongText.MAX_CHUNKS).coerceAtLeast(1)
-    val noteTokens = ((maxPromptTokens() - Prompts.estimateTokens(prompt) - 250) / total).coerceIn(60, 350)
+    val noteTokens = ((maxPromptTokens() - Prompts.estimateTokens(prompt) - 250) / total).coerceIn(60, MOST_NOTE_TOKENS)
     var left = LongText.MAX_CHUNKS
     var done = 0
     var skipped = false
@@ -1275,6 +1354,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
   /** Stops an answer that has not started yet, such as during a web search. */
   private class Stopped : Exception()
+
+  /** The model couldn't be started for a question that was waiting for it. */
+  private class NotLoaded : Exception()
 
   /** The model in use has no part that listens to sound. */
   private class CannotHear : Exception()
@@ -1401,9 +1483,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     runCatching { java.util.Currency.getInstance(java.util.Locale.getDefault()).currencyCode }
       .getOrNull() ?: "USD"
 
-  /** The most tokens a single message may use, leaving room for the answer. */
+  /**
+   * The most tokens a single message may use, leaving room for the answer, the instructions and the
+   * calculator's description, with some of what a question can add to them.
+   */
   private fun maxPromptTokens(): Int =
-    engine.contextTokens - answerTokens() - AppConfig.RESERVED_TOKENS
+    engine.contextTokens - answerTokens() - SPARE_TOKENS - ADDED_TOKENS -
+      Prompts.estimateTokens(
+        AppConfig.SYSTEM_PROMPT + Prompts.dateLine() + profileStore.profile.value.systemAddition() +
+          AppConfig.CALCULATOR_PROMPT + CalculatorSchema.forQuestion("")
+      )
 
   /** Room kept for the answer, and for the reasoning when "Think harder" is on. */
   private fun answerTokens(): Int =
@@ -1421,7 +1510,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
    * as they fit in the space left over after the new message. The older pairs are
    * returned too, so they can be summed up (see [EarlierChat]).
    */
-  private fun buildHistory(earlier: List<ChatMessage>, promptTokens: Int): HistoryPick {
+  private fun buildHistory(earlier: List<ChatMessage>, room: Int): HistoryPick {
     class Found(val asked: Turn, val replied: Turn, val plain: EarlierChat.Pair)
     val pairs = mutableListOf<Found>()
     var i = 0
@@ -1450,7 +1539,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         i += 1
       }
     }
-    var budget = maxPromptTokens() - promptTokens
+    var budget = room
     var kept = 0
     for (p in pairs.takeLast(AppConfig.CONTEXT_TURNS).reversed()) {
       val cost = Prompts.estimateTokens(p.asked.text) + Prompts.estimateTokens(p.replied.text)
@@ -1577,6 +1666,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     const val WEB_SPARE_TOKENS = 300
     /** Below this, there is no room for useful web results. */
     const val MIN_WEB_CHARS = 600
+    /** The longest notes on one part of a long file, and what the request around the part takes. */
+    const val MOST_NOTE_TOKENS = 350
+    const val PART_SPARE_TOKENS = 400
+    /** Room for the description of one more tool, such as the calendar. */
+    const val TOOL_TOKENS = 250
+    /** Kept free for what the model sends to the calculator and gets back, and for marks between messages. */
+    const val SPARE_TOKENS = 200
+    /** What a question about sums or rules can add to the instructions. */
+    const val ADDED_TOKENS = 300
+    /** How many pieces of an answer come in between two looks at whether it repeats itself. */
+    const val REPEAT_CHECK_PIECES = 24
+    /** How long the model may stay unloaded before a waiting question gives up on it. */
+    const val MODEL_START_MS = 10_000L
     /** How often a web search checks whether Stop was pressed. */
     const val STOP_CHECK_MS = 100L
     /** Waits for a pause in typing before searching. */

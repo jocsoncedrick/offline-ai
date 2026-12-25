@@ -2,6 +2,7 @@ package com.offlineai.assistant
 
 import com.offlineai.assistant.ui.AnswerBlock
 import com.offlineai.assistant.ui.AnswerFormat
+import com.offlineai.assistant.ui.LineRun
 import androidx.compose.ui.text.LinkAnnotation
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -96,6 +97,47 @@ class AnswerFormatTest {
     assertEquals("Elixir", AnswerFormat.codeLanguage("elixir"))
     assertEquals("", AnswerFormat.codeLanguage(""))
     assertEquals("", AnswerFormat.codeLanguage("<tag>"))
+  }
+
+  @Test fun splitsListsSoWrappedLinesLineUp() {
+    val runs = AnswerFormat.runs(listOf("Bring:", "* Water", "* Shoes", "  - Old ones", "* Cash", "1. First", "10. Tenth", "Done"))
+    assertEquals(
+      listOf(
+        LineRun(listOf("Bring:"), 0, "", false),
+        LineRun(listOf("• Water", "• Shoes"), 0, "• ", false),
+        LineRun(listOf("• Old ones"), 1, "• ", false),
+        LineRun(listOf("• Cash"), 0, "• ", false),
+        LineRun(listOf("1. First"), 0, "1. ", false),
+        LineRun(listOf("10. Tenth"), 0, "10. ", false),
+        LineRun(listOf("Done"), 0, "", false),
+      ),
+      runs,
+    )
+  }
+
+  @Test fun arabicLinesReadFromTheRight() {
+    assertEquals(false, AnswerFormat.isRtl("Kite Beach is free.", answerRtl = false))
+    assertEquals(true, AnswerFormat.isRtl("شاطئ كايت مجاني.", answerRtl = false))
+    assertEquals(true, AnswerFormat.isRtl("1. Burj Khalifa: أطول برج في العالم", answerRtl = true))
+    assertEquals(true, AnswerFormat.isRtl("Dubai Mall", answerRtl = true))
+    assertEquals(false, AnswerFormat.isRtl("The meeting is at ten on Sunday.", answerRtl = true))
+  }
+
+  @Test fun quotesLoseTheirMark() {
+    assertEquals(
+      listOf(AnswerBlock.Text(listOf("Note:")), AnswerBlock.Quote(listOf("Check the visa", "rules first")), AnswerBlock.Text(listOf("Bye"))),
+      AnswerFormat.parse("Note:\n> Check the visa\n> rules first\n\nBye"),
+    )
+    assertEquals("Check the visa", AnswerFormat.plain("> Check the visa"))
+    // "More than 5 km" is not a quote.
+    assertEquals(listOf(AnswerBlock.Text(listOf("> 5 km away"))), AnswerFormat.parse("> 5 km away"))
+  }
+
+  @Test fun findsTheNumberColumnsOfATable() {
+    val table =
+      AnswerFormat.parse("| Cost | AED | Note | Share |\n|---|---|---|---|\n| Hotel | 650 | near 5 | 39% |\n| **Total** | **1,650** | both | ~100% |")
+        .single() as AnswerBlock.Table
+    assertEquals(setOf(1, 3), AnswerFormat.numberColumns(table))
   }
 
   @Test fun readAloudNamesCodeAndReadsTablesRowByRow() {

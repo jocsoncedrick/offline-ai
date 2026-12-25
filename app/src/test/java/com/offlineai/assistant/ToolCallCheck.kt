@@ -36,7 +36,7 @@ class ToolCallCheck {
           }
         val result =
           try {
-            Calculator.evaluate(expression)
+            com.offlineai.assistant.llm.WorkedOut.calculate(expression)
           } catch (e: Calculator.CalcException) {
             "ERROR " + e.message
           }
