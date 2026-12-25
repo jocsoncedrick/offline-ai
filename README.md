@@ -16,6 +16,8 @@ analytics.
 Download **OfflineAI.apk** from the
 [test build release](https://github.com/jocsoncedrick/offline-ai/releases/tag/test-build) and open
 it on the phone. **[INSTALL.md](INSTALL.md)** has the steps for people who are not developers.
+**OfflineAI-Test.apk** is the same build as a separate app that installs beside it, for trying a new
+build first.
 
 ## What it can do
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What tells the copy for trying new builds apart from the real app. -->
+<resources>
+    <string name="app_name" translatable="false">Off-Grid AI Test</string>
+    <string name="tile_label">Ask Off-Grid AI Test</string>
+</resources>

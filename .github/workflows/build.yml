@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease 2>&1 | tee build.log
+          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease assembleSideBySide 2>&1 | tee build.log
 
       - name: Check every regular expression compiles on Android
         run: python3 tools/icu-regex-check.py app/build/regex-patterns.tsv
@@ -94,7 +94,12 @@ jobs:
           done
 
       - name: Name the app file
-        run: cp app/build/outputs/apk/release/app-release.apk OfflineAI.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk OfflineAI.apk
+          cp app/build/outputs/apk/sideBySide/app-sideBySide.apk OfflineAI-Test.apk
+
+      - name: Check the test copy installs beside the app
+        run: tools/check-test-copy.sh OfflineAI.apk OfflineAI-Test.apk
 
       - name: Check the app file stays small
         run: |
@@ -111,7 +116,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: OfflineAI-apk
-          path: OfflineAI.apk
+          path: |
+            OfflineAI.apk
+            OfflineAI-Test.apk
 
       - name: Publish the test build
         if: github.ref == 'refs/heads/main'
@@ -122,12 +129,14 @@ jobs:
           {
             echo "Latest test build of Off-Grid AI, built $built (Dubai time) from ${GITHUB_SHA::7}. On your Android phone, tap OfflineAI.apk below to download it, then open it to install. See INSTALL.md in the repository for step-by-step instructions."
             echo
+            echo "OfflineAI-Test.apk is the same build as a separate app called Off-Grid AI Test. It installs beside your app and can't see or change its chats, so it is the safe way to try a new build first. It downloads its own AI model (2.6 GB)."
+            echo
             echo "Latest changes:"
             gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50" \
               --jq '[.[] | select(.merged_at != null)] | sort_by(.merged_at) | reverse | .[:10][] | "- \(.title) (#\(.number))"' || true
           } > notes.md
           gh release delete test-build --cleanup-tag --yes || true
-          gh release create test-build OfflineAI.apk \
+          gh release create test-build OfflineAI.apk OfflineAI-Test.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Off-Grid AI test build" \

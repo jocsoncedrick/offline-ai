@@ -20,7 +20,12 @@ Not a developer. Explain everything in plain English and give exact steps.
 The cloud sandbox cannot reach Google Maven, so the app cannot be compiled
 there. Push to `main` and GitHub Actions (`.github/workflows/build.yml`) runs the
 tests, builds the APK and publishes it as `OfflineAI.apk` on the `test-build`
-release. Read build errors from the failed run's job log
+release. The same build is also published as `OfflineAI-Test.apk`: build type `sideBySide`, id
+`com.offlineai.assistant.beside`, name "Off-Grid AI Test", brown icon (`app/src/sideBySide`). It
+installs beside the real app, so new builds can be tried on the owner's phone without touching their
+chats. A new launcher shortcut needs adding to both `shortcuts.xml` files. `tools/check-test-copy.sh`
+runs in every build, and the Android 14 phone test installs and opens both.
+Read build errors from the failed run's job log
 (`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs`).
 Notes: AGP 9 has no `testReleaseUnitTest` (use `testDebugUnitTest`). The pure
 Kotlin logic (calculator, prompts) can be unit-tested locally with a scratch

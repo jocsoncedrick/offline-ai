@@ -628,7 +628,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
               // On one line even at the largest text size: the name shrinks instead of wrapping.
               val titleStyle = MaterialTheme.typography.titleMedium
               androidx.compose.foundation.text.BasicText(
-                "Off-Grid AI",
+                stringResource(R.string.app_name),
                 style = titleStyle.copy(color = androidx.compose.material3.LocalContentColor.current),
                 maxLines = 1,
                 softWrap = false,

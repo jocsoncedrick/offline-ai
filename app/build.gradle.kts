@@ -18,6 +18,8 @@ android {
     val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
     versionCode = build ?: 1
     versionName = "0.1.${build ?: 0}"
+    // The name in other apps' Share and text-selection menus.
+    manifestPlaceholders["shownName"] = "Off-Grid AI"
 
     // Phones with 8 GB of memory or more all use 64-bit ARM chips, so only that
     // version of the AI engine is packed. This keeps the app download smaller.
@@ -52,6 +54,15 @@ android {
     release {
       isMinifyEnabled = false
       signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
+    }
+    // The same app under another name, icon colour and id, so a new build can be tried beside the
+    // real one without touching its chats. What differs is in src/sideBySide.
+    create("sideBySide") {
+      initWith(getByName("release"))
+      matchingFallbacks += "release"
+      applicationIdSuffix = ".beside"
+      versionNameSuffix = "-test"
+      manifestPlaceholders["shownName"] = "Off-Grid AI Test"
     }
   }
 

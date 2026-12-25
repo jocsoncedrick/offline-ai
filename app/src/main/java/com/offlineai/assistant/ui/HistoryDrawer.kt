@@ -103,7 +103,7 @@ fun HistoryDrawer(
   ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
       Text(
-        "Off-Grid AI",
+        stringResource(R.string.app_name),
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 12.dp),
       )

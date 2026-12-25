@@ -35,7 +35,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build the app and its phone test
-        run: ./gradlew --no-daemon -Pemulator assembleDebug assembleDebugAndroidTest
+        # On Android 14 also the copy for trying new builds, to see both installed side by side.
+        run: ./gradlew --no-daemon -Pemulator assembleDebug assembleDebugAndroidTest ${{ matrix.api-level == 34 && 'assembleSideBySide' || '' }}
       - name: Run the app on a virtual phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -46,11 +47,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # Tried again once, since Maven Central sometimes turns away busy cloud computers.
-          script: ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest || (sleep 60 && ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest)
+          script: |
+            ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest || (sleep 60 && ./gradlew --no-daemon -Pemulator connectedDebugAndroidTest)
+            ${{ matrix.api-level == 34 && 'tools/try-test-copy.sh' || 'true' }}
       - name: Print the results and pictures
         if: always()
         run: |
           find app/build/outputs -path "*androidTest-results*" -name "*.xml" -exec grep -h -E "<testsuite|<testcase|<failure" {} + | cut -c1-400 || true
+          # The whole story of anything that failed, not only its first line.
+          find app/build/outputs -path "*androidTest-results*" -name "*.xml" -exec sed -n '/<failure/,/<\/failure>/p' {} + | cut -c1-300 | head -300 || true
           mkdir -p phone-pictures
           find app/build/outputs -name "*.png" -path "*additional*" -exec cp {} phone-pictures/ \; || true
           ls -la phone-pictures
