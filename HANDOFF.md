@@ -50,17 +50,20 @@ and was retired on 24 Dec 2026. Other builds use the debug key and can't be inst
   (Apache 2.0); this has not been test-downloaded yet.
 - GPU first, CPU fallback. If the GPU crashed the app twice, it is skipped.
 - Full precision on the GPU (`llm/FullPrecision.kt`). The engine's own choice there is half
-  precision (FP16), and Gemma 4 then drops, repeats or swaps digits once the instructions, chat and
-  answer pass about 2,000 tokens. Seen on the S24 Ultra with E4B on 25 Dec 2026 (8.467 km for 8.047,
-  80000 for 8500), worst with Think harder on, whose reasoning makes the text long. The calculator's
-  tool description alone is about 4,000 characters, so a short question already starts near the
-  limit. The app now asks for FP32 first and goes back to FP16 if the chip can't start or can't write
-  its first answer; that is remembered per model until the app is updated. The engine's cache files
-  don't say which precision they are for, so FP32 has its own folder, `models/full-precision`.
-  **Not yet tried on a phone.** To check: logcat tag `OfflineAiEngine` says `full precision true`,
-  then ask sums with Think harder on and off, and compare speed and memory with the older build.
-  Background: https://flutteredge.ai/docs/troubleshooting ("Wrong numbers on GPU") and LiteRT-LM
-  issues 3012 (same chip and model), 4001 and 4825 (a chip where FP32 fails on the first answer).
+  precision (FP16), and Gemma 4 then drops, repeats or swaps digits. Seen on the S24 Ultra with E4B on
+  25 Dec 2026 (8.467 km for 8.047, 80000 for 8500), and the same mistakes came back on a cloud Mac's
+  graphics chip with the app's own prompts and engine version: E2B had 112 of 516 figures right at FP16 and 504 at FP32 (see "Real AI test and
+  precision check"). It starts below 2,000 tokens: "Repeat this number exactly: 1122334455" was wrong
+  every time at about 1,855, most of which is the instructions and the calculator's description. The app
+  asks for FP32 first and goes back to FP16 if the chip can't start or can't write its first answer;
+  that is remembered per model until the app is updated. The engine's speed-up files don't say which
+  precision they are for, so FP32 has its own folder, `models/full-precision`. FP32 took about a third
+  more memory with E2B, and short answers about 2 s longer on the Mac.
+  **Not yet tried on a phone's own graphics chip**, since virtual phones have none. To check on the S24:
+  logcat tag `OfflineAiEngine` says `full precision true`, then ask sums with Think harder on and off,
+  and compare speed and memory with the older build. Background:
+  https://flutteredge.ai/docs/troubleshooting ("Wrong numbers on GPU") and LiteRT-LM issues 3012 (same
+  chip and model), 4001 and 4825 (a chip where FP32 fails on the first answer).
 - The model loads when the app comes to the front and unloads 60 s after it goes
   to the background (sooner if Android asks for memory back). Only the last 4 question/answer pairs are sent as context.
 - Calculator is exposed to the model as a function-calling tool
@@ -651,6 +654,18 @@ LiteRT model on the phone.
   and sum it up (#239). Only one picture or recording per message, so a second is refused.
 - What's new card (#238): 9 items; the hot-phone item was swapped for scanned PDFs, Undo and Copy
   corrected text. `WhatsNewTest` allows 3 to 9 items.
+
+## Real AI test and precision check (on GitHub)
+Both run by hand from the Actions tab, or when their own files change.
+- `.github/workflows/real-ai-test.yml` (about 16 minutes) runs `RealAiTest` on a virtual phone with
+  Android 15. The app downloads the real E2B, answers `tools/real-ai/questions.json` with Think harder
+  off and on, is stopped twice and starts the model again. There is no usable graphics chip there, so
+  the model runs on the processor, about 20 seconds an answer. It fails only when the app can't
+  download, start, answer or stop: wrong figures are in the report at the end of its log, with pictures.
+- `.github/workflows/precision-check.yml` (about an hour) asks the same questions with the app's own
+  prompts (`PromptCheckDump`) on a cloud Mac's graphics chip, at half and at full precision, for E2B and
+  E4B. Run it before changing the engine, a model or the precision. Its calculator is a stand-in that
+  can't convert units, so it always misses the Arabic miles question.
 
 ## Lint check (manual, on GitHub)
 `.github/workflows/lint.yml` runs Android lint and prints a summary and every finding in the log.

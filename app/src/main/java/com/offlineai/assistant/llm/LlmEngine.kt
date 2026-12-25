@@ -170,8 +170,8 @@ class LlmEngine(private val appContext: Context) {
       val way = "${if (useGpu) "GPU" else "CPU"} (full precision $exact, faster answers $faster)"
       try {
         if (exact) {
-          // The ones made at half precision can be as big as the model, so they make room first. A
-          // phone whose graphics chip can't run the model still needs the processor's at every start.
+          // The ones made at half precision are large, so they make room first. A phone whose
+          // graphics chip can't run the model still needs the processor's at every start.
           ModelStore.clearSpeedUpFiles(file, file.parentFile, keepProcessors = true)
           fullFolder.mkdirs()
           fullPrecision.trying(spec.id)

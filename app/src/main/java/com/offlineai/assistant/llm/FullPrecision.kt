@@ -5,11 +5,12 @@ import android.content.SharedPreferences
 /**
  * Whether this phone's graphics chip can run a model at full precision, remembered for each model.
  *
- * The engine normally works at half precision there, and Gemma 4 then mixes up digits once the
- * instructions, the chat and the answer together pass about 2,000 tokens ("8500" becomes "80000").
- * Full precision keeps them right. A few graphics chips can't start with it, or start and then fail
- * on the first answer, so what happened is written down and those phones go back to half precision.
- * Each new version of the app tries again, because the engine may have changed.
+ * The engine normally works at half precision there, and Gemma 4 then mixes up digits ("8500" becomes
+ * "80000"), even in a short chat, because the app's instructions already fill much of the text it holds.
+ * Full precision keeps them right (see .github/workflows/precision-check.yml). A few graphics chips
+ * can't start with it, or start and then fail on the first answer, so what happened is written down and
+ * those phones go back to half precision. Each new version of the app tries again, because the engine
+ * may have changed.
  */
 class FullPrecision(private val prefs: SharedPreferences, private val appVersion: Int) {
   /**
