@@ -1,0 +1,236 @@
+[
+ {
+  "id": "root",
+  "question": "What is the square root of 144?",
+  "want": [
+   [
+    "12"
+   ]
+  ]
+ },
+ {
+  "id": "miles",
+  "question": "How many km is 5 miles?",
+  "want": [
+   [
+    "8.047",
+    "8.05",
+    "8.0467",
+    "8.04672"
+   ]
+  ]
+ },
+ {
+  "id": "save",
+  "question": "I earn 8500 dirhams a month and save 15 percent. How much do I save in a year?",
+  "want": [
+   [
+    "15300"
+   ]
+  ]
+ },
+ {
+  "id": "repeat",
+  "question": "Repeat this number exactly: 1122334455",
+  "want": [
+   [
+    "1122334455"
+   ]
+  ]
+ },
+ {
+  "id": "years",
+  "question": "Write the years from 2019 to 2031, separated by commas.",
+  "want": [
+   [
+    "2019"
+   ],
+   [
+    "2020"
+   ],
+   [
+    "2021"
+   ],
+   [
+    "2022"
+   ],
+   [
+    "2023"
+   ],
+   [
+    "2024"
+   ],
+   [
+    "2025"
+   ],
+   [
+    "2026"
+   ],
+   [
+    "2027"
+   ],
+   [
+    "2028"
+   ],
+   [
+    "2029"
+   ],
+   [
+    "2030"
+   ],
+   [
+    "2031"
+   ]
+  ]
+ },
+ {
+  "id": "miles-ar",
+  "question": "كم كيلومتر في 5 أميال؟",
+  "want": [
+   [
+    "8.047",
+    "8.05",
+    "8.0467",
+    "8.04672"
+   ]
+  ]
+ },
+ {
+  "id": "invoices",
+  "question": "List every invoice number with its amount, one per line, like 12345: 67.89\n\nInvoice 69409 from Al Noor Trading, dated 28 November 2026: 361.28 AED, account 8758, delivery note 144451.\nInvoice 53512 from Gulf Print House, dated 19 December 2026: 678.40 AED, account 2575, delivery note 717101.\nInvoice 36304 from Marina Cleaning, dated 24 October 2026: 9545.88 AED, account 9393, delivery note 933052.\nInvoice 61353 from Desert Rose Cafe, dated 12 December 2026: 3074.71 AED, account 9595, delivery note 209035.\nInvoice 32874 from Falcon Couriers, dated 14 November 2026: 9658.46 AED, account 4103, delivery note 808973.\nInvoice 41093 from Palm Office Supplies, dated 3 December 2026: 7658.10 AED, account 2136, delivery note 639940.\nInvoice 36656 from Blue Dhow Travel, dated 6 September 2026: 773.70 AED, account 4617, delivery note 909748.\nInvoice 75602 from Jumeirah Flowers, dated 14 December 2026: 9278.58 AED, account 9269, delivery note 785641.\nInvoice 83273 from Al Noor Trading, dated 27 December 2026: 7356.08 AED, account 5634, delivery note 277467.\nInvoice 26257 from Gulf Print House, dated 21 December 2026: 6799.49 AED, account 1302, delivery note 601219.\nInvoice 48786 from Marina Cleaning, dated 19 November 2026: 7142.80 AED, account 2051, delivery note 980226.\nInvoice 37053 from Desert Rose Cafe, dated 8 October 2026: 2153.12 AED, account 3213, delivery note 330139.\nInvoice 39279 from Falcon Couriers, dated 6 December 2026: 6237.27 AED, account 7050, delivery note 418529.\nInvoice 67544 from Palm Office Supplies, dated 15 December 2026: 8214.64 AED, account 7912, delivery note 570036.\nInvoice 69304 from Blue Dhow Travel, dated 4 November 2026: 5924.65 AED, account 7836, delivery note 433433.\nInvoice 23665 from Jumeirah Flowers, dated 8 September 2026: 9385.79 AED, account 3888, delivery note 882809.\nInvoice 53929 from Al Noor Trading, dated 24 November 2026: 8554.15 AED, account 1530, delivery note 165182.\nInvoice 88087 from Gulf Print House, dated 28 September 2026: 2789.92 AED, account 5439, delivery note 282279.\nInvoice 61757 from Marina Cleaning, dated 14 October 2026: 1393.13 AED, account 9909, delivery note 485764.\nInvoice 36638 from Desert Rose Cafe, dated 19 September 2026: 4594.12 AED, account 4552, delivery note 678670.\nInvoice 42452 from Falcon Couriers, dated 20 September 2026: 1305.10 AED, account 6348, delivery note 847865.\nInvoice 41763 from Palm Office Supplies, dated 9 September 2026: 8362.30 AED, account 2529, delivery note 824467.",
+  "want": [
+   [
+    "69409"
+   ],
+   [
+    "361.28"
+   ],
+   [
+    "53512"
+   ],
+   [
+    "678.40"
+   ],
+   [
+    "36304"
+   ],
+   [
+    "9545.88"
+   ],
+   [
+    "61353"
+   ],
+   [
+    "3074.71"
+   ],
+   [
+    "32874"
+   ],
+   [
+    "9658.46"
+   ],
+   [
+    "41093"
+   ],
+   [
+    "7658.10"
+   ],
+   [
+    "36656"
+   ],
+   [
+    "773.70"
+   ],
+   [
+    "75602"
+   ],
+   [
+    "9278.58"
+   ],
+   [
+    "83273"
+   ],
+   [
+    "7356.08"
+   ],
+   [
+    "26257"
+   ],
+   [
+    "6799.49"
+   ],
+   [
+    "48786"
+   ],
+   [
+    "7142.80"
+   ],
+   [
+    "37053"
+   ],
+   [
+    "2153.12"
+   ],
+   [
+    "39279"
+   ],
+   [
+    "6237.27"
+   ],
+   [
+    "67544"
+   ],
+   [
+    "8214.64"
+   ],
+   [
+    "69304"
+   ],
+   [
+    "5924.65"
+   ],
+   [
+    "23665"
+   ],
+   [
+    "9385.79"
+   ],
+   [
+    "53929"
+   ],
+   [
+    "8554.15"
+   ],
+   [
+    "88087"
+   ],
+   [
+    "2789.92"
+   ],
+   [
+    "61757"
+   ],
+   [
+    "1393.13"
+   ],
+   [
+    "36638"
+   ],
+   [
+    "4594.12"
+   ],
+   [
+    "42452"
+   ],
+   [
+    "1305.10"
+   ],
+   [
+    "41763"
+   ],
+   [
+    "8362.30"
+   ]
+  ]
+ }
+]

@@ -221,6 +221,31 @@ class PromptCheckDump {
     calc("calc-zy-vat", "How much is 20% off 349 and then 5% VAT?")
     calc("calc-zy-lunch-ar", "أصرف 35 درهم على الغدا 5 أيام في الأسبوع، كم في الشهر؟")
 
+    // The questions of the real-AI phone test, with the figures a right answer holds, and one with
+    // figures from the web (see .github/workflows/precision-check.yml).
+    val questions = JSONArray(File("../tools/real-ai/questions.json").readText())
+    for (i in 0 until questions.length()) {
+      val question = questions.getJSONObject(i)
+      val text = question.getString("question")
+      calc("digits-" + question.getString("id"), text)
+      cases.getJSONObject(cases.length() - 1)
+        .put("want", question.getJSONArray("want"))
+        .put("temperature", Prompts.temperatureFor(AppConfig.TEMPERATURE, listOf(text)))
+    }
+    val weather =
+      WebResults(
+        "Dubai weather now",
+        listOf(
+          WebFinding("Dubai weather", "https://weather.example.com/dubai", "Now 23.8°C, feels like 24.6°C. Wind 14.3 km/h, humidity 57%, pressure 1016.2 hPa. High 26.4°C, low 18.9°C."),
+          WebFinding("Dubai marine forecast", "https://sea.example.com/dubai", "Sea temperature 24.1°C, waves 0.6 m, sunrise 07:01, sunset 17:36."),
+        ),
+        reached = true,
+      )
+    calc("digits-web", WebPrompt.withResults("What is the temperature in Dubai now, and the high and low today?", weather))
+    cases.getJSONObject(cases.length() - 1)
+      .put("want", JSONArray("[[\"23.8\"],[\"26.4\"],[\"18.9\"]]"))
+      .put("temperature", AppConfig.STEADY_TEMPERATURE)
+
     // The small model's answers vary, so these are asked three times.
     steady("todo-x3", Prompts.build(QuickAction.TODO, TODO_TEXT)).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
     add("dinner-x3", "Suggest a quick dinner I can make tonight.", withNotes).also { cases.getJSONObject(cases.length() - 1).put("repeat", 3) }
