@@ -1,0 +1,69 @@
+# Asks the app's own prompts on a cloud Mac's graphics chip, at half and at full precision, and
+# counts the figures that come back right (see "Full precision on the GPU" in HANDOFF.md).
+# Not part of the app build: it runs by hand (Actions tab, Run workflow) or when the check changes.
+name: Precision check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/precision-check.yml
+      - tools/real-ai/compare.py
+permissions:
+  contents: read
+concurrency:
+  group: precision-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prompts:
+    name: Write the app's prompts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - run: DUMP_PROMPTS=$PWD/cases.json ./gradlew --no-daemon testDebugUnitTest --tests com.offlineai.assistant.PromptCheckDump
+      - uses: actions/upload-artifact@v5
+        with:
+          name: prompts
+          path: cases.json
+  graphics-chip:
+    name: Half against full precision, ${{ matrix.model }}
+    needs: prompts
+    runs-on: macos-15
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [E2B, E4B]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v6
+        with:
+          name: prompts
+      - name: Get the engine and the model the app uses
+        run: |
+          system_profiler SPHardwareDataType SPDisplaysDataType | grep -E "Chip|Cores|Memory|Chipset|Metal" || true
+          df -h . | tail -1
+          pip install -q "litert-lm-api==$(sed -n 's/^litertlm = "\(.*\)"/\1/p' gradle/libs.versions.toml)"
+          pip list | grep litert
+          python3 tools/real-ai/compare.py get ${{ matrix.model }} model.litertlm
+      # The two ways run one after the other, and a failure is part of the result: see the last step.
+      - name: Half precision
+        run: /usr/bin/time -l python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl half 3 8192 2>engine-half.txt || tail -40 engine-half.txt
+      - name: Full precision
+        run: /usr/bin/time -l python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl full 3 8192 2>engine-full.txt || tail -40 engine-full.txt
+      - name: Side by side
+        run: |
+          for w in half full; do
+            echo "== $w"
+            grep -i -E "adapter:|activation|error|peak memory|maximum resident" engine-$w.txt | cut -c1-260 | sort -u | head -20
+            ls -la cache-$w || true
+          done
+          python3 tools/real-ai/compare.py summary rows.jsonl

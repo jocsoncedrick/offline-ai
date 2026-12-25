@@ -47,10 +47,8 @@ class ModelStore(context: Context) {
     prefs.edit().putBoolean("verified_${spec.id}", false).commit()
     file(spec).delete()
     partFile(spec).delete()
-    // Remove any speed-up cache files the engine left next to the model.
-    dir.listFiles()?.forEach { f ->
-      if (f.name.startsWith(spec.fileName) && f.name != spec.fileName) f.delete()
-    }
+    clearSpeedUpFiles(file(spec), dir)
+    clearSpeedUpFiles(file(spec), fullPrecisionFolder(file(spec)))
     if (preferredId() == spec.id) prefs.edit().remove("preferred").commit()
     refresh()
   }
@@ -76,5 +74,29 @@ class ModelStore(context: Context) {
     val preferred = Models.byId(prefs.getString("preferred", null))
     if (preferred != null && isInstalled(preferred)) return preferred
     return Models.all.firstOrNull { isInstalled(it) }
+  }
+
+  companion object {
+    /**
+     * Where the engine keeps its speed-up files for a model running at full precision. It doesn't
+     * note which precision it made them for, so they can't sit with the half-precision ones, which
+     * it keeps next to the model.
+     */
+    fun fullPrecisionFolder(model: File): File = File(model.parentFile, "full-precision")
+
+    /**
+     * Deletes the speed-up files the engine made for [model] in [folder]. It makes them again when needed.
+     *
+     * @param keepProcessors leaves the ones for the main processor, which don't depend on precision.
+     */
+    fun clearSpeedUpFiles(model: File, folder: File?, keepProcessors: Boolean = false) {
+      folder?.listFiles()?.forEach { f ->
+        val made = f.name.startsWith(model.name) && f.name != model.name && !f.name.endsWith(".part")
+        if (made && f.isFile && !(keepProcessors && f.name.endsWith(PROCESSOR_FILES))) f.delete()
+      }
+    }
+
+    /** How the engine ends the names of the speed-up files it makes for the main processor. */
+    private const val PROCESSOR_FILES = ".xnnpack_cache"
   }
 }

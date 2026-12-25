@@ -1,0 +1,71 @@
+# Runs the app with the real AI model on a virtual phone and asks it questions with known figures.
+# It takes about an hour, so it runs by hand (Actions tab, Run workflow) or when the test changes.
+name: Real AI test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/real-ai-test.yml
+      - app/src/androidTest/java/com/offlineai/assistant/RealAiTest.kt
+      - tools/real-ai/questions.json
+      - tools/real-ai/run-on-phone.sh
+permissions:
+  contents: read
+concurrency:
+  group: real-ai-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  phone:
+    name: Real AI on a virtual phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v6
+      - name: Make room for the phone and the model
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h / | tail -1; free -m | sed -n 2p; nproc
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Let the virtual phone use the computer's speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app and the test
+        run: |
+          ./gradlew --no-daemon -Pemulator assembleDebug assembleDebugAndroidTest
+          ./gradlew --stop
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -i "x86_64" || true
+      - name: Run it on the phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 9216M
+          disk-size: 14G
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/real-ai/run-on-phone.sh
+      - name: Print the results
+        if: always()
+        run: |
+          echo "== report"; cat real-ai-results/phone/report.txt || true
+          echo "== how the model started"
+          grep -E "OfflineAiEngine|RealAi|ANR in com.offlineai|lowmemorykiller.*offlineai|am_crash|FATAL|F/libc|F/DEBUG" real-ai-results/logcat.txt | cut -c1-600 | tail -150 || true
+          echo "== the engine's own words"
+          app=$(sed -n 's/.*RealAi *( *\([0-9]*\)).*/\1/p' real-ai-results/logcat.txt | head -1)
+          grep -E "\( *$app\)" real-ai-results/logcat.txt | grep -i -E "litert|tflite|opencl|webgpu|vulkan|xnnpack|graphics" | cut -c1-400 | head -80 || true
+      - name: Print the pictures
+        if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick > /dev/null 2>&1 || true
+          mkdir -p small
+          for f in real-ai-results/phone/*.png; do convert "$f" -resize 540x -quality 70 "small/$(basename "$f" .png).jpg" || true; done
+          tar czf /tmp/pics.tgz small
+          echo PHONE-PICTURES-BEGIN; base64 -w 0 /tmp/pics.tgz; echo; echo PHONE-PICTURES-END
