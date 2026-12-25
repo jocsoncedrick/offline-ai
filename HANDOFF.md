@@ -49,6 +49,18 @@ and was retired on 24 Dec 2026. Other builds use the debug key and can't be inst
   (3,659,530,240 bytes, needs 12 GB). Hugging Face reports both as not gated
   (Apache 2.0); this has not been test-downloaded yet.
 - GPU first, CPU fallback. If the GPU crashed the app twice, it is skipped.
+- Full precision on the GPU (`llm/FullPrecision.kt`). The engine's own choice there is half
+  precision (FP16), and Gemma 4 then drops, repeats or swaps digits once the instructions, chat and
+  answer pass about 2,000 tokens. Seen on the S24 Ultra with E4B on 25 Dec 2026 (8.467 km for 8.047,
+  80000 for 8500), worst with Think harder on, whose reasoning makes the text long. The calculator's
+  tool description alone is about 4,000 characters, so a short question already starts near the
+  limit. The app now asks for FP32 first and goes back to FP16 if the chip can't start or can't write
+  its first answer; that is remembered per model until the app is updated. The engine's cache files
+  don't say which precision they are for, so FP32 has its own folder, `models/full-precision`.
+  **Not yet tried on a phone.** To check: logcat tag `OfflineAiEngine` says `full precision true`,
+  then ask sums with Think harder on and off, and compare speed and memory with the older build.
+  Background: https://flutteredge.ai/docs/troubleshooting ("Wrong numbers on GPU") and LiteRT-LM
+  issues 3012 (same chip and model), 4001 and 4825 (a chip where FP32 fails on the first answer).
 - The model loads when the app comes to the front and unloads 60 s after it goes
   to the background (sooner if Android asks for memory back). Only the last 4 question/answer pairs are sent as context.
 - Calculator is exposed to the model as a function-calling tool

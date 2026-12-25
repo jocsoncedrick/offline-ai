@@ -2,6 +2,7 @@ package com.offlineai.assistant.llm
 
 import android.content.Context
 import android.util.Log
+import com.google.ai.edge.litertlm.ActivationDataType
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -16,9 +17,12 @@ import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import com.offlineai.assistant.AppConfig
+import com.offlineai.assistant.BuildConfig
 import com.offlineai.assistant.model.Device
 import com.offlineai.assistant.model.ModelSpec
+import com.offlineai.assistant.model.ModelStore
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -39,6 +43,7 @@ data class Turn(val fromUser: Boolean, val text: String)
  *
  * - Tries the graphics chip (GPU) first because it is much faster, and falls back
  *   to the main processor (CPU) if the GPU cannot be used.
+ * - Runs the GPU at full precision where the phone can, so numbers come out right (see [FullPrecision]).
  * - Loads the model when asked and frees the memory again on [unload].
  */
 class LlmEngine(private val appContext: Context) {
@@ -65,6 +70,18 @@ class LlmEngine(private val appContext: Context) {
   private val lock = Mutex()
   private var engine: Engine? = null
   private var loadedModelId: String? = null
+
+  /** What is loaded, so it can be started again another way if its first answer fails. */
+  private var loadedSpec: ModelSpec? = null
+  private var loadedFile: File? = null
+  private val fullPrecision = FullPrecision(prefs, BuildConfig.VERSION_CODE)
+
+  /** True when the loaded model runs on the graphics chip at full precision. */
+  @Volatile var fullPrecisionInUse = false
+    private set
+
+  /** Set when Stop is pressed, so a model that has to be started again doesn't go on to answer. */
+  @Volatile private var stopAsked = false
 
   /** True when the loaded model's listening part is loaded too, for sound recordings. */
   @Volatile
@@ -133,59 +150,92 @@ class LlmEngine(private val appContext: Context) {
           return@withContext
         }
 
-        var lastError: Throwable? = null
-        val wantFaster = fasterAnswers
-        for (useGpu in backendsToTry()) for (faster in FasterAnswers.attempts(wantFaster)) {
-          try {
-            if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, true).commit()
-            val created =
-              Engine(
-                EngineConfig(
-                  modelPath = file.path,
-                  backend = if (useGpu) Backend.GPU() else Backend.CPU(),
-                  visionBackend = if (useGpu) Backend.GPU() else Backend.CPU(),
-                  // Google's own app runs the listening part on the CPU on every phone.
-                  audioBackend = if (withAudio) Backend.CPU() else null,
-                  maxNumTokens = contextTokens,
-                  maxNumImages = 1,
-                  // Guesses a few words ahead and checks them in one step; off unless switched on.
-                  speculativeDecodingConfig =
-                    if (faster) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null,
-                )
-              )
-            try {
-              created.initialize()
-            } catch (t: Throwable) {
-              runCatching { created.close() }
-              throw t
-            }
-            engine = created
-            fasterInUse = faster
-            if (wantFaster && !faster) {
-              // This model or phone can't use it; switch it back off and say so in Settings.
-              prefs.edit().putBoolean(KEY_FASTER, false).putBoolean(KEY_FASTER_UNSUPPORTED, true).commit()
-            }
-            loadedModelId = spec.id
-            hearsAudio = withAudio
-            if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
-            _state.value = State.Ready(spec.id, useGpu)
-            Log.i(TAG, "Model ${spec.id} loaded on ${if (useGpu) "GPU" else "CPU"}, faster answers $faster")
-            return@withContext
-          } catch (t: Throwable) {
-            lastError = t
-            Log.w(TAG, "Could not load on ${if (useGpu) "GPU" else "CPU"} (faster answers $faster): ${t.message}")
-          } finally {
-            if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, false).commit()
-          }
-        }
-        _state.value =
-          State.Failed(
-            lowMemory = looksLikeLowMemory(lastError),
-            detail = lastError?.message ?: "Unknown error",
-            damaged = looksLikeDamagedFile(lastError?.message),
-          )
+        startLocked(spec, file, withAudio, full = fullPrecision.shouldTry(spec.id))
       }
     }
+  }
+
+  /**
+   * Starts the model in the best way this phone can manage and sets [state]. Returns null once it
+   * runs, or the last error when no way worked.
+   *
+   * @param full whether the graphics chip may be asked for full precision.
+   */
+  private fun startLocked(spec: ModelSpec, file: File, withAudio: Boolean, full: Boolean): Throwable? {
+    var lastError: Throwable? = null
+    var fullError: Throwable? = null
+    val wantFaster = fasterAnswers
+    val fullFolder = ModelStore.fullPrecisionFolder(file)
+    for (useGpu in backendsToTry()) for (exact in FullPrecision.attempts(useGpu && full)) for (faster in FasterAnswers.attempts(wantFaster)) {
+      val way = "${if (useGpu) "GPU" else "CPU"} (full precision $exact, faster answers $faster)"
+      try {
+        if (exact) {
+          // The ones made at half precision can be as big as the model, and won't be read again.
+          ModelStore.clearSpeedUpFiles(file, file.parentFile)
+          fullFolder.mkdirs()
+          fullPrecision.trying(spec.id)
+        } else if (useGpu) {
+          prefs.edit().putBoolean(KEY_GPU_ATTEMPT, true).commit()
+        }
+        val created =
+          Engine(
+            EngineConfig(
+              modelPath = file.path,
+              backend = if (useGpu) Backend.GPU() else Backend.CPU(),
+              visionBackend = if (useGpu) Backend.GPU() else Backend.CPU(),
+              // Google's own app runs the listening part on the CPU on every phone.
+              audioBackend = if (withAudio) Backend.CPU() else null,
+              maxNumTokens = contextTokens,
+              maxNumImages = 1,
+              cacheDir = if (exact) fullFolder.path else null,
+              activationDataType = if (exact) ActivationDataType.FLOAT32 else null,
+              // Guesses a few words ahead and checks them in one step; off unless switched on.
+              speculativeDecodingConfig =
+                if (faster) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null,
+            )
+          )
+        try {
+          created.initialize()
+        } catch (t: Throwable) {
+          runCatching { created.close() }
+          throw t
+        }
+        engine = created
+        fasterInUse = faster
+        if (wantFaster && !faster) {
+          // This model or phone can't use it; switch it back off and say so in Settings.
+          prefs.edit().putBoolean(KEY_FASTER, false).putBoolean(KEY_FASTER_UNSUPPORTED, true).commit()
+        }
+        loadedModelId = spec.id
+        loadedSpec = spec
+        loadedFile = file
+        fullPrecisionInUse = exact
+        hearsAudio = withAudio
+        if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
+        if (useGpu && !exact && fullError != null) {
+          // The graphics chip itself is fine, so it was full precision that it couldn't do.
+          if (looksLikeLowMemory(fullError)) fullPrecision.ranOutOfMemory(spec.id) else fullPrecision.failed(spec.id)
+          ModelStore.clearSpeedUpFiles(file, fullFolder)
+        }
+        _state.value = State.Ready(spec.id, useGpu)
+        Log.i(TAG, "Model ${spec.id} loaded on $way")
+        return null
+      } catch (t: Throwable) {
+        lastError = t
+        if (exact) fullError = t
+        Log.w(TAG, "Could not load on $way: ${t.message}")
+      } finally {
+        if (exact) fullPrecision.survived(spec.id)
+        else if (useGpu) prefs.edit().putBoolean(KEY_GPU_ATTEMPT, false).commit()
+      }
+    }
+    _state.value =
+      State.Failed(
+        lowMemory = looksLikeLowMemory(lastError),
+        detail = lastError?.message ?: "Unknown error",
+        damaged = looksLikeDamagedFile(lastError?.message),
+      )
+    return lastError ?: IllegalStateException("The AI model could not be started.")
   }
 
   /**
@@ -221,6 +271,7 @@ class LlmEngine(private val appContext: Context) {
   /** Lets the person try the faster GPU mode again after it was switched off. */
   fun resetGpuChoice() {
     prefs.edit().putInt(KEY_GPU_CRASHES, 0).putBoolean(KEY_GPU_ATTEMPT, false).commit()
+    fullPrecision.forget()
   }
 
   private fun looksLikeLowMemory(t: Throwable?): Boolean {
@@ -248,12 +299,16 @@ class LlmEngine(private val appContext: Context) {
     runCatching { engine?.close() }
     engine = null
     loadedModelId = null
+    loadedSpec = null
+    loadedFile = null
+    fullPrecisionInUse = false
     hearsAudio = false
   }
 
   /** Stops the answer that is being written, if any. */
   fun stop() {
     standInStopped = true
+    stopAsked = true
     runCatching { conversation?.cancelProcess() }
   }
 
@@ -294,69 +349,105 @@ class LlmEngine(private val appContext: Context) {
       }
       return
     }
-    lock.withLock {
+    suspend fun ask(thought: (String) -> Unit, text: (String) -> Unit) {
       val current = engine ?: throw IllegalStateException("The AI model is not loaded.")
-      withContext(Dispatchers.IO) {
-        // A fresh conversation for every answer keeps the model's memory small:
-        // only the last few messages are passed in.
-        runCatching { conversation?.close() }
-        conversation = null
-        val config =
-          ConversationConfig(
-            systemInstruction = Contents.of(systemPrompt),
-            initialMessages =
-              history.map { if (it.fromUser) Message.user(it.text) else Message.model(it.text) },
-            tools = tools,
-            samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = temperature),
-            maxOutputToken =
-              maxTokens
-                ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
-          )
-        val active = current.createConversation(config)
-        conversation = active
+      // A fresh conversation for every answer keeps the model's memory small:
+      // only the last few messages are passed in.
+      runCatching { conversation?.close() }
+      conversation = null
+      val config =
+        ConversationConfig(
+          systemInstruction = Contents.of(systemPrompt),
+          initialMessages =
+            history.map { if (it.fromUser) Message.user(it.text) else Message.model(it.text) },
+          tools = tools,
+          samplerConfig = SamplerConfig(topK = 64, topP = 0.95, temperature = temperature),
+          maxOutputToken =
+            maxTokens
+              ?: if (think) AppConfig.MAX_ANSWER_TOKENS_THINKING else AppConfig.MAX_ANSWER_TOKENS,
+        )
+      val active = current.createConversation(config)
+      conversation = active
 
-        suspendCancellableCoroutine<Unit> { continuation ->
-          continuation.invokeOnCancellation { runCatching { active.cancelProcess() } }
-          val callback =
-            object : MessageCallback {
-              override fun onMessage(message: Message) {
-                val thought = message.channels[THOUGHT_CHANNEL]
-                if (!thought.isNullOrEmpty()) onThought(thought)
-                val piece = message.toString()
-                if (piece.isNotEmpty()) onText(piece)
-              }
+      suspendCancellableCoroutine<Unit> { continuation ->
+        continuation.invokeOnCancellation { runCatching { active.cancelProcess() } }
+        val callback =
+          object : MessageCallback {
+            override fun onMessage(message: Message) {
+              val reasoning = message.channels[THOUGHT_CHANNEL]
+              if (!reasoning.isNullOrEmpty()) thought(reasoning)
+              val piece = message.toString()
+              if (piece.isNotEmpty()) text(piece)
+            }
 
-              override fun onDone() {
-                if (continuation.isActive) continuation.resume(Unit)
-              }
+            override fun onDone() {
+              if (continuation.isActive) continuation.resume(Unit)
+            }
 
-              override fun onError(throwable: Throwable) {
-                if (!continuation.isActive) return
-                if (throwable is CancellationException) {
-                  // The person pressed Stop. That is not an error.
-                  continuation.resume(Unit)
-                } else {
-                  continuation.resumeWithException(throwable)
-                }
+            override fun onError(throwable: Throwable) {
+              if (!continuation.isActive) return
+              if (throwable is CancellationException) {
+                // The person pressed Stop. That is not an error.
+                continuation.resume(Unit)
+              } else {
+                continuation.resumeWithException(throwable)
               }
             }
-          try {
-            active.sendMessageAsync(
-              if (images.isEmpty() && audio.isEmpty()) Message.user(prompt)
-              else
-                Message.user(
-                  Contents.of(
-                    images.map { Content.ImageBytes(it) } +
-                      audio.map { Content.AudioBytes(it) } +
-                      Content.Text(prompt)
-                  )
-                ),
-              callback,
-              extraContext = mapOf("enable_thinking" to think),
-            )
-          } catch (t: Throwable) {
-            if (continuation.isActive) continuation.resumeWithException(t)
           }
+        try {
+          active.sendMessageAsync(
+            if (images.isEmpty() && audio.isEmpty()) Message.user(prompt)
+            else
+              Message.user(
+                Contents.of(
+                  images.map { Content.ImageBytes(it) } +
+                    audio.map { Content.AudioBytes(it) } +
+                    Content.Text(prompt)
+                )
+              ),
+            callback,
+            extraContext = mapOf("enable_thinking" to think),
+          )
+        } catch (t: Throwable) {
+          if (continuation.isActive) continuation.resumeWithException(t)
+        }
+      }
+    }
+    lock.withLock {
+      stopAsked = false
+      withContext(Dispatchers.IO) {
+        val spec = loadedSpec
+        val file = loadedFile
+        if (!fullPrecisionInUse || spec == null || file == null || fullPrecision.works(spec.id)) {
+          ask(onThought, onText)
+          return@withContext
+        }
+        // The first answer at full precision is watched: a few graphics chips start the model with
+        // it and then can't write a word. Those go back to half precision and are asked again.
+        val wrote = AtomicBoolean(false)
+        fun writing() {
+          if (wrote.compareAndSet(false, true)) fullPrecision.worked(spec.id)
+        }
+        fullPrecision.trying(spec.id)
+        try {
+          ask({ writing(); onThought(it) }, { writing(); onText(it) })
+          return@withContext
+        } catch (t: Throwable) {
+          if (t is CancellationException || wrote.get() || stopAsked) throw t
+          Log.w(TAG, "No first answer at full precision, so trying half precision: ${t.message}")
+        } finally {
+          if (!wrote.get()) fullPrecision.survived(spec.id)
+        }
+        val withAudio = hearsAudio
+        closeLocked()
+        startLocked(spec, file, withAudio, full = false)?.let { throw it }
+        if (stopAsked) return@withContext
+        var answered = false
+        ask({ answered = true; onThought(it) }, { answered = true; onText(it) })
+        // Only now is it sure that full precision was the trouble, and not the question.
+        if (answered) {
+          fullPrecision.failed(spec.id)
+          ModelStore.clearSpeedUpFiles(file, ModelStore.fullPrecisionFolder(file))
         }
       }
     }
