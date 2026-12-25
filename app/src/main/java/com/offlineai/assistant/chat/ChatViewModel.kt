@@ -1128,7 +1128,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             images,
             audio = hear,
             think = think,
-            temperature = temperature,
+            temperature = Prompts.temperatureFor(temperature, history.map { it.text } + finalPrompt),
             onThought = { piece ->
               if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
               val soFar = synchronized(thinking) { thinking.append(piece).toString() }

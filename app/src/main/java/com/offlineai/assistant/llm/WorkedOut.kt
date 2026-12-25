@@ -1132,6 +1132,9 @@ object WorkedOut {
   /** "I earn 9000 a month and spend 6500, what percent do I save?" is "2500 as a percent of 9000". */
   private val EARN_SPEND_SAVE_PCT =
     Regex("(?i)\\b(?:earn|make|get paid|salary is|income is)\\s+(?:aed\\s*)?(\\d[\\d,]*)\\b[^?!\\d]{0,25}?\\b(?:spend|spent|use|pay out)\\s+(?:aed\\s*)?(\\d[\\d,]*)\\b")
+  /** "I earn 8500 a month and save 15 percent, how much in a year?" is "8500 * 15 / 100 * 12". */
+  private val EARN_MONTHLY_SAVE_PCT =
+    Regex("(?i)\\b(?:earn|make|get paid|salary is|income is)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s+(?:a|per|each|every)\\s+month\\b[^?!\\d]{0,25}?\\bsav(?:e|ing)\\s+(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)[^\\d]{0,40}?\\b(?:a|per|in a|each|every|one)\\s+year\\b")
   /** "3 coffees a day at 15 AED each, how much a month?" is "3 * 15 * 30". */
   private val N_A_DAY_AT_EACH =
     Regex("(?i)(?<![\\d.])(\\d+)\\s+[a-z ]{1,25}?\\s+(?:a|per|each)\\s+day\\s+(?:at|for)\\s+(?:aed\\s*)?($NUM)\\s*(?:aed|dhs|dirhams?)?\\s*(?:each|a piece|apiece)?\\b[^?!\\d]{0,40}?\\b(?:a|per|in a|each|every)\\s+(week|month|year)\\b")
@@ -2139,6 +2142,7 @@ object WorkedOut {
         return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} * ${m.groupValues[3]}"
       }
     }
+    if (numCount == 2) EARN_MONTHLY_SAVE_PCT.find(t)?.let { m -> return "${m.groupValues[1].replace(",", "")} * ${m.groupValues[2]} / 100 * 12" }
     SAVE_PERCENT_OF.find(t)?.let { m ->
       val months = if (m.groupValues[4].lowercase().startsWith("y")) "${m.groupValues[3]} * 12" else m.groupValues[3]
       return "${m.groupValues[2].replace(",", "")} * ${m.groupValues[1]} / 100 * $months"

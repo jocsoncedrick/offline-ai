@@ -24,4 +24,12 @@ class PromptsTest {
     val without = Prompts.build(QuickAction.GRAMMAR, "she dont like coffee")
     assertFalse(without.contains("put the others first"))
   }
+
+  @Test
+  fun messagesWithFiguresAreAnsweredSteadily() {
+    assertEquals(0.3, Prompts.temperatureFor(1.0, listOf("How far is 5 miles?")), 0.0)
+    assertEquals(0.3, Prompts.temperatureFor(1.0, listOf("It costs 40 a month", "and in a year?")), 0.0)
+    assertEquals(1.0, Prompts.temperatureFor(1.0, listOf("Write a poem about the sea")), 0.0)
+    assertEquals(0.3, Prompts.temperatureFor(0.3, listOf("Fix this")), 0.0)
+  }
 }
