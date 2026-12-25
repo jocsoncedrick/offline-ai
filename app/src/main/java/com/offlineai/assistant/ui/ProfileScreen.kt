@@ -316,7 +316,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
 private fun ChipSetting(label: String?, content: @Composable () -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
     if (label != null) SettingLabel(label)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
   }
 }
 
