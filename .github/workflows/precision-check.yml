@@ -31,10 +31,14 @@ jobs:
           name: prompts
           path: cases.json
   graphics-chip:
-    name: Half against full precision on a graphics chip
+    name: Half against full precision, ${{ matrix.model }}
     needs: prompts
     runs-on: macos-15
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [E2B, E4B]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -47,16 +51,19 @@ jobs:
         run: |
           system_profiler SPHardwareDataType SPDisplaysDataType | grep -E "Chip|Cores|Memory|Chipset|Metal" || true
           df -h . | tail -1
-          pip install -q litert-lm-api==0.21.0
-          curl -sSfL --retry 5 -o model.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm
-          echo "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c  model.litertlm" | shasum -a 256 -c
+          pip install -q "litert-lm-api==$(sed -n 's/^litertlm = "\(.*\)"/\1/p' gradle/libs.versions.toml)"
+          pip list | grep litert
+          python3 tools/real-ai/compare.py get ${{ matrix.model }} model.litertlm
+      # The two ways run one after the other, and a failure is part of the result: see the last step.
       - name: Half precision
-        run: python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl half 3 8192 2>engine-half.txt || (tail -40 engine-half.txt; true)
+        run: /usr/bin/time -l python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl half 3 8192 2>engine-half.txt || tail -40 engine-half.txt
       - name: Full precision
-        if: always()
-        run: python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl full 3 8192 2>engine-full.txt || (tail -40 engine-full.txt; true)
+        run: /usr/bin/time -l python3 tools/real-ai/compare.py model.litertlm cases.json rows.jsonl full 3 8192 2>engine-full.txt || tail -40 engine-full.txt
       - name: Side by side
-        if: always()
         run: |
-          for w in half full; do echo "== engine, $w"; grep -i -E "activation|f16|fp16|fp32|adapter|gpu|metal|webgpu|error" engine-$w.txt | cut -c1-260 | sort -u | head -40; done
+          for w in half full; do
+            echo "== $w"
+            grep -i -E "adapter:|activation|error|peak memory|maximum resident" engine-$w.txt | cut -c1-260 | sort -u | head -20
+            ls -la cache-$w || true
+          done
           python3 tools/real-ai/compare.py summary rows.jsonl

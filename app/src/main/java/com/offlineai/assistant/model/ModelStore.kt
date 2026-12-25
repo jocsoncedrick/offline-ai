@@ -84,12 +84,19 @@ class ModelStore(context: Context) {
      */
     fun fullPrecisionFolder(model: File): File = File(model.parentFile, "full-precision")
 
-    /** Deletes the speed-up files the engine made for [model] in [folder]. It makes them again when needed. */
-    fun clearSpeedUpFiles(model: File, folder: File?) {
+    /**
+     * Deletes the speed-up files the engine made for [model] in [folder]. It makes them again when needed.
+     *
+     * @param keepProcessors leaves the ones for the main processor, which don't depend on precision.
+     */
+    fun clearSpeedUpFiles(model: File, folder: File?, keepProcessors: Boolean = false) {
       folder?.listFiles()?.forEach { f ->
         val made = f.name.startsWith(model.name) && f.name != model.name && !f.name.endsWith(".part")
-        if (made && f.isFile) f.delete()
+        if (made && f.isFile && !(keepProcessors && f.name.endsWith(PROCESSOR_FILES))) f.delete()
       }
     }
+
+    /** How the engine ends the names of the speed-up files it makes for the main processor. */
+    private const val PROCESSOR_FILES = ".xnnpack_cache"
   }
 }

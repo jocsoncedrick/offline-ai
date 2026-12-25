@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -85,9 +86,13 @@ class RealAiTest {
     stop("once it is writing", afterMs = 45_000)
     stop("straight after sending", afterMs = 0)
 
+    val made = speedUpFiles()
     runBlocking { app.engine.unload() }
     app.loadModel()
     start("second start")
+    // They are about 1 GB, so making them again at every start would be slow and wear the storage.
+    assertEquals("The engine's speed-up files were made again", made, speedUpFiles())
+    report("the ${made.size} speed-up files were used again")
     open(think = false)
     send(AFTER_RESTART)
     report("after starting again: ${oneLine(answerTo(AFTER_RESTART).text)}")
@@ -119,6 +124,12 @@ class RealAiTest {
     )
     assertTrue("The model did not start: $state", state is LlmEngine.State.Ready)
   }
+
+  /** The files the engine made next to the model or for full precision, and when it wrote them. */
+  private fun speedUpFiles(): Map<String, Long> =
+    app.modelStore.dir.walkTopDown()
+      .filter { it.isFile && it != app.modelStore.file(Models.E2B) }
+      .associate { it.relativeTo(app.modelStore.dir).path to it.lastModified() }
 
   /** Asks one question in a new chat and reports how many of its figures came back right. */
   private fun ask(question: JSONObject, think: Boolean): Boolean {

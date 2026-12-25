@@ -92,4 +92,16 @@ class FullPrecisionTest {
     assertFalse(full.exists())
     ModelStore.clearSpeedUpFiles(model, File(dir, "missing"))
   }
+
+  /** A phone whose graphics chip can't run the model would otherwise make about 1 GB again at every start. */
+  @Test fun theProcessorsFilesStayWhenRoomIsMadeForFullPrecision() {
+    val dir = Files.createTempDirectory("models").toFile()
+    val model = File(dir, "gemma-4-E2B-it.litertlm")
+    val processors = listOf("_7.xnnpack_cache", "_7.vision_encoder.xnnpack_cache").map { File(dir, model.name + it) }
+    val graphics = File(dir, model.name + "_7.mldrift_program_cache.bin")
+    (processors + model + graphics).forEach { it.writeText("x") }
+    ModelStore.clearSpeedUpFiles(model, dir, keepProcessors = true)
+    assertTrue(model.exists() && processors.all { it.exists() })
+    assertFalse(graphics.exists())
+  }
 }

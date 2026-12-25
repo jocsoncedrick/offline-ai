@@ -5,8 +5,11 @@ Usage: compare.py MODEL CASES OUT WAY [REPEATS] [TOKENS]
 WAY is "half" (the graphics chip as the engine sets it up by itself), "full" (the graphics chip at
 full precision, as the app asks for) or "cpu". Each answer is added to OUT as one line of JSON, so
 the ways can be run one after another: compare.py summary OUT prints them side by side.
+compare.py get E2B|E4B MODEL downloads the model file the app uses, and checks its fingerprint.
 """
-import ast, collections, json, operator, os, re, sys, time
+import ast, collections, hashlib, json, operator, os, pathlib, re, subprocess, sys, time
+
+MODELS = pathlib.Path(__file__).parents[2] / "app/src/main/java/com/offlineai/assistant/model/Models.kt"
 
 SIGNS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
          ast.Pow: operator.pow, ast.USub: operator.neg}
@@ -40,6 +43,18 @@ def holds(answer, figure):
     part = part.rstrip("0")
     end = rf"\.{part}0*" if part else r"(?:\.0+)?"
     return re.search(rf"(?<![\d.]){whole}{end}(?!\.?\d)", plain) is not None
+
+
+def get(name, path):
+    spec = re.search(rf"val {name} =\s*ModelSpec\((.*?)\n    \)", MODELS.read_text(), re.S).group(1)
+    told = dict(re.findall(r'(\w+) = "([^"]+)"', spec))
+    address = f"https://huggingface.co/{told['repo']}/resolve/{told['commit']}/{told['fileName']}"
+    subprocess.run(["curl", "-sSfL", "--retry", "5", "-o", path, address], check=True)
+    with open(path, "rb") as f:
+        found = hashlib.file_digest(f, "sha256").hexdigest()
+    if found != told["sha256"]:
+        sys.exit(f"{address} has the fingerprint {found}, not {told['sha256']}")
+    print(f"{told['displayName']}: {os.path.getsize(path) / 1e9:.2f} GB, fingerprint right")
 
 
 def ask_all(model, cases, out, way, repeats, tokens):
@@ -136,6 +151,8 @@ def summary(out):
 if __name__ == "__main__":
     if sys.argv[1] == "summary":
         summary(sys.argv[2])
+    elif sys.argv[1] == "get":
+        get(sys.argv[2], sys.argv[3])
     else:
         model, cases, out, way = sys.argv[1:5]
         chosen = [c for c in json.load(open(cases, encoding="utf-8")) if "want" in c]

@@ -59,7 +59,8 @@ jobs:
           echo "== how the model started"
           grep -E "OfflineAiEngine|RealAi|ANR in com.offlineai|lowmemorykiller.*offlineai|am_crash|FATAL|F/libc|F/DEBUG" real-ai-results/logcat.txt | cut -c1-600 | tail -150 || true
           echo "== the engine's own words"
-          grep -i -E "litert|tflite|opencl|webgpu|vulkan|xnnpack" real-ai-results/logcat.txt | cut -c1-300 | head -120 || true
+          app=$(sed -n 's/.*RealAi *( *\([0-9]*\)).*/\1/p' real-ai-results/logcat.txt | head -1)
+          grep -E "\( *$app\)" real-ai-results/logcat.txt | grep -i -E "litert|tflite|opencl|webgpu|vulkan|xnnpack|graphics" | cut -c1-400 | head -80 || true
       - name: Print the pictures
         if: always()
         run: |

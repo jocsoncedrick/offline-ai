@@ -170,8 +170,9 @@ class LlmEngine(private val appContext: Context) {
       val way = "${if (useGpu) "GPU" else "CPU"} (full precision $exact, faster answers $faster)"
       try {
         if (exact) {
-          // The ones made at half precision can be as big as the model, and won't be read again.
-          ModelStore.clearSpeedUpFiles(file, file.parentFile)
+          // The ones made at half precision can be as big as the model, so they make room first. A
+          // phone whose graphics chip can't run the model still needs the processor's at every start.
+          ModelStore.clearSpeedUpFiles(file, file.parentFile, keepProcessors = true)
           fullFolder.mkdirs()
           fullPrecision.trying(spec.id)
         } else if (useGpu) {
@@ -212,6 +213,8 @@ class LlmEngine(private val appContext: Context) {
         fullPrecisionInUse = exact
         hearsAudio = withAudio
         if (useGpu) prefs.edit().putInt(KEY_GPU_CRASHES, 0).commit()
+        // Everything the engine reads now is in the other folder.
+        if (exact) ModelStore.clearSpeedUpFiles(file, file.parentFile)
         if (useGpu && !exact && fullError != null) {
           // The graphics chip itself is fine, so it was full precision that it couldn't do.
           if (looksLikeLowMemory(fullError)) fullPrecision.ranOutOfMemory(spec.id) else fullPrecision.failed(spec.id)
