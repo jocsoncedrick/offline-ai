@@ -1175,7 +1175,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       title = { Text(stringResource(R.string.report_title)) },
       text = {
         Text(
-          stringResource(R.string.report_text)
+          stringResource(if (com.offlineai.assistant.AppConfig.SUPPORT_EMAIL.isEmpty()) R.string.report_text_share else R.string.report_text)
         )
       },
       confirmButton = {
@@ -1187,7 +1187,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
             reportTarget = null
           }
         ) {
-          Text(stringResource(R.string.open_email))
+          Text(stringResource(if (com.offlineai.assistant.AppConfig.SUPPORT_EMAIL.isEmpty()) R.string.share else R.string.open_email))
         }
       },
       dismissButton = { TextButton(onClick = { reportTarget = null }) { Text(stringResource(R.string.cancel)) } },

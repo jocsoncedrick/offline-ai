@@ -100,6 +100,7 @@
     <string name="delete_all">حذف الكل</string>
     <string name="report_title">الإبلاغ عن هذه الإجابة؟</string>
     <string name="report_text">يفتح هذا تطبيق البريد برسالة إلى فريق الدعم تتضمن هذا السؤال والإجابة. لا يُرسل شيء حتى تضغط «إرسال» في تطبيق البريد.</string>
+    <string name="report_text_share">يضع هذا السؤال والإجابة في قائمة المشاركة بهاتفك، لترسلهما إلى المسؤول عن التطبيق. لن يُرسل شيء حتى تختار الوجهة.</string>
     <string name="open_email">فتح البريد</string>
     <string name="rename_chat">إعادة تسمية المحادثة</string>
     <string name="name">الاسم</string>
@@ -233,8 +234,9 @@
     <string name="err_storage">نفدت مساحة التخزين في الهاتف. حرّر بعض المساحة وحاول مجددًا. يُحتفظ بالجزء الذي نُزّل.</string>
     <string name="err_network">تعذّر إكمال التنزيل. تحقق من اتصالك بالإنترنت وحاول مجددًا. يُحتفظ بالجزء الذي نُزّل.</string>
     <string name="err_verify">كان الملف المنزَّل تالفًا فحُذف. يرجى تنزيله مرة أخرى.</string>
-    <string name="err_login">طلب موقع التنزيل تسجيل الدخول، فتعذّر تنزيل النموذج. يرجى إبلاغ %1$s بذلك.</string>
-    <string name="err_not_found">تعذّر العثور على ملف النموذج في موقع التنزيل. يرجى إبلاغ %1$s بذلك.</string>
+    <string name="err_login">طلب موقع التنزيل تسجيل الدخول، لذلك تعذّر تنزيل النموذج. يرجى المحاولة لاحقًا.</string>
+    <string name="err_not_found">تعذّر العثور على ملف النموذج في موقع التنزيل. يرجى المحاولة لاحقًا.</string>
+    <string name="err_report_to">إذا تكرر ذلك، راسلنا على %1$s.</string>
     <string name="err_other">حدث خطأ في التنزيل. يرجى المحاولة مجددًا.</string>
     <string name="eta_less_minute">الوقت المتبقي أقل من دقيقة</string>
     <string name="eta_day">الوقت المتبقي أكثر من يوم</string>

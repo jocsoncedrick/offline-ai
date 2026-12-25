@@ -56,6 +56,10 @@ fun reportAnswer(context: Context, question: String?, answer: String, modelName:
     append("App version: ${BuildConfig.VERSION_NAME}\n")
     append("AI model: $modelName\n")
   }
+  if (AppConfig.SUPPORT_EMAIL.isEmpty()) {
+    shareText(context, body, subject)
+    return
+  }
   val uri =
     Uri.parse(
       "mailto:${AppConfig.SUPPORT_EMAIL}?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}"

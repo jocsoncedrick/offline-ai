@@ -101,6 +101,7 @@
     <string name="delete_all">Delete all</string>
     <string name="report_title">Report this answer?</string>
     <string name="report_text">This opens your email app with a message to our support team that contains this question and answer. Nothing is sent until you press Send in your email app.</string>
+    <string name="report_text_share">This puts the question and the answer in your phone\'s share list, so you can send them to the person who looks after the app. Nothing is sent until you choose where.</string>
     <string name="open_email">Open email</string>
     <string name="rename_chat">Rename chat</string>
     <string name="name">Name</string>
@@ -234,8 +235,9 @@
     <string name="err_storage">The phone ran out of free storage. Free up some space and try again. The part already downloaded is kept.</string>
     <string name="err_network">The download could not be completed. Check your internet connection and try again. The part already downloaded is kept.</string>
     <string name="err_verify">The downloaded file was damaged, so it was removed. Please download it again.</string>
-    <string name="err_login">The download site asked for a login, so the model could not be downloaded. Please report this to %1$s.</string>
-    <string name="err_not_found">The model file could not be found on the download site. Please report this to %1$s.</string>
+    <string name="err_login">The download site asked for a login, so the model could not be downloaded. Please try again later.</string>
+    <string name="err_not_found">The model file could not be found on the download site. Please try again later.</string>
+    <string name="err_report_to">If it keeps happening, write to %1$s.</string>
     <string name="err_other">Something went wrong with the download. Please try again.</string>
     <string name="eta_less_minute">Less than a minute left</string>
     <string name="eta_day">More than a day left</string>

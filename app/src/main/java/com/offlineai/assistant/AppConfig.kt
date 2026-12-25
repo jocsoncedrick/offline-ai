@@ -5,10 +5,10 @@ package com.offlineai.assistant
  */
 object AppConfig {
   /**
-   * Where "Report this answer" emails are sent.
-   * TODO: replace with the real support address before publishing on Google Play.
+   * Where "Report a problem" sends an answer, and where download problems are reported. While it is
+   * empty, a report opens the phone's share list instead, so nothing goes to an address that isn't ours.
    */
-  const val SUPPORT_EMAIL = "support@example.com"
+  const val SUPPORT_EMAIL = ""
 
   /** The public update list that the weekly check reads (templates and newer models). */
   const val UPDATE_URL =
