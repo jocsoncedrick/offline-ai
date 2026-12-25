@@ -433,7 +433,8 @@ private fun ChatRow(
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-        if (snippet != null) {
+        // A match in the first question is often the title too: it is not shown twice.
+        if (snippet != null && snippet != summary.title) {
           Text(
             snippet,
             style = MaterialTheme.typography.bodySmall,

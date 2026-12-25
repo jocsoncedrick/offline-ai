@@ -142,6 +142,14 @@ object QuickOptions {
 
 /** Builds the exact instruction sent to the AI model for each quick action. */
 object Prompts {
+  /**
+   * A message with figures in it is answered with the steadier setting: at the chat setting the
+   * small model sometimes changed a digit while copying a number.
+   */
+  fun temperatureFor(chosen: Double, texts: List<String>): Double =
+    if (chosen > AppConfig.STEADY_TEMPERATURE && texts.any { t -> t.any { it.isDigit() } }) AppConfig.STEADY_TEMPERATURE
+    else chosen
+
 
   /**
    * @param action the quick action, or null for an ordinary chat message.

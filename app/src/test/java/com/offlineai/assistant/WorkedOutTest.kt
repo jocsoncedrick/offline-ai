@@ -699,6 +699,7 @@ class WorkedOutTest {
     assertEquals("3/4 (0.75)", r("How much is 45 minutes as a fraction of an hour?"))
     assertEquals("45.67", r("I earn 9500 a month, what is that per hour if I work 48 hours a week?"))
     assertEquals("21600", r("If I save 15% of 12000 every month, how much in a year?"))
+    assertEquals("15300", r("I earn 8500 dirhams a month and save 15 percent. How much do I save in a year?"))
     assertEquals("625", r("A recipe needs 250 g flour for 4 people, how much for 10 people?"))
     assertEquals("5:00 pm", r("I have a meeting at 3:15 pm that lasts 1 hour 45 minutes, when does it end?"))
     assertEquals("8:50 am", r("Class at 8 am lasts 50 minutes, when is it over?"))

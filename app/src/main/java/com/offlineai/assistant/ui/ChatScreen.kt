@@ -320,6 +320,12 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
   }
 
   val answering = streaming != null
+  // The screen stays on while an answer is written, so a long one isn't cut short by the lock.
+  val view = androidx.compose.ui.platform.LocalView.current
+  DisposableEffect(view, answering) {
+    view.keepScreenOn = answering
+    onDispose { view.keepScreenOn = false }
+  }
 
   // Sending closes the keyboard, so the answer is not hidden behind it.
   val keyboard = LocalSoftwareKeyboardController.current
