@@ -429,7 +429,7 @@ class WebSearch(private val userAgent: String = AppConfig.WEB_USER_AGENT) {
           // A service that sends its answer drop by drop must not outlast the search.
           if (out.size() > maxBytes || call.timeLeft() <= 0) return null
         }
-        code to out.toString("UTF-8")
+        code to PageLinks.decode(out.toByteArray(), conn.contentType)
       }
     } catch (e: IOException) {
       null

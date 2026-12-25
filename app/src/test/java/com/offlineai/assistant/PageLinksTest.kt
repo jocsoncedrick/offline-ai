@@ -96,4 +96,14 @@ class PageLinksTest {
     }
     org.junit.Assert.assertFalse(com.offlineai.assistant.web.PageLinks.reachesPublicAddress("localhost"))
   }
+
+  @Test fun pagesAreReadInTheAlphabetTheyName() {
+    val arabic = "\u0645\u0631\u062d\u0628\u0627"
+    val old = java.nio.charset.Charset.forName("windows-1256")
+    assertEquals(arabic, PageLinks.decode(arabic.toByteArray(old), "text/html; charset=windows-1256"))
+    val tagged = "<meta charset=\"windows-1256\">" + arabic
+    assertEquals(tagged, PageLinks.decode(tagged.toByteArray(old), "text/html"))
+    assertEquals(arabic, PageLinks.decode(arabic.toByteArray(), null))
+    assertEquals(arabic, PageLinks.decode(arabic.toByteArray(), "text/html; charset=nonsense"))
+  }
 }
