@@ -16,6 +16,8 @@ analytics.
 Download **OfflineAI.apk** from the
 [test build release](https://github.com/jocsoncedrick/offline-ai/releases/tag/test-build) and open
 it on the phone. **[INSTALL.md](INSTALL.md)** has the steps for people who are not developers.
+**OfflineAI-Test.apk** is the same build as a separate app that installs beside it, for trying a new
+build first.
 
 ## What it can do
 
@@ -29,8 +31,8 @@ it on the phone. **[INSTALL.md](INSTALL.md)** has the steps for people who are n
   meeting notes, to-do lists, and your own templates.
 - **Your phone:** add an event to the calendar, set a timer or an alarm, or open a place in maps.
   Nothing is saved or sent until you do it.
-- **Private:** chat history only on the phone, with search, an app lock, password-protected backups
-  and chats that delete themselves if you want.
+- **Private:** chat history only on the phone, with search, an app lock, password-protected backups,
+  automatic ones to a folder you pick, and chats that delete themselves if you want.
 
 ## Privacy and the internet
 

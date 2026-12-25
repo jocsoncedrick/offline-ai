@@ -46,7 +46,8 @@ internal object Stats {
           return "${show(hi.subtract(lo))} (${show(hi)} − ${show(lo)})"
         }
         "mode" -> {
-          val counts = numbers.groupingBy { it.stripTrailingZeros() }.eachCount()
+          // Not groupingBy: its generated class makes every build compile the app twice.
+          val counts = numbers.groupBy { it.stripTrailingZeros() }.mapValues { it.value.size }
           val top = counts.values.maxOrNull()!!
           if (top < 2) return "No number comes up more than once"
           val modes = counts.filterValues { it == top }.keys.sorted()

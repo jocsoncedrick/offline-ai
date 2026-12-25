@@ -70,6 +70,10 @@ class OfflineAiApp : Application() {
   lateinit var templates: TemplateStore
     private set
 
+  /** When chats were last backed up, and the automatic backups. */
+  lateinit var backups: com.offlineai.assistant.chat.BackupStore
+    private set
+
   /** The person's web search choices. */
   lateinit var webSettings: com.offlineai.assistant.web.WebSettings
     private set
@@ -143,6 +147,9 @@ class OfflineAiApp : Application() {
     chats = ChatRepository(this)
     profileStore = ProfileStore(this)
     templates = TemplateStore(this)
+    backups =
+      com.offlineai.assistant.chat.BackupStore(this, chats, templates::toJson) { profileStore.profile.value.toJson() }
+    com.offlineai.assistant.chat.BackupWorker.schedule(this, backups.auto.value != null)
     webSettings = com.offlineai.assistant.web.WebSettings(this)
     voiceSettings = com.offlineai.assistant.voice.VoiceSettings(this)
     drafts = com.offlineai.assistant.chat.DraftStore(this)

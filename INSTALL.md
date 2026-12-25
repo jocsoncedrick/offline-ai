@@ -73,6 +73,19 @@ can't be updated in place: Android says "App not installed". Do this once:
 3. Install the new one as above and let it download the AI model again (on Wi-Fi).
 4. Restore your chats from the backup file.
 
+## Trying a new build without touching your app
+
+**OfflineAI-Test.apk**, on the same page, is the same build as a separate app called
+**Off-Grid AI Test**, with a brown icon. It installs beside your app and can't see or
+change its chats, so you can try a new build in it first.
+
+- Install it the same way as in Step 1 and Step 2.
+- It has its own chats, settings and AI model, so it downloads the model again (2.6 GB)
+  and needs another **4 GB of free storage**.
+- Use one of the two at a time. Each loads the AI model into memory, and the phone may
+  close one to make room for the other.
+- To remove it, press and hold its icon and tap **Uninstall**. Your real app stays as it is.
+
 ## Removing the app
 
 Press and hold the **Off-Grid AI** icon, then tap **Uninstall**. This also deletes

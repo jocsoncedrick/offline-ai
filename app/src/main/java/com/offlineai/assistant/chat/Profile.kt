@@ -1,5 +1,7 @@
 package com.offlineai.assistant.chat
 
+import org.json.JSONObject
+
 /**
  * What the person chooses to tell the app about themselves, so that emails and
  * replies sound like them. It is stored only on the phone and every field is optional.
@@ -32,6 +34,22 @@ data class Profile(
       notes = notes.trim().take(MAX_NOTES),
       style = style.takeIf { it in STYLES }.orEmpty(),
     )
+
+  /** Everything filled in, as text for a backup, or null when there is nothing. */
+  fun toJson(): String? {
+    val p = cleaned()
+    if (p == Profile()) return null
+    return JSONObject()
+      .put("name", p.name)
+      .put("job", p.job)
+      .put("tone", p.tone)
+      .put("signature", p.signature)
+      .put("replyLanguage", p.replyLanguage)
+      .put("answerLength", p.answerLength)
+      .put("notes", p.notes)
+      .put("style", p.style)
+      .toString()
+  }
 
   /** Extra sentence(s) for the model's fixed instructions, or "" when nothing is filled in. */
   fun systemAddition(): String {
@@ -82,5 +100,21 @@ data class Profile(
     const val COACH = "coach"
     const val EXPERT = "expert"
     val STYLES = listOf(TEACHER, COACH, EXPERT)
+
+    /** Reads what [toJson] wrote, or null if it isn't that. */
+    fun fromJson(json: String?): Profile? {
+      val o = runCatching { JSONObject(json.orEmpty()) }.getOrNull() ?: return null
+      return Profile(
+          name = o.optString("name"),
+          job = o.optString("job"),
+          tone = o.optString("tone"),
+          signature = o.optString("signature"),
+          replyLanguage = o.optString("replyLanguage"),
+          answerLength = o.optString("answerLength"),
+          notes = o.optString("notes"),
+          style = o.optString("style"),
+        )
+        .cleaned()
+    }
   }
 }

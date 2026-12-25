@@ -225,26 +225,7 @@ fun AssistantMessage(
   onSharePicture: () -> Unit = {},
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
-    for (line in message.calculations) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(bottom = 8.dp),
-      ) {
-        Icon(
-          Icons.Outlined.Calculate,
-          contentDescription = stringResource(R.string.by_calculator),
-          modifier = Modifier.size(16.dp),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-          line,
-          // Sums read left to right ("3 + 2 = 5") even when the app is in Arabic.
-          style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
+    for (line in message.calculations) CalculatorLine(line)
     if (message.thought.isNotEmpty()) ReasoningSection(message.thought)
 
     if (message.isError) {
@@ -541,8 +522,9 @@ private fun SmallAction(
 
 /** The answer while it is still being written. [status] says what happens before it starts. */
 @Composable
-fun StreamingMessage(text: String, thought: String, status: String? = null) {
+fun StreamingMessage(text: String, thought: String, status: String? = null, sum: String? = null) {
   Column(modifier = Modifier.fillMaxWidth()) {
+    if (sum != null) CalculatorLine(sum)
     if (text.isEmpty()) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         PulsingDot()
@@ -573,6 +555,29 @@ fun StreamingMessage(text: String, thought: String, status: String? = null) {
       if (thought.isNotEmpty()) ReasoningSection(thought)
       AnswerContent(text)
     }
+  }
+}
+
+/** A sum the calculator worked out, above the answer it belongs to. */
+@Composable
+private fun CalculatorLine(line: String) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.padding(bottom = 8.dp),
+  ) {
+    Icon(
+      Icons.Outlined.Calculate,
+      contentDescription = stringResource(R.string.by_calculator),
+      modifier = Modifier.size(16.dp),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.width(6.dp))
+    Text(
+      line,
+      // Sums read left to right ("3 + 2 = 5") even when the app is in Arabic.
+      style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

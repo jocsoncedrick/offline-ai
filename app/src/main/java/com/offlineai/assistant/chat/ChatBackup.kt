@@ -1,6 +1,7 @@
 package com.offlineai.assistant.chat
 
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -18,6 +19,8 @@ object ChatBackup {
   private const val CHATS = "chats/"
   private const val FILES = "attachments/"
   private const val TEMPLATES = "templates.json"
+  private const val PROFILE = "profile.json"
+  private const val PINNED = "pinned.txt"
 
   /** The largest single chat or file read from a backup. */
   const val MAX_ENTRY_BYTES = 25_000_000
@@ -35,13 +38,25 @@ object ChatBackup {
     val skipped: Int,
     /** The saved templates in the backup, as [Templates.toJson] wrote them, if it had any. */
     val templates: String? = null,
+    /** What the person told the app about themselves, as [Profile.toJson] wrote it, if anything. */
+    val profile: String? = null,
+    /** The chats that were pinned to the top of the list. */
+    val pinned: Set<String> = emptySet(),
   )
 
   /**
-   * Writes every chat in [chatsDir], every file in [filesDir] and the saved templates
-   * ([templatesJson], if any) to [out]. Returns the number of chats.
+   * Writes every chat in [chatsDir], every file in [filesDir], the saved templates
+   * ([templatesJson], if any), the profile ([profileJson], if any) and which chats are [pinned] to
+   * [out]. Returns the number of chats.
    */
-  fun write(out: OutputStream, chatsDir: File, filesDir: File, templatesJson: String? = null): Int {
+  fun write(
+    out: OutputStream,
+    chatsDir: File,
+    filesDir: File,
+    templatesJson: String? = null,
+    profileJson: String? = null,
+    pinned: Set<String> = emptySet(),
+  ): Int {
     var count = 0
     ZipOutputStream(out).use { zip ->
       zip.putNextEntry(ZipEntry(MARKER))
@@ -49,24 +64,58 @@ object ChatBackup {
       zip.closeEntry()
       for (f in chatsDir.listFiles().orEmpty().sortedBy { it.name }) {
         if (!f.isFile || !f.name.endsWith(".json") || !ID.matches(f.name.removeSuffix(".json"))) continue
-        zip.putNextEntry(ZipEntry(CHATS + f.name))
-        f.inputStream().use { it.copyTo(zip) }
-        zip.closeEntry()
-        count++
+        if (zip.add(CHATS + f.name, f)) count++
       }
+      if (!templatesJson.isNullOrBlank() && templatesJson != "[]") zip.add(TEMPLATES, templatesJson)
+      if (!profileJson.isNullOrBlank()) zip.add(PROFILE, profileJson)
+      if (pinned.isNotEmpty()) zip.add(PINNED, pinned.sorted().joinToString("\n"))
       for (f in filesDir.listFiles().orEmpty().sortedBy { it.name }) {
         if (!f.isFile || !ATTACHMENT.matches(f.name)) continue
-        zip.putNextEntry(ZipEntry(FILES + f.name))
-        f.inputStream().use { it.copyTo(zip) }
-        zip.closeEntry()
-      }
-      if (!templatesJson.isNullOrBlank() && templatesJson != "[]") {
-        zip.putNextEntry(ZipEntry(TEMPLATES))
-        zip.write(templatesJson.toByteArray())
-        zip.closeEntry()
+        zip.add(FILES + f.name, f)
       }
     }
     return count
+  }
+
+  /** Adds [file], or returns false if it was deleted in the meantime. */
+  private fun ZipOutputStream.add(name: String, file: File): Boolean {
+    val input =
+      try {
+        file.inputStream()
+      } catch (e: FileNotFoundException) {
+        return false
+      }
+    input.use {
+      putNextEntry(ZipEntry(name))
+      it.copyTo(this)
+      closeEntry()
+    }
+    return true
+  }
+
+  private fun ZipOutputStream.add(name: String, text: String) {
+    putNextEntry(ZipEntry(name))
+    write(text.toByteArray())
+    closeEntry()
+  }
+
+  /**
+   * Reads a whole backup without keeping any of it, to be sure that it opens. Returns how many
+   * chats it holds, or null if it isn't a backup. A damaged one throws an [java.io.IOException].
+   */
+  fun count(input: InputStream): Int? {
+    var chats = 0
+    ZipInputStream(input).use { zip ->
+      if (zip.nextEntry?.name != MARKER) return null
+      val buf = ByteArray(64 * 1024)
+      while (true) {
+        // Reading an entry to its end also checks it against its checksum.
+        while (zip.read(buf) >= 0) Unit
+        val entry = zip.nextEntry ?: break
+        if (entry.name.startsWith(CHATS)) chats++
+      }
+    }
+    return chats
   }
 
   /**
@@ -79,6 +128,8 @@ object ChatBackup {
     var updated = 0
     var skipped = 0
     var templates: String? = null
+    var profile: String? = null
+    var pinned = emptySet<String>()
     var total = 0L
     ZipInputStream(input).use { zip ->
       // A backup always starts with its marker; anything else is left untouched.
@@ -119,6 +170,10 @@ object ChatBackup {
           }
         } else if (name == TEMPLATES) {
           templates = bytes.toString(Charsets.UTF_8)
+        } else if (name == PROFILE) {
+          profile = bytes.toString(Charsets.UTF_8)
+        } else if (name == PINNED) {
+          pinned = bytes.toString(Charsets.UTF_8).lines().filter { ID.matches(it) }.toSet()
         } else if (name.startsWith(FILES)) {
           val file = name.removePrefix(FILES)
           if (!ATTACHMENT.matches(file)) continue
@@ -127,7 +182,7 @@ object ChatBackup {
         }
       }
     }
-    return Result(added, updated, skipped, templates)
+    return Result(added, updated, skipped, templates, profile, pinned)
   }
 
   /** The entry's bytes, or null if it is bigger than [limit]. */

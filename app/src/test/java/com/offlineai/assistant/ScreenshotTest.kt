@@ -106,8 +106,8 @@ class ScreenshotTest {
   }
 
   /**
-   * Shows [content]. Dialogs are left out: in a test their separate window never lets the
-   * screen settle, so the rename dialog has no picture.
+   * Shows [content]. Dialogs with a box to type in are left out: their blinking cursor never lets
+   * the screen settle in a test. The virtual phone takes those pictures (see PhoneTest).
    */
   private fun show(dark: Boolean, content: @Composable () -> Unit) {
     compose.setContent {
@@ -606,6 +606,25 @@ class ScreenshotTest {
         "3. Al Qasba\n\n| المكان | السعر |\n|---|---|\n| المجاز | 0 |\n| المربى | 25 |\n\n> تحقق من ساعات العمل قبل الذهاب."
     )
     save("84-arabic-answer-in-english-app")
+  }
+
+  @Test fun automaticBackupsWithAProblem() {
+    show(dark = true) {
+      com.offlineai.assistant.ui.AutoBackupDialog(
+        com.offlineai.assistant.chat.AutoBackupChoice(
+          com.offlineai.assistant.chat.BackupEvery.WEEK,
+          "Documents",
+          locked = true,
+          problem = com.offlineai.assistant.chat.BackupProblem.FOLDER,
+        ),
+        onPickFolder = { _, _ -> },
+        onEvery = {},
+        onBackUpNow = {},
+        onTurnOff = {},
+        onClose = {},
+      )
+    }
+    save("86-automatic-backups-problem-dark")
   }
 
   @Test fun answerThatRanOutOfRoom() {

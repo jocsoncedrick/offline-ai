@@ -2881,48 +2881,10 @@ object WorkedOut {
   internal fun answerPart(result: String): String = result.substringBefore(" (").trim().ifEmpty { result }
 
   /**
-   * True when the model's answer leaves out the worked-out figure, so the app can say what the
-   * calculator got. Only plain numbers are checked: times, dates and words can be written many ways.
+   * True when the model's answer leaves out the worked-out figure, or gives another time or date,
+   * so the app can say what the calculator got.
    */
-  fun differs(r: Result, answer: String): Boolean {
-    val part = answerPart(r.result)
-    if (part.contains(':')) return false
-    val want = Regex("^-?\\d[\\d,]*(?:\\.\\d+)?").find(part.trim())?.value?.let { number(it) } ?: return false
-    if (answer.isBlank()) return false
-    return NUMBER.findAll(latinDigits(answer)).none { m ->
-      val got = number(m.value) ?: return@none false
-      close(got, want)
-    }
-  }
-
-  private val NUMBER = Regex("-?\\d[\\d,]*(?:\\.\\d+)?")
-
-  private fun latinDigits(text: String): String =
-    buildString {
-      for (c in text) {
-        append(
-          when (c) {
-            in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
-            in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
-            '\u066B' -> '.'
-            '\u066C' -> ','
-            else -> c
-          },
-        )
-      }
-    }
-
-  private fun number(text: String): java.math.BigDecimal? =
-    text.replace(",", "").toBigDecimalOrNull()
-
-  /** Equal, or the same once rounded to the fewer decimal places of the two (33.33 and 33.333). */
-  private fun close(a: java.math.BigDecimal, b: java.math.BigDecimal): Boolean {
-    if (a.compareTo(b) == 0) return true
-    val places = minOf(a.stripTrailingZeros().scale(), b.stripTrailingZeros().scale())
-    // A whole number only matches itself, so "1 bottle" doesn't pass for 0.75.
-    if (places <= 0) return false
-    return a.setScale(places, java.math.RoundingMode.HALF_UP).compareTo(b.setScale(places, java.math.RoundingMode.HALF_UP)) == 0
-  }
+  fun differs(r: Result, answer: String): Boolean = AnswerCheck.differs(r.result, answer)
 
   /** The line the app adds above an answer that left out the worked-out figure. */
   fun differsFigure(r: Result): String = r.result

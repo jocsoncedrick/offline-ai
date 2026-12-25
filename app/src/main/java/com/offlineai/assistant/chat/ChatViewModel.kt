@@ -78,12 +78,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
   private val _streaming = MutableStateFlow<String?>(null)
   val streaming: StateFlow<String?> = _streaming
 
+  /** The sum the app worked out from the question, shown while the answer is still being written. */
+  private val _streamingSum = MutableStateFlow<String?>(null)
+  val streamingSum: StateFlow<String?> = _streamingSum
+
   private val chatPrefs = application.getSharedPreferences("chat_options", android.content.Context.MODE_PRIVATE)
-  private val backupPrefs = application.getSharedPreferences("backup", android.content.Context.MODE_PRIVATE)
-  private val _lastBackup = MutableStateFlow(backupPrefs.getLong(KEY_LAST_BACKUP, 0L).takeIf { it > 0 })
 
   /** When chats were last backed up to a file, or null if never. */
-  val lastBackup: StateFlow<Long?> = _lastBackup
+  val lastBackup: StateFlow<Long?> = app.backups.last
+
+  /** The automatic backups, or null while they are off. */
+  val autoBackup: StateFlow<AutoBackupChoice?> = app.backups.auto
 
   /** "Think harder": the model reasons step by step before it answers. Slower, but more careful. */
   private val _thinkHarder = MutableStateFlow(chatPrefs.getBoolean(KEY_THINK, false))
@@ -409,6 +414,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     mobileDataAnswer?.complete(false)
     generation++
     _streaming.value = null
+    _streamingSum.value = null
     _streamingThought.value = ""
     _status.value = null
   }
@@ -571,16 +577,56 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 } finally {
                   password?.fill(' ')
                 }
-              out.use { repository.backupTo(it, app.templates.toJson()) }
+              out.use { repository.backupTo(it, app.templates.toJson(), app.profileStore.profile.value.toJson()) }
             }
-          val now = System.currentTimeMillis()
-          backupPrefs.edit().putLong(KEY_LAST_BACKUP, now).apply()
-          _lastBackup.value = now
+          app.backups.recordSaved()
           if (count == 1) words(R.string.backup_one) else words(R.string.backup_many, count.toString())
         } catch (e: Exception) {
           words(R.string.backup_failed)
         }
       onDone(message)
+    }
+  }
+
+  /**
+   * Switches automatic backups on, into the [folder] the person just picked, and makes the first
+   * one, so a folder that doesn't work shows now and not in a week. It carries on if the screen is
+   * closed.
+   */
+  fun turnOnAutoBackup(folder: android.net.Uri, password: CharArray?, every: BackupEvery, onDone: (String) -> Unit) {
+    app.answerScope.launch {
+      val kept = app.backups.turnOn(folder, password, every)
+      password?.fill(' ')
+      when {
+        !kept -> onDone(words(R.string.auto_backup_folder_refused))
+        repository.lastChange() != null -> saveAutoBackup(onDone)
+        else -> onDone(words(R.string.auto_backup_on))
+      }
+      BackupWorker.schedule(app, app.backups.auto.value != null)
+    }
+  }
+
+  fun backUpNow(onDone: (String) -> Unit) {
+    app.answerScope.launch { saveAutoBackup(onDone) }
+  }
+
+  private suspend fun saveAutoBackup(onDone: (String) -> Unit) {
+    val count = app.backups.saveNow()
+    onDone(
+      when (count) {
+        null -> words(R.string.auto_backup_failed)
+        1 -> words(R.string.backup_one)
+        else -> words(R.string.backup_many, count.toString())
+      }
+    )
+  }
+
+  fun setAutoBackupEvery(every: BackupEvery) = app.backups.setEvery(every)
+
+  fun turnOffAutoBackup() {
+    app.answerScope.launch {
+      app.backups.turnOff()
+      BackupWorker.schedule(app, false)
     }
   }
 
@@ -646,7 +692,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
               0 -> ""
               1 -> words(R.string.templates_added_one)
               else -> words(R.string.templates_added_many, newTemplates.toString())
-            }
+            } + if (app.profileStore.restore(result?.profile)) words(R.string.profile_restored) else ""
           when {
             result == null -> words(R.string.not_backup)
             result.added == 0 && result.updated == 0 -> words(R.string.up_to_date, templateNote)
@@ -948,7 +994,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val think = _thinkHarder.value
     // "Write it 50 times" asks for a repeat; anything else that repeats itself is stuck.
     val watchRepeats = !RepeatGuard.askedFor(question)
+    val tidiesMaths = !PlainMaths.wantsLatex(question)
     _streaming.value = ""
+    _streamingSum.value = null
     _streamingThought.value = ""
     _status.value = null
     // Keeps the answer going if the app is switched away from (see BackgroundAnswers).
@@ -966,12 +1014,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // A word count question is about the text, not a sum inside it.
         val workedOut =
           if (usesCalculator && countNote == null && images.isEmpty() && audio.isEmpty() && longFiles.isEmpty()) {
-            // A fault in the calculator must never stop the answer, so it is skipped instead.
-            runCatching { com.offlineai.assistant.llm.WorkedOut.find(question) }.getOrNull()
+            // A fault in the calculator must never stop the answer, so it is skipped instead. A long
+            // pasted text takes a moment to look through, so that isn't done on the screen's thread.
+            withContext(Dispatchers.Default) { runCatching { com.offlineai.assistant.llm.WorkedOut.find(question) }.getOrNull() }
           } else {
             null
           }
-        workedOut?.let { sum -> runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let { Calculations.add(calculations, it) } }
+        workedOut?.let { sum ->
+          runCatching { com.offlineai.assistant.llm.WorkedOut.shown(sum) }.getOrNull()?.let {
+            Calculations.add(calculations, it)
+            // The exact figure shows at once; the AI's own words can take a while.
+            if (mine == generation) _streamingSum.value = it
+          }
+        }
         val workedOutNote = workedOut?.let { runCatching { com.offlineai.assistant.llm.WorkedOut.note(it) }.getOrNull() }.orEmpty()
         val events = Collections.synchronizedList(mutableListOf<CalendarEvent>())
         val offersCalendar = CalendarEvent.wanted(question)
@@ -1185,7 +1240,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ) { piece ->
               if (firstWordsAt == 0L) firstWordsAt = System.nanoTime()
               val soFar = synchronized(written) { written.append(piece).toString() }
-              if (mine == generation) _streaming.value = soFar
+              if (mine == generation) _streaming.value = if (tidiesMaths) PlainMaths.tidy(soFar) else soFar
               watch(soFar)
             }
           }
@@ -1214,14 +1269,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         val text =
           CorrectedText.dropUnchanged(
-            synchronized(written) { written.toString() }.trim().let { if (repeated.get()) RepeatGuard.trimmed(it) else it }
+            synchronized(written) { written.toString() }
+              .trim()
+              .let { if (repeated.get()) RepeatGuard.trimmed(it) else it }
+              .let { if (tidiesMaths) PlainMaths.tidy(it) else it }
           ).let { answer ->
             val note = saidNote
             if (answer.isEmpty() || note == null) answer else answer + "\n\n" + note
           }.let { answer ->
             // The model sometimes works the sum out again and gets it wrong, so say what the calculator got.
             val sum = workedOut
-            if (sum != null && !stopped.get() && runCatching { com.offlineai.assistant.llm.WorkedOut.differs(sum, answer) }.getOrDefault(false)) {
+            val differs =
+              sum != null && !stopped.get() &&
+                withContext(Dispatchers.Default) {
+                  runCatching { com.offlineai.assistant.llm.WorkedOut.differs(sum, answer) }.getOrDefault(false)
+                }
+            if (sum != null && differs) {
               words(R.string.calculator_got, com.offlineai.assistant.llm.WorkedOut.differsFigure(sum)) + "\n\n" + answer
             } else {
               answer
@@ -1287,6 +1350,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (mine == generation) {
           _messages.value = finished
           _streaming.value = null
+          _streamingSum.value = null
           _streamingThought.value = ""
           _status.value = null
           if (problem != null && text.isNotEmpty()) _notice.value = problem
@@ -1656,7 +1720,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** A rough count of how much of the model's memory one photo uses. */
     const val IMAGE_TOKENS = 300
     const val KEY_THINK = "think_harder"
-    const val KEY_LAST_BACKUP = "last"
     const val KEY_WEB = "web_search"
     /** Search words are short: a few tokens are enough. */
     const val QUERY_TOKENS = 40

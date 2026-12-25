@@ -20,7 +20,12 @@ Not a developer. Explain everything in plain English and give exact steps.
 The cloud sandbox cannot reach Google Maven, so the app cannot be compiled
 there. Push to `main` and GitHub Actions (`.github/workflows/build.yml`) runs the
 tests, builds the APK and publishes it as `OfflineAI.apk` on the `test-build`
-release. Read build errors from the failed run's job log
+release. The same build is also published as `OfflineAI-Test.apk`: build type `sideBySide`, id
+`com.offlineai.assistant.beside`, name "Off-Grid AI Test", brown icon (`app/src/sideBySide`). It
+installs beside the real app, so new builds can be tried on the owner's phone without touching their
+chats. A new launcher shortcut needs adding to both `shortcuts.xml` files. `tools/check-test-copy.sh`
+runs in every build, and the Android 14 phone test installs and opens both.
+Read build errors from the failed run's job log
 (`gh api repos/jocsoncedrick/offline-ai/actions/jobs/<id>/logs`).
 Notes: AGP 9 has no `testReleaseUnitTest` (use `testDebugUnitTest`). The pure
 Kotlin logic (calculator, prompts) can be unit-tested locally with a scratch
@@ -650,6 +655,22 @@ before the rename still restore. The owner knows other apps use the OffGrid name
   answers laid out from the right in the English app (`AnswerFormat.isRtl`).
 - **The look:** shared parts are in `ui/Parts.kt` (`AppCard`, `AppMenu`, `PickerButton`). Settings save
   by themselves. Wrapped list lines use a hanging indent (`AnswerFormat.runs`).
+
+## Automatic backups and the answer check (25 Dec 2026)
+- **Automatic backups** (`chat/AutoBackup.kt`, `BackupStore`, `BackupWorker`, `ui/AutoBackupDialog.kt`):
+  a folder picked with Android's own screen gets a copy every day or week, if a chat changed. A copy is
+  written under a temporary name, read back, then named, and only then does the oldest go. Three are
+  kept, and only copies this install made are ever removed: a folder can hold an earlier phone's. A
+  password is kept in `SecretStore`; if it can't be read, no copy is made rather than an unlocked one.
+- **Backups now hold the profile and the pins** too. The profile is only restored when nothing is
+  filled in on the phone. Older versions skip both.
+- **Answer check** (`llm/AnswerCheck.kt`): "The calculator got ..." now also shows for a wrong time,
+  date, weekday, length of time, share, gratuity total or amount in words, not just a wrong first
+  figure. It stays quiet when the answer writes the same thing another way.
+- **The worked-out sum shows at once** (`ChatViewModel.streamingSum`), above the answer while the AI is
+  still writing. Looking for sums in a long pasted text no longer runs on the screen's thread.
+- **LaTeX in answers** (`chat/PlainMaths.kt`) is turned into plain signs, except in code, and when the
+  question is about LaTeX.
 
 ## Screen tour (on GitHub)
 `.github/workflows/screen-tour.yml` runs `ScreenTour` on a virtual phone the size of an S24 Ultra and

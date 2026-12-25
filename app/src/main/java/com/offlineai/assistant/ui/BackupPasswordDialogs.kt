@@ -38,39 +38,16 @@ const val MIN_BACKUP_PASSWORD = 6
 fun BackupPasswordDialog(onSave: (CharArray?) -> Unit, onCancel: () -> Unit) {
   var password by remember { mutableStateOf("") }
   var again by remember { mutableStateOf("") }
-  val problem =
-    when {
-      password.isEmpty() -> null
-      password.length < MIN_BACKUP_PASSWORD -> stringResource(R.string.backup_password_short, MIN_BACKUP_PASSWORD.toString())
-      again.isNotEmpty() && again != password -> stringResource(R.string.backup_password_mismatch)
-      else -> null
-    }
-  val ready = password.length >= MIN_BACKUP_PASSWORD && again == password
+  val problem = backupPasswordProblem(password, again)
+  val ready = password.isNotEmpty() && problem == null && again == password
   AlertDialog(
     onDismissRequest = onCancel,
     title = { Text(stringResource(R.string.backup_password_title)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.backup_password_detail))
-        PasswordField(
-          password,
-          { password = it },
-          stringResource(R.string.backup_password_hint),
-          BACKUP_PASSWORD_TAG,
-          last = password.isEmpty(),
-          onDone = { if (password.isEmpty()) onSave(null) },
-        )
-        if (password.isNotEmpty()) {
-          PasswordField(
-            again,
-            { again = it },
-            stringResource(R.string.backup_password_again),
-            BACKUP_PASSWORD_AGAIN_TAG,
-            onDone = { if (ready) onSave(password.toCharArray()) },
-          )
-        }
-        if (problem != null) {
-          Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        BackupPasswordFields(password, { password = it }, again, { again = it }, problem) {
+          if (password.isEmpty()) onSave(null) else if (ready) onSave(password.toCharArray())
         }
       }
     },
@@ -85,6 +62,49 @@ fun BackupPasswordDialog(onSave: (CharArray?) -> Unit, onCancel: () -> Unit) {
     },
     dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
   )
+}
+
+/** What is wrong with a new backup password so far, or null. An empty one means no password. */
+@Composable
+fun backupPasswordProblem(password: String, again: String): String? =
+  when {
+    password.isEmpty() -> null
+    password.isBlank() || password.length < MIN_BACKUP_PASSWORD ->
+      stringResource(R.string.backup_password_short, MIN_BACKUP_PASSWORD.toString())
+    again.isNotEmpty() && again != password -> stringResource(R.string.backup_password_mismatch)
+    else -> null
+  }
+
+/** The boxes for a new backup password: typed twice, or left empty for none. */
+@Composable
+fun BackupPasswordFields(
+  password: String,
+  onPassword: (String) -> Unit,
+  again: String,
+  onAgain: (String) -> Unit,
+  problem: String?,
+  onDone: () -> Unit,
+) {
+  PasswordField(
+    password,
+    onPassword,
+    stringResource(R.string.backup_password_hint),
+    BACKUP_PASSWORD_TAG,
+    last = password.isEmpty(),
+    onDone = onDone,
+  )
+  if (password.isNotEmpty()) {
+    PasswordField(
+      again,
+      onAgain,
+      stringResource(R.string.backup_password_again),
+      BACKUP_PASSWORD_AGAIN_TAG,
+      onDone = onDone,
+    )
+  }
+  if (problem != null) {
+    Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+  }
 }
 
 /** Asks for the password of a locked backup. [wrong] says the last try didn't open it. */

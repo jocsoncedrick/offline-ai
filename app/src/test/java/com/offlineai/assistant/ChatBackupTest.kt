@@ -4,6 +4,8 @@ import com.offlineai.assistant.chat.BackupLock
 import com.offlineai.assistant.chat.Chat
 import com.offlineai.assistant.chat.ChatBackup
 import com.offlineai.assistant.chat.ChatMessage
+import com.offlineai.assistant.chat.Profile
+import com.offlineai.assistant.chat.QuickOptions
 import com.offlineai.assistant.chat.Template
 import com.offlineai.assistant.chat.Templates
 import java.io.ByteArrayInputStream
@@ -16,6 +18,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,6 +51,34 @@ class ChatBackupTest {
     assertTrue(File(newFiles, "p-1.jpg").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
     assertTrue(File(newFiles, "v-1.wav").readBytes().contentEquals(byteArrayOf(4, 5)))
     assertFalse(File(newChats, "notes.tmp").exists())
+  }
+
+  @Test fun theProfileAndPinsComeBackToo() {
+    val chats = tempDir()
+    saveChat(chats, chat("a-1", "Trip", 10))
+    val profile = Profile(name = "Sam", notes = "Allergic to nuts", tone = QuickOptions.TONE_FRIENDLY)
+    val out = ByteArrayOutputStream()
+    ChatBackup.write(out, chats, tempDir(), "[]", profile.toJson(), setOf("a-1"))
+    val result = ChatBackup.read(ByteArrayInputStream(out.toByteArray()), tempDir(), tempDir())!!
+    assertEquals(profile, Profile.fromJson(result.profile))
+    assertEquals(setOf("a-1"), result.pinned)
+    assertNull("Nothing filled in, nothing saved", Profile().toJson())
+    assertNull(Profile.fromJson("not a profile"))
+  }
+
+  @Test fun countingReadsTheWholeBackup() {
+    val chats = tempDir()
+    val files = tempDir()
+    saveChat(chats, chat("a-1", "Trip", 10))
+    saveChat(chats, chat("b-2", "Rent", 20))
+    File(files, "p-1.jpg").writeBytes(ByteArray(5000) { (it * 7).toByte() })
+    val out = ByteArrayOutputStream()
+    ChatBackup.write(out, chats, files, "[]", Profile(name = "Sam").toJson(), setOf("a-1"))
+    val bytes = out.toByteArray()
+    assertEquals(2, ChatBackup.count(ByteArrayInputStream(bytes)))
+    assertNull(ChatBackup.count(ByteArrayInputStream("not a zip".toByteArray())))
+    val cut = bytes.copyOf(bytes.size / 2)
+    assertThrows(java.io.IOException::class.java) { ChatBackup.count(ByteArrayInputStream(cut)) }
   }
 
   @Test fun keepsTheNewerCopy() {

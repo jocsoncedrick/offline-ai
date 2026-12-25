@@ -27,6 +27,17 @@ class ProfileStore(context: Context) {
     _profile.value = p
   }
 
+  /**
+   * Brings back the profile from a backup, but only when nothing is filled in on this phone, so it
+   * never overwrites what the person chose here. Returns whether it did.
+   */
+  fun restore(json: String?): Boolean {
+    val saved = Profile.fromJson(json) ?: return false
+    if (_profile.value != Profile() || saved == Profile()) return false
+    save(saved)
+    return true
+  }
+
   fun clear() {
     prefs.edit().clear().commit()
     _profile.value = Profile()
