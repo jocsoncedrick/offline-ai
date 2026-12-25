@@ -27,7 +27,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -149,12 +148,12 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           modifier = Modifier.fillMaxWidth(),
         )
         ChipSetting(stringResource(R.string.email_tone)) {
-          FilterChip(
+          AppChip(
             selected = tone == QuickOptions.TONE_FORMAL,
             onClick = { tone = QuickOptions.TONE_FORMAL },
             label = { Text(stringResource(R.string.tone_formal)) },
           )
-          FilterChip(
+          AppChip(
             selected = tone == QuickOptions.TONE_FRIENDLY,
             onClick = { tone = QuickOptions.TONE_FRIENDLY },
             label = { Text(stringResource(R.string.tone_friendly)) },
@@ -325,7 +324,7 @@ private fun ChipSetting(label: String?, content: @Composable () -> Unit) {
 fun TextSizeSetting(textSize: com.offlineai.assistant.TextSize, onTextSize: (com.offlineai.assistant.TextSize) -> Unit) {
   ChipSetting(stringResource(R.string.text_size)) {
     for (size in com.offlineai.assistant.TextSize.entries) {
-      FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
+      AppChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
     }
   }
 }
@@ -344,12 +343,12 @@ fun AnswerSettings(
     ChipSetting(stringResource(R.string.how_ai_talks)) {
       for ((value, label) in
         listOf("" to R.string.style_everyday, Profile.TEACHER to R.string.style_teacher, Profile.COACH to R.string.style_coach, Profile.EXPERT to R.string.style_expert)) {
-        FilterChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
+        AppChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
       }
     }
     ChipSetting(stringResource(R.string.answer_length)) {
       for ((value, label) in listOf(Profile.SHORT to R.string.length_short, "" to R.string.length_normal, Profile.DETAILED to R.string.length_detailed)) {
-        FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
+        AppChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
       }
     }
   }
@@ -399,7 +398,7 @@ fun VoiceSettingsSection(
     )
     ChipSetting(stringResource(R.string.reading_speed)) {
       for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
-        FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
+        AppChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
       }
     }
   }
@@ -427,7 +426,7 @@ fun KeepChatsSetting(
   AppCard(stringResource(R.string.keep_chats), spacing = 6.dp) {
     ChipSetting(label = null) {
       for (k in com.offlineai.assistant.chat.KeepChats.entries) {
-        FilterChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
+        AppChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
       }
     }
     SettingNote(stringResource(R.string.keep_chats_detail))

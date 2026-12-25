@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +81,21 @@ fun AppMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composabl
     shape = RoundedCornerShape(18.dp),
     containerColor = MaterialTheme.colorScheme.raised,
     content = content,
+  )
+}
+
+/** One choice among a few, green when it is the chosen one, like the joined buttons. */
+@Composable
+fun AppChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
+  FilterChip(
+    selected = selected,
+    onClick = onClick,
+    label = label,
+    colors =
+      FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      ),
   )
 }
 
