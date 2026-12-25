@@ -32,6 +32,7 @@ object WorkedOut {
    */
   private val ARABIC =
     listOf(
+      Regex("كم\\s+(?:هي\\s+|تكون\\s+|قيمة\\s+)?ضريبة\\s+القيمة\\s+المضافة\\s+(?:على|ل)\\s*(?:مبلغ\\s+)?(\\d[\\d,.]*)\\s*(?:درهم|دراهم)?") to " VAT on $1 ",
       // Price per kilo, "what is the price" and needing to be early.
       Regex("(\\d+)\\s*(?:يوم|أيام|ايام)\\s+(?:في|ب)\\s*(?:ال)?شهر(?!\\p{L})") to " $1 days a month ",
       Regex("(\\d+(?:\\.\\d+)?)\\s*(?:ساعات|ساعة|ساعه)\\s+(?:يوميا|يومياً|باليوم|في اليوم)(?!\\p{L})") to " $1 hours a day, ",
@@ -499,6 +500,10 @@ object WorkedOut {
   /** The first sum found in [question], or null. */
   fun find(question: String): Result? {
     if (question.any { it in '\u0600'..'\u06FF' }) {
+      ArabicUnits.toEnglish(question)?.let { sum ->
+        val result = runCatching { Calculator.evaluate(sum) }.getOrNull()
+        if (result != null) return Result(question.trim().trimEnd('؟', '?', '.'), result)
+      }
       // The note quotes the question as asked, not the English it was read as.
       return search(english(question))?.copy(expression = question.trim().trimEnd('؟', '?', '.'))?.let { flightNote(question, it, english(question)) }
     }
@@ -2791,6 +2796,24 @@ object WorkedOut {
       }
     return t
   }
+
+  /**
+   * Works out what the model sent to the calculator. It writes sums the way people ask for them
+   * ("five kilos in pounds", "worked 7:45 am to 6:10 pm with a 1 hour break"), so when the
+   * calculator can't read one as it stands, it is tidied the way a question is. The whole of it must
+   * make sense: unlike [find], nothing is left out to get to a sum.
+   */
+  fun calculate(expression: String): String =
+    try {
+      Calculator.evaluate(expression)
+    } catch (e: Calculator.CalcException) {
+      var text = ArabicUnits.toEnglish(expression) ?: english(expression)
+      // The sum alone, without the question it answers.
+      if (WORK_SPAN.containsMatchIn(text) && !HOURS_ASK.containsMatchIn(text)) text += ", how many hours?"
+      val tidy = SENTENCE_END.replace(NaturalDates.toIso(namedDays(plainNumbers(everyday(text)))), "").trim()
+      if (tidy.isEmpty() || tidy.length > LONGEST || tidy == expression) throw e
+      runCatching { Calculator.evaluate(tidy) }.getOrNull() ?: throw e
+    }
 
   private fun search(question: String): Result? {
     val q = NaturalDates.toIso(namedDays(plainNumbers(everyday(question.trim()))))

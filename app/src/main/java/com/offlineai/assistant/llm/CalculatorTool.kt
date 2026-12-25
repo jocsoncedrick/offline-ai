@@ -8,13 +8,17 @@ import org.json.JSONObject
  * The model sends an expression; this code works it out exactly and hands the
  * result back, so sums are done by code and not by the model.
  *
+ * @param question what was asked, so only the kinds of sum it needs are described to the model.
  * @param onUsed called with the expression and its result, so the chat can show
  *   that the calculator was used.
  */
-class CalculatorTool(private val onUsed: (expression: String, result: String) -> Unit) :
-  OpenApiTool {
+class CalculatorTool(
+  question: String,
+  private val onUsed: (expression: String, result: String) -> Unit,
+) : OpenApiTool {
+  private val description = CalculatorSchema.forQuestion(question)
 
-  override fun getToolDescriptionJsonString(): String = DESCRIPTION
+  override fun getToolDescriptionJsonString(): String = description
 
   override fun execute(paramsJsonString: String): String {
     val expression =
@@ -24,7 +28,7 @@ class CalculatorTool(private val onUsed: (expression: String, result: String) ->
         ""
       }
     return try {
-      val result = Calculator.evaluate(expression)
+      val result = WorkedOut.calculate(expression)
       onUsed(expression, result)
       JSONObject().put("result", result).toString()
     } catch (e: Calculator.CalcException) {
@@ -34,7 +38,5 @@ class CalculatorTool(private val onUsed: (expression: String, result: String) ->
 
   companion object {
     const val NAME = "calculate"
-
-    private val DESCRIPTION get() = CalculatorSchema.JSON
   }
 }

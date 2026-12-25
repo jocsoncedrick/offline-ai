@@ -4,6 +4,8 @@ package com.offlineai.assistant.chat
  * Turns the bytes of a text file into text. Files saved by Windows Notepad as "Unicode" are
  * UTF-16 and full of zero bytes, so they used to be refused as "not a text file". This reads
  * them by their byte-order mark, and drops the UTF-8 mark that some editors put at the start.
+ * Older Windows files ("ANSI" in Notepad) hold one byte a letter: Arabic ones are windows-1256 and
+ * Western ones windows-1252. Read as UTF-8 those came out as rows of question marks.
  */
 object TextDecoding {
   /** The file's text, or null when the bytes look like a picture, archive or other non-text file. */
@@ -31,7 +33,43 @@ object TextDecoding {
       }
     }
     if (head.any { it.toInt() == 0 }) return null
-    return raw.toString(Charsets.UTF_8)
+    if (isUtf8(raw)) return raw.toString(Charsets.UTF_8)
+    return oldWindows(raw) ?: raw.toString(Charsets.UTF_8)
+  }
+
+  /** True when [raw] is good UTF-8, apart from a last letter cut short by the size limit. */
+  private fun isUtf8(raw: ByteArray): Boolean {
+    var i = 0
+    while (i < raw.size) {
+      val b = raw[i].toInt() and 0xFF
+      val more =
+        when {
+          b < 0x80 -> 0
+          b in 0xC2..0xDF -> 1
+          b in 0xE0..0xEF -> 2
+          b in 0xF0..0xF4 -> 3
+          else -> return false
+        }
+      for (k in 1..more) {
+        if (i + k >= raw.size) return true
+        if (raw[i + k].toInt() and 0xC0 != 0x80) return false
+      }
+      i += more + 1
+    }
+    return true
+  }
+
+  /**
+   * One byte a letter: Arabic when most of the letters are Arabic ones, or when they stand together
+   * as words, since an accent in a Western word ("café") stands alone among plain letters.
+   */
+  private fun oldWindows(raw: ByteArray): String? {
+    val high = raw.count { it < 0 }
+    if (high == 0) return null
+    val nextToEachOther = (1 until raw.size).count { raw[it] < 0 && raw[it - 1] < 0 }
+    val arabic = nextToEachOther * 2 > high
+    val name = if (arabic) "windows-1256" else "windows-1252"
+    return runCatching { String(raw, java.nio.charset.Charset.forName(name)) }.getOrNull()
   }
 
   // A file cut at the size limit can end half way through a two-byte letter.

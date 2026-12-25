@@ -287,6 +287,8 @@
     <string name="calculator_got">**نتيجة الآلة الحاسبة: %1$s**، وهي تختلف عن الإجابة أدناه.</string>
     <string name="by_calculator">حُسبت بالآلة الحاسبة</string>
     <string name="stopped">متوقف</string>
+    <string name="ran_out_of_room">بلغت الإجابة الحد الأقصى لطولها</string>
+    <string name="stopped_repeating">أوقفها التطبيق لأنها بدأت تكرر نفسها</string>
     <string name="continue_answer">متابعة</string>
     <string name="copy_answer">نسخ الإجابة</string>
     <string name="good_answer">إجابة جيدة</string>
@@ -400,11 +402,14 @@
     <string name="backup_wrong_password">كلمة المرور هذه لا تفتح النسخة الاحتياطية، أو تم تغيير الملف. تحقق من كلمة المرور وحاول مرة أخرى.</string>
     <string name="describe_photo">صف هذه الصورة.</string>
     <string name="summarise_file">لخّص هذا الملف.</string>
-    <string name="model_not_ready">لا يزال نموذج الذكاء الاصطناعي قيد التجهيز. يرجى المحاولة بعد لحظات.</string>
+    <string name="model_not_ready">تعذّر تشغيل نموذج الذكاء الاصطناعي. اضغط «حاول مجددًا» أعلى المحادثة أو افتح صفحة نموذج الذكاء الاصطناعي.</string>
+    <string name="model_did_not_start">تعذّر تشغيل نموذج الذكاء الاصطناعي، لذلك لم تتم الإجابة. يرجى المحاولة مجددًا.</string>
+    <string name="getting_ready_short">جارٍ تجهيز نموذج الذكاء الاصطناعي…</string>
+    <string name="answering_now">جارٍ كتابة الإجابة…</string>
     <string name="chat_not_saved">تعذّر حفظ هذه المحادثة، والسبب على الأرجح امتلاء مساحة التخزين في الهاتف. أفرغ بعض المساحة وسيتم حفظها مع رسالتك التالية.</string>
     <string name="too_long_text">هذا النص أطول من أن يقرأه الذكاء الاصطناعي دفعة واحدة. يرجى اختصاره إلى نحو %1$s كلمة.</string>
     <string name="stopped_dot">توقف.</string>
-    <string name="used_room_thinking">استنفد الذكاء الاصطناعي كل مساحته في التفكير ولم يصل إلى الإجابة. يرجى المحاولة مجددًا أو طرح سؤال أقصر أو إيقاف «فكّر بعمق».</string>
+    <string name="used_room_thinking">استنفد الذكاء الاصطناعي كل مساحته في التفكير ولم يصل إلى الإجابة. يرجى المحاولة مجددًا أو طرح سؤال أقصر أو إيقاف «فكّر أكثر».</string>
     <string name="no_answer">لم يكتب الذكاء الاصطناعي إجابة. يرجى المحاولة مجددًا أو إعادة صياغة رسالتك.</string>
     <string name="reading_part">جارٍ قراءة %1$s، الجزء %2$s من %3$s…</string>
     <string name="waiting_mobile_ok">بانتظار موافقتك على استخدام بيانات الجوال…</string>

@@ -20,6 +20,8 @@ data class ChatMessage(
   /** Sums the calculator worked out for this answer, as "2 + 2 = 4". */
   val calculations: List<String> = emptyList(),
   val stopped: Boolean = false,
+  /** How the answer ended when it didn't end by itself: one of the [AnswerEnding] values. */
+  val ending: String = AnswerEnding.WHOLE,
   val isError: Boolean = false,
   /** The person's rating of an answer: 1 for thumbs up, -1 for thumbs down, 0 for none. */
   val rating: Int = 0,
@@ -57,6 +59,7 @@ data class ChatMessage(
       if (extra != null) put("extra", extra)
       if (calculations.isNotEmpty()) put("calculations", JSONArray(calculations))
       if (stopped) put("stopped", true)
+      if (ending.isNotEmpty()) put("ending", ending)
       if (isError) put("isError", true)
       if (rating != 0) put("rating", rating)
       if (saved) put("saved", true)
@@ -92,6 +95,7 @@ data class ChatMessage(
         extra = if (o.has("extra")) o.getString("extra") else null,
         calculations = calculations,
         stopped = o.optBoolean("stopped", false),
+        ending = o.optString("ending", AnswerEnding.WHOLE),
         isError = o.optBoolean("isError", false),
         rating = o.optInt("rating", 0).coerceIn(-1, 1),
         saved = o.optBoolean("saved", false),

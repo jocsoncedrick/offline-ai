@@ -36,10 +36,10 @@ class PromptCheckDump {
       cases.put(JSONObject().put("id", id).put("system", system).put("user", user).put("temperature", temperature))
     fun steady(id: String, user: String, system: String = base) = add(id, user, system, AppConfig.STEADY_TEMPERATURE)
     // With the calculator offered, as in plain chat: does the model call it, and with sums it can read?
-    val calculator =
+    fun calculator(question: String) =
       JSONObject()
         .put("type", "function")
-        .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorSchema.JSON))
+        .put("function", JSONObject(com.offlineai.assistant.llm.CalculatorSchema.forQuestion(question)))
     fun calc(id: String, user: String) =
       add(
         id,
@@ -47,7 +47,7 @@ class PromptCheckDump {
         base + AppConfig.CALCULATOR_PROMPT +
           com.offlineai.assistant.llm.WorkedOut.find(user)?.let { com.offlineai.assistant.llm.WorkedOut.note(it) }.orEmpty(),
       ).also {
-        cases.getJSONObject(cases.length() - 1).put("tools", JSONArray().put(calculator))
+        cases.getJSONObject(cases.length() - 1).put("tools", JSONArray().put(calculator(user)))
       }
 
     val email = "tell landlord AC in bedroom broken since Sunday, can he send someone thursday or friday after 5"

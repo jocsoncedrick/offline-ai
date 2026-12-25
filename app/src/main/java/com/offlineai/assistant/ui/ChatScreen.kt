@@ -89,6 +89,7 @@ import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.ChatTitles
 import com.offlineai.assistant.chat.ChatDays
 import com.offlineai.assistant.chat.ChatViewModel
+import com.offlineai.assistant.chat.FollowUp
 import com.offlineai.assistant.chat.QuickAction
 import com.offlineai.assistant.chat.Templates
 import com.offlineai.assistant.llm.LlmEngine
@@ -372,7 +373,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
       app.speaker.toggle(last.id, spokenAnswer(last.text))
     }
   }
-  val ready = engineState is LlmEngine.State.Ready
+  // A question sent while the model is still loading waits for it, so only a failed start holds one back.
+  val ready = engineState !is LlmEngine.State.Failed
 
   // Hands-free: a question that was just spoken is sent as soon as the microphone stops.
   LaunchedEffect(autoSend) {
@@ -822,7 +824,7 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                     onSpeak = { app.speaker.toggle(message.id, spokenAnswer(message.text)) },
                     onContinue = {
                       hideKeyboard()
-                      vm.send(CONTINUE_PROMPT)
+                      vm.send(FollowUp.carryOn(message.text))
                     },
                     onFollowUp = {
                       hideKeyboard()
@@ -1213,6 +1215,3 @@ fun RenameChatDialog(chat: ChatSummary, onSave: (String) -> Unit, onDismiss: () 
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
   )
 }
-
-/** Sent as the person's message when they tap Continue under a stopped answer. */
-private const val CONTINUE_PROMPT = "Please continue from where you stopped."

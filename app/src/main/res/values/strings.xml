@@ -280,6 +280,8 @@
     <string name="calculator_got">**The calculator got %1$s**, which differs from the answer below.</string>
     <string name="by_calculator">Worked out by the calculator</string>
     <string name="stopped">Stopped</string>
+    <string name="ran_out_of_room">The answer reached its length limit</string>
+    <string name="stopped_repeating">Stopped because it began to repeat itself</string>
     <string name="continue_answer">Continue</string>
     <string name="copy_answer">Copy answer</string>
     <string name="good_answer">Good answer</string>
@@ -393,7 +395,10 @@
     <string name="backup_wrong_password">That password doesn\'t open this backup, or the file was changed. Check the password and try again.</string>
     <string name="describe_photo">Describe this photo.</string>
     <string name="summarise_file">Summarise this file.</string>
-    <string name="model_not_ready">The AI model is still getting ready. Please try again in a moment.</string>
+    <string name="model_not_ready">The AI model could not be started. Use Try again at the top of the chat, or open AI model.</string>
+    <string name="model_did_not_start">The AI model could not be started, so this was not answered. Please try again.</string>
+    <string name="getting_ready_short">Getting the AI model ready…</string>
+    <string name="answering_now">Writing the answer…</string>
     <string name="chat_not_saved">This chat could not be saved, most likely because the phone is out of free storage. Free up some space and it will be saved with your next message.</string>
     <string name="too_long_text">That text is too long for the AI to read in one go. Please shorten it to about %1$s words.</string>
     <string name="stopped_dot">Stopped.</string>

@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Speed
+import com.offlineai.assistant.chat.AnswerEnding
 import com.offlineai.assistant.chat.AnswerSpeed as AnswerSpeedText
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -266,15 +267,25 @@ fun AssistantMessage(
     } else {
       SelectionContainer { AnswerContent(message.text) }
     }
-    if (message.stopped && !message.isError) {
+    val endNote =
+      when {
+        message.isError -> null
+        message.stopped -> R.string.stopped
+        message.ending == AnswerEnding.NO_ROOM -> R.string.ran_out_of_room
+        message.ending == AnswerEnding.REPEATED -> R.string.stopped_repeating
+        else -> null
+      }
+    if (endNote != null) {
       Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
         Text(
-          stringResource(R.string.stopped),
-          style = MaterialTheme.typography.labelSmall,
+          stringResource(endNote),
+          style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.weight(1f, fill = false),
         )
         // Only the newest answer can be carried on, and only when nothing is being written.
-        if (canRegenerate) {
+        // One that repeated itself would only go on repeating.
+        if (canRegenerate && message.ending != AnswerEnding.REPEATED) {
           Spacer(Modifier.width(8.dp))
           TextButton(onClick = onContinue, contentPadding = PaddingValues(horizontal = 8.dp)) {
             Text(stringResource(R.string.continue_answer), style = MaterialTheme.typography.labelLarge)
@@ -402,7 +413,7 @@ private fun AnswerActions(
                   },
                   onClick = {
                     more = false
-                    onFollowUp(f.prompt)
+                    onFollowUp(f.promptFor(message.text))
                   },
                 )
               }
