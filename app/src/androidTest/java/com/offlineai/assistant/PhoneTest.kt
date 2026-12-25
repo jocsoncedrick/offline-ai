@@ -511,10 +511,10 @@ class PhoneTest {
     typeAndSend(box, "If I leave Dubai at 6 pm and drive 140 km at 100 km/h, when do I arrive?")
     waitForText("= 7:24 pm")
     assertTrue("It shows before the answer", shows("Stop answering"))
-    picture("p16-exact-figure-first")
+    picture("p75-exact-figure-first")
     waitForText("The calculator got 7:24 pm")
     waitForText("6:40 pm")
-    picture("p17-wrong-time-pointed-out")
+    picture("p76-wrong-time-pointed-out")
   }
 
   /** A very hot phone gets a notice that answers may be slower, which can be put away. */
