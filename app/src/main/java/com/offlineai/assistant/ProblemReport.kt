@@ -103,6 +103,13 @@ object ProblemReport {
     return null
   }
 
+  /** When Android last closed the app for memory while it was in use, or 0. */
+  fun lastClosedForMemory(context: Context): Long {
+    val manager = context.getSystemService(ActivityManager::class.java) ?: return 0
+    val exits = runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 5) }.getOrNull()
+    return exits.orEmpty().filter { cause(it.reason, it.importance) == Cause.MEMORY }.maxOfOrNull { it.timestamp } ?: 0
+  }
+
   /** Puts the problem away so it isn't offered again. */
   fun dismiss(context: Context, report: Report) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SEEN_AT, report.at).apply()

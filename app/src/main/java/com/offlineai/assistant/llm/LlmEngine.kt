@@ -18,6 +18,7 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.BuildConfig
+import com.offlineai.assistant.ProblemReport
 import com.offlineai.assistant.model.Device
 import com.offlineai.assistant.model.ModelSpec
 import com.offlineai.assistant.model.ModelStore
@@ -128,10 +129,15 @@ class LlmEngine(private val appContext: Context) {
     }
   }
 
+  /** True after Android closed this version of the app for memory while it was in use. */
+  val savesMemory: Boolean by lazy {
+    MemorySaver(prefs, BuildConfig.VERSION_CODE).shouldSave(ProblemReport.lastClosedForMemory(appContext))
+  }
+
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
   val contextTokens: Int
     get() =
-      if (Device.hasLargeMemory(appContext)) AppConfig.CONTEXT_TOKENS_LARGE
+      if (Device.hasLargeMemory(appContext) && !savesMemory) AppConfig.CONTEXT_TOKENS_LARGE
       else AppConfig.CONTEXT_TOKENS_STANDARD
 
   /**

@@ -22,6 +22,7 @@ object UpdateManifest {
   private val ID = Regex("[a-z0-9_-]{1,24}")
   private val REPO = Regex("[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,96}")
   private val COMMIT = Regex("[0-9a-f]{40}")
+  private val SHA256 = Regex("[0-9a-f]{64}")
   private val FILE = Regex("[A-Za-z0-9_.-]{1,96}\\.litertlm")
 
   /** @return null when the text is not a readable update file. */
@@ -43,6 +44,7 @@ object UpdateManifest {
               fileName = o.optString("fileName"),
               sizeBytes = o.optLong("sizeBytes"),
               minRamGb = o.optInt("minRamGb"),
+              sha256 = o.optString("sha256").lowercase(),
             )
           val ok =
             ID.matches(spec.id) &&
@@ -51,6 +53,8 @@ object UpdateManifest {
               REPO.matches(spec.repo) &&
               COMMIT.matches(spec.commit) &&
               FILE.matches(spec.fileName) &&
+              // The finished download is checked against this, so a model without it is never offered.
+              SHA256.matches(spec.sha256.orEmpty()) &&
               spec.sizeBytes in 100_000_000L..16_000_000_000L &&
               spec.minRamGb in 1..64
           if (ok && models.none { it.id == spec.id }) models.add(spec)

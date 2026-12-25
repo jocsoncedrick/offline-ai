@@ -1,4 +1,4 @@
-# How to install Offline AI on your phone
+# How to install Off-Grid AI on your phone
 
 These steps are written for a Samsung Galaxy S24 Ultra. Other Android 12+ phones
 are almost the same. You do not need a computer or any developer tools.
@@ -75,5 +75,5 @@ can't be updated in place: Android says "App not installed". Do this once:
 
 ## Removing the app
 
-Press and hold the **Offline AI** icon, then tap **Uninstall**. This also deletes
+Press and hold the **Off-Grid AI** icon, then tap **Uninstall**. This also deletes
 the AI model and all chats.

@@ -197,6 +197,7 @@
     <string name="no_model">No model</string>
     <string name="fast_mode">Running in fast mode (using the phone\'s graphics chip).</string>
     <string name="half_precision">This phone runs the AI at lower precision, so check important figures. Sums done by the calculator are always exact.</string>
+    <string name="saves_memory">Your phone ran out of memory, so the AI now keeps less of a long chat in mind. This starts afresh with the next update.</string>
     <string name="slow_mode">Running in slower mode. Fast mode could not be started on this phone.</string>
     <string name="try_fast_again">Try fast mode again</string>
     <string name="loading">Loading…</string>
@@ -575,10 +576,11 @@
     <string name="phone_too_hot">Your phone is too hot and may close apps to cool down. Let it cool before asking for long answers.</string>
     <string name="battery_low">Your battery is at %1$s%%. Answers use a lot of power, so short questions or plugging in help it last.</string>
     <string name="battery_saver_on">Battery saver is on, so answers may come more slowly.</string>
-    <string name="new_remember">Say “remember that …” and every chat after that knows it. You can see and delete what it knows in Settings.</string>
-    <string name="new_long_chats">Long chats keep a short summary of how they started, so the AI still knows what you said at the beginning.</string>
-    <string name="new_find">Find a word in the chat you have open with the search button at the top.</string>
-    <string name="new_faster">Try “Faster answers” in the model settings. It is off until you turn it on.</string>
+    <string name="new_precision">The AI now runs at full precision where your phone allows it, so it no longer drops or swaps digits.</string>
+    <string name="new_exact_sums">Sums in your question are worked out on the phone, so the figures are exact, in Arabic too. If an answer still gets one wrong, the right figure shows above it.</string>
+    <string name="new_endings">An answer that runs out of room says so and offers Continue. One that starts repeating itself is stopped for you.</string>
+    <string name="new_stop">Stop works at once, and you can send a question while the AI is still getting ready.</string>
+    <string name="new_look">A calmer look: settings in groups that save by themselves, tidier lists and tables, and Arabic that reads from the right everywhere.</string>
     <string name="save_answer">Save answer</string>
     <string name="unsave_answer">Remove from saved</string>
     <string name="answer_saved">Saved. Find it under Saved answers in the side menu.</string>
@@ -592,13 +594,4 @@
     <string name="attach_pdf_scan_page">%1$s is a scan, so the AI will look at it as a picture.</string>
     <string name="attach_pdf_scan_first_page">%1$s is a scan of %2$s pages. The AI will look at the first page as a picture. To ask about another page, take a photo of it.</string>
     <string name="read_scanned_page">Read this scanned page and sum up what it says.</string>
-    <string name="new_backup_password">Chat backups can now be locked with a password, so only you can open them.</string>
-    <string name="new_whatsapp">Share an exported WhatsApp chat or a subtitle file and ask about it. More of a long chat now fits.</string>
-    <string name="new_more_sums">Travel time, hourly pay, room sizes and tiles, fractions, leap years and week numbers are worked out exactly too, in English and Arabic.</string>
-    <string name="new_sums">Sums in your question, like VAT, a loan, fuel for a drive or splitting a bill, are now worked out on the phone, so the figures are exact.</string>
-    <string name="new_word_count">Ask “how many words is this?” and the phone counts the words, characters and reading time exactly.</string>
-    <string name="new_mobile_data">On mobile data, the app now asks before a big download and shows its size.</string>
-    <string name="new_calculator_check">If an answer gets a sum wrong, the calculator’s figure now shows above it. Taxi fares, a car’s value after some years, bills with service, how far a tank of fuel goes and hours of sleep are worked out exactly too.</string>
-    <string name="new_everyday_sums">Recipes for more people, fuel for a trip, free phone storage, price rises, the price before a discount and money at an exchange rate you give are worked out exactly too.</string>
-    <string name="new_money_sums">Dollars to dirhams at the fixed rate, weeks between two dates, price per item, how many you can afford, when to leave, and discounts with VAT are now worked out exactly too.</string>
 </resources>

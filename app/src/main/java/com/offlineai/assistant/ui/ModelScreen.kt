@@ -73,6 +73,7 @@ fun ModelScreen(app: OfflineAiApp, onBack: () -> Unit) {
     ) {
       AppCard(stringResource(R.string.in_use), spacing = 8.dp) {
         Text(active?.displayName ?: stringResource(R.string.no_model), style = MaterialTheme.typography.bodyLarge)
+        if (app.engine.savesMemory) SettingNote(stringResource(R.string.saves_memory))
         when (val s = engineState) {
           is LlmEngine.State.Ready ->
             if (s.onGpu) {
