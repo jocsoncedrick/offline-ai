@@ -51,14 +51,17 @@ and was retired on 24 Dec 2026. Other builds use the debug key and can't be inst
 - GPU first, CPU fallback. If the GPU crashed the app twice, it is skipped.
 - Full precision on the GPU (`llm/FullPrecision.kt`). The engine's own choice there is half
   precision (FP16), and Gemma 4 then drops, repeats or swaps digits. Seen on the S24 Ultra with E4B on
-  25 Dec 2026 (8.467 km for 8.047, 80000 for 8500), and the same mistakes came back on a cloud Mac's
-  graphics chip with the app's own prompts and engine version: E2B had 112 of 516 figures right at FP16 and 504 at FP32 (see "Real AI test and
-  precision check"). It starts below 2,000 tokens: "Repeat this number exactly: 1122334455" was wrong
-  every time at about 1,855, most of which is the instructions and the calculator's description. The app
-  asks for FP32 first and goes back to FP16 if the chip can't start or can't write its first answer;
-  that is remembered per model until the app is updated. The engine's speed-up files don't say which
-  precision they are for, so FP32 has its own folder, `models/full-precision`. FP32 took about a third
-  more memory with E2B, and short answers about 2 s longer on the Mac.
+  25 Dec 2026 (8.467 km for 8.047, 80000 for 8500). The same mistakes came back on a cloud Mac's
+  graphics chip with the app's own prompts and engine version (see "Real AI test and precision check"):
+  with E4B 85 of 258 figures were right at FP16 and 254 at FP32, with E2B 158 of 774 and 756. Every miss
+  at FP32 was the Arabic miles question. It starts below 2,000 tokens: "Repeat this number exactly:
+  1122334455" was wrong every time at about 1,855, most of which is the instructions and the
+  calculator's description.
+  The app asks for FP32 first and goes back to FP16 if the chip can't start or can't write its first
+  answer; that is remembered per model until the app is updated. The engine's speed-up files don't say
+  which precision they are for, so FP32 has its own folder, `models/full-precision`.
+  The cost on that Mac: about 0.45 GB more memory with either model, and short answers took about 15 s
+  instead of 9 with E4B, and about 2 s longer with E2B.
   **Not yet tried on a phone's own graphics chip**, since virtual phones have none. To check on the S24:
   logcat tag `OfflineAiEngine` says `full precision true`, then ask sums with Think harder on and off,
   and compare speed and memory with the older build. Background:
@@ -665,7 +668,8 @@ Both run by hand from the Actions tab, or when their own files change.
 - `.github/workflows/precision-check.yml` (about an hour) asks the same questions with the app's own
   prompts (`PromptCheckDump`) on a cloud Mac's graphics chip, at half and at full precision, for E2B and
   E4B. Run it before changing the engine, a model or the precision. Its calculator is a stand-in that
-  can't convert units, so it always misses the Arabic miles question.
+  can't convert units, so it mostly misses the Arabic miles question. GitHub sometimes has no Mac free:
+  a job that is cancelled after 15 minutes with "not acquired by Runner" never ran, so start it again.
 
 ## Lint check (manual, on GitHub)
 `.github/workflows/lint.yml` runs Android lint and prints a summary and every finding in the log.
