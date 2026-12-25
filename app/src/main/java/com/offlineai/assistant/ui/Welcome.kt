@@ -244,18 +244,16 @@ fun ProblemCard(
         Text(
           stringResource(R.string.closed_memory_detail),
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(4.dp))
       }
       Text(
         stringResource(R.string.closed_detail),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.closed_dismiss)) }
-        TextButton(onClick = onShare) { Text(stringResource(R.string.closed_share)) }
+        NoticeButton(R.string.closed_dismiss, onDismiss)
+        NoticeButton(R.string.closed_share, onShare)
       }
     }
   }

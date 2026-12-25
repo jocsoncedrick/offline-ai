@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,9 +118,9 @@ val FieldShape = RoundedCornerShape(14.dp)
 
 /** Text boxes with a quiet edge that only turns green while typing in them. */
 @Composable
-fun fieldColors(): TextFieldColors =
+fun fieldColors(container: Color = MaterialTheme.colorScheme.background): TextFieldColors =
   OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = MaterialTheme.colorScheme.background,
-    focusedContainerColor = MaterialTheme.colorScheme.background,
+    unfocusedContainerColor = container,
+    focusedContainerColor = container,
     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
   )

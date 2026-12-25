@@ -869,7 +869,7 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
 
 /** A button on a coloured notice, in the colour of the notice's own words. */
 @Composable
-private fun NoticeButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NoticeButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
   TextButton(
     onClick = onClick,
     modifier = modifier,

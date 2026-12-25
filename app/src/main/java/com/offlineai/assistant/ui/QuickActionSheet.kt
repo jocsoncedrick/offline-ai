@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.chat.ChatMessage
 import com.offlineai.assistant.chat.QuickAction
@@ -98,6 +99,9 @@ fun QuickActionSheet(
         modifier = Modifier.fillMaxWidth(),
         minLines = 3,
         maxLines = 8,
+        shape = FieldShape,
+        colors = fieldColors(MaterialTheme.colorScheme.raised),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
       )
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(
@@ -120,6 +124,9 @@ fun QuickActionSheet(
           modifier = Modifier.fillMaxWidth(),
           minLines = 2,
           maxLines = 5,
+          shape = FieldShape,
+          colors = fieldColors(MaterialTheme.colorScheme.raised),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
         )
       }
 

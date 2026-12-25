@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.chat.Profile
@@ -122,6 +123,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           singleLine = true,
           shape = FieldShape,
           colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -131,6 +133,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           singleLine = true,
           shape = FieldShape,
           colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -142,10 +145,10 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           minLines = 3,
           shape = FieldShape,
           colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
           modifier = Modifier.fillMaxWidth(),
         )
-        SettingLabel(stringResource(R.string.email_tone))
-        ChipRow {
+        ChipSetting(stringResource(R.string.email_tone)) {
           FilterChip(
             selected = tone == QuickOptions.TONE_FORMAL,
             onClick = { tone = QuickOptions.TONE_FORMAL },
@@ -165,6 +168,7 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
           minLines = 3,
           shape = FieldShape,
           colors = fieldColors(),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
           modifier = Modifier.fillMaxWidth(),
         )
         TextButton(onClick = { confirmClear = true }, enabled = typed != Profile()) {
@@ -178,27 +182,29 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
         onStyle = { style = it },
         onAnswerLength = { answerLength = it },
       ) {
-        SettingLabel(stringResource(R.string.answer_language))
-        Box {
-          PickerButton(if (replyLanguage.isEmpty()) stringResource(R.string.same_as_i_write) else languageName(replyLanguage)) {
-            languageMenu = true
-          }
-          AppMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.same_as_i_write)) },
-              onClick = {
-                replyLanguage = ""
-                languageMenu = false
-              },
-            )
-            for (language in QuickOptions.LANGUAGES) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          SettingLabel(stringResource(R.string.answer_language))
+          Box {
+            PickerButton(if (replyLanguage.isEmpty()) stringResource(R.string.same_as_i_write) else languageName(replyLanguage)) {
+              languageMenu = true
+            }
+            AppMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
               DropdownMenuItem(
-                text = { Text(languageName(language)) },
+                text = { Text(stringResource(R.string.same_as_i_write)) },
                 onClick = {
-                  replyLanguage = language
+                  replyLanguage = ""
                   languageMenu = false
                 },
               )
+              for (language in QuickOptions.LANGUAGES) {
+                DropdownMenuItem(
+                  text = { Text(languageName(language)) },
+                  onClick = {
+                    replyLanguage = language
+                    languageMenu = false
+                  },
+                )
+              }
             }
           }
         }
@@ -305,21 +311,21 @@ fun ProfileScreen(app: OfflineAiApp, onBack: () -> Unit) {
   }
 }
 
-/** Chips side by side, on another line when they don't fit. */
+/** The choices for one setting as chips under its name, on another line when they don't fit. */
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-  FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+private fun ChipSetting(label: String?, content: @Composable () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    if (label != null) SettingLabel(label)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+  }
 }
 
 /** The text size in chats. */
 @Composable
 fun TextSizeSetting(textSize: com.offlineai.assistant.TextSize, onTextSize: (com.offlineai.assistant.TextSize) -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    SettingLabel(stringResource(R.string.text_size))
-    ChipRow {
-      for (size in com.offlineai.assistant.TextSize.entries) {
-        FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
-      }
+  ChipSetting(stringResource(R.string.text_size)) {
+    for (size in com.offlineai.assistant.TextSize.entries) {
+      FilterChip(selected = textSize == size, onClick = { onTextSize(size) }, label = { Text(stringResource(size.labelRes())) })
     }
   }
 }
@@ -333,17 +339,15 @@ fun AnswerSettings(
   onStyle: (String) -> Unit = {},
   more: @Composable () -> Unit = {},
 ) {
-  AppCard(stringResource(R.string.answers), spacing = 6.dp) {
+  AppCard(stringResource(R.string.answers)) {
     more()
-    SettingLabel(stringResource(R.string.how_ai_talks))
-    ChipRow {
+    ChipSetting(stringResource(R.string.how_ai_talks)) {
       for ((value, label) in
         listOf("" to R.string.style_everyday, Profile.TEACHER to R.string.style_teacher, Profile.COACH to R.string.style_coach, Profile.EXPERT to R.string.style_expert)) {
         FilterChip(selected = style == value, onClick = { onStyle(value) }, label = { Text(stringResource(label)) })
       }
     }
-    SettingLabel(stringResource(R.string.answer_length))
-    ChipRow {
+    ChipSetting(stringResource(R.string.answer_length)) {
       for ((value, label) in listOf(Profile.SHORT to R.string.length_short, "" to R.string.length_normal, Profile.DETAILED to R.string.length_detailed)) {
         FilterChip(selected = answerLength == value, onClick = { onAnswerLength(value) }, label = { Text(stringResource(label)) })
       }
@@ -393,8 +397,7 @@ fun VoiceSettingsSection(
       checked = handsFree,
       onChange = onHandsFree,
     )
-    SettingLabel(stringResource(R.string.reading_speed))
-    ChipRow {
+    ChipSetting(stringResource(R.string.reading_speed)) {
       for (s in com.offlineai.assistant.voice.SpeechSpeed.entries) {
         FilterChip(selected = speed == s, onClick = { onSpeed(s) }, label = { Text(stringResource(s.labelRes())) })
       }
@@ -422,7 +425,7 @@ fun KeepChatsSetting(
   storage: String = "",
 ) {
   AppCard(stringResource(R.string.keep_chats), spacing = 6.dp) {
-    ChipRow {
+    ChipSetting(label = null) {
       for (k in com.offlineai.assistant.chat.KeepChats.entries) {
         FilterChip(selected = keep == k, onClick = { onKeep(k) }, label = { Text(stringResource(k.labelRes())) })
       }
