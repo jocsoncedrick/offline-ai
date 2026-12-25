@@ -7,10 +7,7 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -44,80 +41,66 @@ fun UpdatesCard(app: OfflineAiApp) {
   val version by app.modelStore.version.collectAsStateWithLifecycle()
   val active by app.modelStore.active.collectAsStateWithLifecycle()
 
-  Card(modifier = Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-          Text(stringResource(R.string.updates_weekly), style = MaterialTheme.typography.bodyLarge)
+  AppCard(stringResource(R.string.updates)) {
+    SettingSwitch(
+      title = stringResource(R.string.updates_weekly),
+      detail = stringResource(R.string.updates_detail),
+      checked = enabled,
+      onChange = {
+        app.updates.setEnabled(it)
+        UpdateWorker.schedule(context, it)
+      },
+    )
+    if (last > 0) {
+      SettingNote(stringResource(R.string.last_checked, DateUtils.getRelativeTimeSpanString(last).toString(), updateResultText(result)))
+    }
+    OutlinedButton(onClick = { UpdateWorker.checkNow(context) }) { Text(stringResource(R.string.check_now)) }
+
+    if (templates.isNotEmpty()) {
+      Text(stringResource(R.string.new_templates), style = MaterialTheme.typography.titleSmall)
+      for (t in templates) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(t.title, style = MaterialTheme.typography.labelLarge)
           Text(
-            stringResource(R.string.updates_detail),
+            t.text,
+            maxLines = 3,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-        }
-        Switch(
-          checked = enabled,
-          onCheckedChange = {
-            app.updates.setEnabled(it)
-            UpdateWorker.schedule(context, it)
-          },
-        )
-      }
-      if (last > 0) {
-        Text(
-          stringResource(R.string.last_checked, DateUtils.getRelativeTimeSpanString(last).toString(), updateResultText(result)),
-          style = MaterialTheme.typography.bodySmall,
-        )
-      }
-      OutlinedButton(onClick = { UpdateWorker.checkNow(context) }) { Text(stringResource(R.string.check_now)) }
-
-      if (templates.isNotEmpty()) {
-        Text(stringResource(R.string.new_templates), style = MaterialTheme.typography.titleSmall)
-        for (t in templates) {
-          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(t.title, style = MaterialTheme.typography.labelLarge)
-            Text(
-              t.text,
-              maxLines = 3,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Button(
-                onClick = {
-                  app.templates.add(t.text)
-                  app.updates.resolveTemplate(t)
-                }
-              ) {
-                Text(stringResource(R.string.add))
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+              onClick = {
+                app.templates.add(t.text)
+                app.updates.resolveTemplate(t)
               }
-              TextButton(onClick = { app.updates.resolveTemplate(t) }) { Text(stringResource(R.string.not_now)) }
+            ) {
+              Text(stringResource(R.string.add))
             }
+            TextButton(onClick = { app.updates.resolveTemplate(t) }) { Text(stringResource(R.string.not_now)) }
           }
         }
       }
+    }
 
-      for (m in models) {
-        val installed = remember(version) { app.modelStore.isInstalled(m) }
-        Text(stringResource(R.string.newer_model, m.displayName), style = MaterialTheme.typography.titleSmall)
-        if (!Device.hasRamFor(context, m)) {
-          Text(stringResource(R.string.needs_memory, m.minRamGb.toString()))
-        } else if (!installed) {
-          Text(
-            stringResource(R.string.newer_download, Device.formatSize(m.sizeBytes))
+    for (m in models) {
+      val installed = remember(version) { app.modelStore.isInstalled(m) }
+      Text(stringResource(R.string.newer_model, m.displayName), style = MaterialTheme.typography.titleSmall)
+      if (!Device.hasRamFor(context, m)) {
+        Text(stringResource(R.string.needs_memory, m.minRamGb.toString()))
+      } else if (!installed) {
+        Text(
+          stringResource(R.string.newer_download, Device.formatSize(m.sizeBytes))
+        )
+        DownloadPanel(app, m)
+      } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(stringResource(R.string.use_named, m.displayName), modifier = Modifier.weight(1f))
+          Switch(
+            checked = active?.id == m.id,
+            onCheckedChange = { on -> app.modelStore.setPreferred(if (on) m else Models.E2B) },
           )
-          DownloadPanel(app, m)
-        } else {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.use_named, m.displayName), modifier = Modifier.weight(1f))
-            Switch(
-              checked = active?.id == m.id,
-              onCheckedChange = { on -> app.modelStore.setPreferred(if (on) m else Models.E2B) },
-            )
-          }
-          OutlinedButton(onClick = { app.modelStore.delete(m) }) { Text(stringResource(R.string.delete_named, m.displayName)) }
         }
+        OutlinedButton(onClick = { app.modelStore.delete(m) }) { Text(stringResource(R.string.delete_named, m.displayName)) }
       }
     }
   }

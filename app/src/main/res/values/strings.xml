@@ -48,6 +48,8 @@
     <string name="delete_all_chats">Delete all chats</string>
     <string name="your_profile">Your profile</string>
     <string name="settings_and_profile">Settings and profile</string>
+    <string name="look_and_language">Look and language</string>
+    <string name="answers">Answers</string>
     <string name="switch_light">Switch to light theme</string>
     <string name="switch_dark">Switch to dark theme</string>
     <string name="ai_model">AI model</string>
@@ -104,7 +106,7 @@
     <string name="name">Name</string>
     <string name="save">Save</string>
     <string name="back">Back</string>
-    <string name="profile_note">Everything here is optional and stays on this phone. It helps emails and replies sound like you.</string>
+    <string name="profile_note">Everything here is optional and stays on this phone. It helps emails and replies sound like you. Changes are saved as you make them.</string>
     <string name="your_name">Your name</string>
     <string name="your_job">Your job or role</string>
     <string name="email_tone">Usual email tone</string>
@@ -128,6 +130,9 @@
     <string name="search_privacy">A search sends only a few search words to Wikipedia and DuckDuckGo, or to Open-Meteo for weather, ExchangeRate-API for currencies and ESPN for sports schedules, and to Brave Search if you added a key. Your chats stay on this phone. Offline, the AI answers from what it already knows.</string>
     <string name="turn_on_lock">Turn on app lock</string>
     <string name="clear_profile">Clear my profile</string>
+    <string name="clear_profile_title">Clear your profile?</string>
+    <string name="clear_profile_text">This removes your name, job, email signature, how you like your answers and everything the AI was asked to remember. Your chats stay.</string>
+    <string name="clear_profile_confirm">Clear</string>
     <string name="how_ai_talks">How the AI talks</string>
     <string name="style_everyday">Everyday</string>
     <string name="style_teacher">Teacher</string>
@@ -191,6 +196,7 @@
     <string name="in_use">In use</string>
     <string name="no_model">No model</string>
     <string name="fast_mode">Running in fast mode (using the phone\'s graphics chip).</string>
+    <string name="half_precision">This phone runs the AI at lower precision, so check important figures. Sums done by the calculator are always exact.</string>
     <string name="slow_mode">Running in slower mode. Fast mode could not be started on this phone.</string>
     <string name="try_fast_again">Try fast mode again</string>
     <string name="loading">Loading…</string>

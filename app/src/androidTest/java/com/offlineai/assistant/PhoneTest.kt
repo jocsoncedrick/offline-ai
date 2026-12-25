@@ -725,6 +725,67 @@ class PhoneTest {
     assertTrue("Kept: $kept", kept.startsWith("word1 word2") && !kept.contains("word200"))
   }
 
+  /** The model can't be interrupted while it reads the question, but the screen moves on at once. */
+  @Test fun stopWhileTheQuestionIsStillBeingRead() {
+    withStandInModel()
+    useStandIn { prompt ->
+      if (prompt.contains("slow")) Thread.sleep(8_000)
+      "Here is the answer to that."
+    }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    typeAndSend(box, "A slow question")
+    waitOrFail("the Stop button") { shows("Stop answering") }
+    val pressed = System.currentTimeMillis()
+    compose.onNodeWithContentDescription("Stop answering").performClick()
+    waitForText("Stopped.")
+    val took = System.currentTimeMillis() - pressed
+    assertTrue("Stop took $took ms", took < 4_000)
+    // The next question waits for the model by itself, and is answered.
+    typeAndSend(box, "And a quick one")
+    waitForText("Here is the answer to that.")
+    val saved = runBlocking { app.chats.load(app.chats.summaries.value.first().id) }!!
+    assertEquals(4, saved.messages.size)
+    assertEquals("Here is the answer to that.", saved.messages.last().text)
+  }
+
+  /** An answer stuck on one line is ended by the app, and the copies are taken off. */
+  @Test fun anAnswerThatRepeatsItselfIsEnded() {
+    withStandInModel()
+    useStandIn { "Dubai has many parks. " + "Visit the park near the lake. ".repeat(80) }
+    open()
+    val box = hasTestTag(MESSAGE_BOX_TAG)
+    waitOrFail("the message box") { compose.onAllNodes(box).fetchSemanticsNodes().isNotEmpty() }
+    typeAndSend(box, "Which parks should I see?")
+    waitForText("Stopped because it began to repeat itself")
+    picture("p70-stopped-repeating")
+    val answer = runBlocking { app.chats.load(app.chats.summaries.value.first().id) }!!.messages.last()
+    assertEquals("Dubai has many parks. Visit the park near the lake.", answer.text)
+    assertEquals(com.offlineai.assistant.chat.AnswerEnding.REPEATED, answer.ending)
+  }
+
+  /** What is typed in Settings is kept without a Save button, also when leaving straight away. */
+  @Test fun theProfileIsSavedAsItIsTyped() {
+    val before = app.profileStore.profile.value
+    try {
+      app.profileStore.clear()
+      withStandInModel()
+      open()
+      waitOrFail("the menu button") { shows("Chat history and settings") }
+      compose.onNodeWithContentDescription("Chat history and settings").performClick()
+      waitForText("Settings and profile")
+      compose.onNodeWithText("Settings and profile").performClick()
+      waitForText("Theme")
+      compose.onNode(hasScrollAction()).performScrollToNode(hasText("Your job or role"))
+      compose.onNode(hasSetTextAction() and hasText("Your name")).performTextInput("Noor")
+      compose.onNodeWithContentDescription("Back").performClick()
+      waitOrFail("the name to be saved") { app.profileStore.profile.value.name == "Noor" }
+    } finally {
+      app.profileStore.save(before)
+    }
+  }
+
   @Test fun emailAndMessageAnswersGetTheirButtons() {
     withStandInModel()
     useStandIn { prompt ->

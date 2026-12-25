@@ -30,7 +30,7 @@ import com.offlineai.assistant.chat.ChatSummary
 import com.offlineai.assistant.chat.Profile
 import com.offlineai.assistant.ui.ThemePicker
 import com.offlineai.assistant.ui.LanguagePicker
-import com.offlineai.assistant.ui.AnswerAndLookSettings
+import com.offlineai.assistant.ui.AnswerSettings
 import com.offlineai.assistant.ui.VoiceSettingsSection
 import com.offlineai.assistant.ui.AssistantMessage
 import com.offlineai.assistant.ui.DayHeading
@@ -569,6 +569,52 @@ class ScreenshotTest {
     save("66-shopping-and-fraction-sums")
   }
 
+  private val planned =
+    "Here is a plan that keeps you **under 2,400 AED**.\n\n### Saturday\n" +
+      "1. Leave Dubai at 8:00 and cross the border at Hatta. The drive takes about five hours.\n2. Check in near Mutrah.\n\n" +
+      "* **Wadi Shab** in the morning. Bring water shoes, because the walk crosses wet stones.\n* Lunch in Tiwi\n  * Try the shuwa if it is on the menu today, they only make it on some days\n\n" +
+      "| Cost | AED |\n|---|---|\n| Hotel, one night | 650 |\n| Petrol and border fees | 1,480 |\n| **Total** | **2,130** |\n\n" +
+      "> Check the visa rules for your passport before you book, they changed this year."
+
+  private fun answered(text: String, ending: String = "") {
+    show(dark = false) {
+      Column(Modifier.padding(16.dp)) {
+        AssistantMessage(
+          ChatMessage("a", false, text, now, ending = ending),
+          canRegenerate = true,
+          speaking = false,
+          onCopy = {},
+          onShare = {},
+          onRegenerate = {},
+          onReport = {},
+          onRate = {},
+          onSpeak = {},
+        )
+      }
+    }
+  }
+
+  @Test fun answerWithListsTableAndQuote() {
+    answered(planned)
+    save("83-lists-table-and-quote")
+  }
+
+  /** An Arabic answer reads from the right, also when the app is in English. */
+  @Test fun arabicAnswerInTheEnglishApp() {
+    answered(
+      "إليك أفضل الأماكن للعائلات في الشارقة.\n\n1. واجهة المجاز المائية: نافورة وألعاب للأطفال ومطاعم كثيرة على الماء.\n2. مربى الشارقة للأحياء المائية\n" +
+        "3. Al Qasba\n\n| المكان | السعر |\n|---|---|\n| المجاز | 0 |\n| المربى | 25 |\n\n> تحقق من ساعات العمل قبل الذهاب."
+    )
+    save("84-arabic-answer-in-english-app")
+  }
+
+  @Test fun answerThatRanOutOfRoom() {
+    answered("1. Kite Beach: open all day\n2. Al Mamzar Beach Park: 08:00 to", ending = com.offlineai.assistant.chat.AnswerEnding.NO_ROOM)
+    compose.onNodeWithText("The answer reached its length limit").assertExists()
+    compose.onNodeWithText("Continue").assertExists()
+    save("85-ran-out-of-room")
+  }
+
   /** When the model gets the sum wrong, the app puts the calculator's figure first. */
   @Test fun calculatorFigureAboveAWrongAnswer() {
     val q = "How much is 1 kg of mangoes if 250 g costs 6 AED?"
@@ -875,13 +921,8 @@ class ScreenshotTest {
   @Test fun answerAndVoiceSettings() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        AnswerAndLookSettings(
-          answerLength = Profile.SHORT,
-          style = Profile.TEACHER,
-          textSize = TextSize.LARGE,
-          onAnswerLength = {},
-          onTextSize = {},
-        )
+        com.offlineai.assistant.ui.TextSizeSetting(TextSize.LARGE) {}
+        AnswerSettings(answerLength = Profile.SHORT, style = Profile.TEACHER, onAnswerLength = {})
         VoiceSettingsSection(
           readAloud = true,
           handsFree = false,
@@ -950,13 +991,8 @@ class ScreenshotTest {
   fun arabicSettings() {
     show(dark = false) {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        AnswerAndLookSettings(
-          answerLength = Profile.SHORT,
-          style = Profile.TEACHER,
-          textSize = TextSize.LARGE,
-          onAnswerLength = {},
-          onTextSize = {},
-        )
+        com.offlineai.assistant.ui.TextSizeSetting(TextSize.LARGE) {}
+        AnswerSettings(answerLength = Profile.SHORT, style = Profile.TEACHER, onAnswerLength = {})
         VoiceSettingsSection(
           readAloud = true,
           handsFree = false,

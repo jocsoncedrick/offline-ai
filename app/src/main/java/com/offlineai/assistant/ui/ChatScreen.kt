@@ -766,8 +766,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
                   verticalArrangement = Arrangement.spacedBy(18.dp),
                   modifier =
                     if (message.id == currentMatch) {
-                      Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                        .padding(8.dp)
+                      Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .padding(12.dp)
                     } else Modifier,
                 ) {
                 val heading = dayHeadings[message.id]
@@ -879,7 +879,8 @@ fun ChatScreen(app: OfflineAiApp, onOpenModel: () -> Unit, onOpenProfile: () -> 
           )
         }
 
-        Composer(
+        // Hidden while finding, so more of the chat shows above the keyboard.
+        if (!finding) Composer(
           input = input,
           onInput = {
             input = it

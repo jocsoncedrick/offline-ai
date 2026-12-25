@@ -74,6 +74,8 @@ fun SearchKeySetting(app: OfflineAiApp) {
         onValueChange = { typed = it.trim() },
         label = { Text(stringResource(R.string.brave_key_label)) },
         singleLine = true,
+        shape = FieldShape,
+        colors = fieldColors(),
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),

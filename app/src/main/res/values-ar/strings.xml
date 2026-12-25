@@ -47,6 +47,8 @@
     <string name="delete_all_chats">حذف كل المحادثات</string>
     <string name="your_profile">ملفك الشخصي</string>
     <string name="settings_and_profile">الإعدادات والملف الشخصي</string>
+    <string name="look_and_language">المظهر واللغة</string>
+    <string name="answers">الإجابات</string>
     <string name="switch_light">التبديل إلى المظهر الفاتح</string>
     <string name="switch_dark">التبديل إلى المظهر الداكن</string>
     <string name="ai_model">نموذج الذكاء الاصطناعي</string>
@@ -103,7 +105,7 @@
     <string name="name">الاسم</string>
     <string name="save">حفظ</string>
     <string name="back">رجوع</string>
-    <string name="profile_note">كل ما هنا اختياري ويبقى على هذا الهاتف. يساعد على أن تبدو الرسائل والردود بأسلوبك.</string>
+    <string name="profile_note">كل ما هنا اختياري ويبقى على هذا الهاتف. يساعد على أن تبدو الرسائل والردود بأسلوبك. تُحفظ التغييرات فور إجرائها.</string>
     <string name="your_name">اسمك</string>
     <string name="your_job">وظيفتك أو دورك</string>
     <string name="email_tone">الأسلوب المعتاد للرسائل</string>
@@ -127,6 +129,9 @@
     <string name="search_privacy">يرسل البحث بضع كلمات بحث فقط إلى Wikipedia وDuckDuckGo، أو إلى Open-Meteo للطقس وExchangeRate-API للعملات وESPN لمواعيد المباريات، وإلى Brave Search إن أضفت مفتاحًا. تبقى محادثاتك على هذا الهاتف. ومن دون إنترنت يجيب الذكاء الاصطناعي مما يعرفه.</string>
     <string name="turn_on_lock">تفعيل قفل التطبيق</string>
     <string name="clear_profile">مسح ملفي الشخصي</string>
+    <string name="clear_profile_title">هل تريد مسح ملفك الشخصي؟</string>
+    <string name="clear_profile_text">سيُحذف اسمك ووظيفتك وتوقيعك وتفضيلات الإجابات وكل ما طلبت من الذكاء الاصطناعي تذكّره. تبقى محادثاتك كما هي.</string>
+    <string name="clear_profile_confirm">مسح</string>
     <string name="how_ai_talks">أسلوب الذكاء الاصطناعي</string>
     <string name="style_everyday">عادي</string>
     <string name="style_teacher">معلّم</string>
@@ -190,6 +195,7 @@
     <string name="in_use">قيد الاستخدام</string>
     <string name="no_model">لا يوجد نموذج</string>
     <string name="fast_mode">يعمل في الوضع السريع (باستخدام شريحة الرسومات في الهاتف).</string>
+    <string name="half_precision">يشغّل هذا الهاتف الذكاء الاصطناعي بدقة أقل، لذا تحقّق من الأرقام المهمة. العمليات التي تُجريها الآلة الحاسبة دقيقة دائمًا.</string>
     <string name="slow_mode">يعمل في الوضع الأبطأ. تعذّر تشغيل الوضع السريع على هذا الهاتف.</string>
     <string name="try_fast_again">جرّب الوضع السريع مجددًا</string>
     <string name="loading">جارٍ التحميل…</string>

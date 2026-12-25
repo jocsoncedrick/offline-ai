@@ -169,9 +169,12 @@ private fun StarterPill(
 fun WhatsNewCard(onDismiss: () -> Unit) {
   androidx.compose.material3.Card(
     modifier = Modifier.widthIn(max = 460.dp),
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
     colors =
       androidx.compose.material3.CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+        containerColor = MaterialTheme.colorScheme.card,
+        contentColor = MaterialTheme.colorScheme.onSurface,
       ),
   ) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
@@ -220,8 +223,10 @@ fun ProblemCard(
     modifier = Modifier.widthIn(max = 460.dp),
     colors =
       androidx.compose.material3.CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
       ),
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
   ) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
       Row(verticalAlignment = Alignment.Top) {

@@ -64,6 +64,7 @@ class ScreenTour {
     app.modelStore.file(Models.E2B).delete()
     app.modelStore.refresh()
     app.webSettings.setAuto(false)
+    app.getSharedPreferences("chat_options", 0).edit().putBoolean("think_harder", false).commit()
     app.profileStore.save(com.offlineai.assistant.chat.Profile(name = "Sam"))
   }
 
@@ -261,6 +262,8 @@ class ScreenTour {
           ChatMessage("c2-$tag", false, "Once upon a time, a young falcon lived above the dunes near Liwa. Every morning it watched the camels", now - day, stopped = true),
           user("c3", "Summarise the attached file", now - day),
           ChatMessage("c4-$tag", false, "The phone ran out of memory while answering. Close other apps and try again.", now - day, isError = true),
+          user("c5", "List every beach in the UAE with its opening hours", now - day),
+          ChatMessage("c6-$tag", false, "1. Kite Beach: open all day\n2. Jumeirah Public Beach: 07:30 to 22:00\n3. Al Mamzar Beach Park: 08:00 to", now - day, ending = com.offlineai.assistant.chat.AnswerEnding.NO_ROOM),
         )
       )
       app.chats.save(

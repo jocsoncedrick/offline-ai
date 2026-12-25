@@ -66,7 +66,7 @@ fun ThemeMode.toggled(darkNow: Boolean): ThemeMode = if (darkNow) ThemeMode.LIGH
 @Composable
 fun ThemePicker(mode: ThemeMode, onMode: (ThemeMode) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleSmall)
+    SettingLabel(stringResource(R.string.theme))
     Choices(
       options = THEME_ORDER,
       selected = mode,
@@ -89,7 +89,7 @@ val LANGUAGE_ORDER = listOf(AppLanguage.ENGLISH, AppLanguage.ARABIC, AppLanguage
 @Composable
 fun LanguagePicker(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.language), style = MaterialTheme.typography.titleSmall)
+    SettingLabel(stringResource(R.string.language))
     Choices(
       options = LANGUAGE_ORDER,
       selected = language,
@@ -171,6 +171,14 @@ fun <T> Choices(
           icon = {
             Icon(icon(choice), contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
           },
+          colors =
+            SegmentedButtonDefaults.colors(
+              activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+              activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+              activeBorderColor = MaterialTheme.colorScheme.outlineVariant,
+              inactiveContainerColor = MaterialTheme.colorScheme.background,
+              inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
           label = { Text(label(choice), maxLines = 1) },
         )
       }

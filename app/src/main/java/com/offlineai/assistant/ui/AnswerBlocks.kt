@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import com.offlineai.assistant.chat.TextLanguage
 
 /**
  * One piece of an answer. The model writes simple Markdown; the answer is split into
@@ -27,15 +28,31 @@ sealed interface AnswerBlock {
 
   data class Table(val header: List<String>, val rows: List<List<String>>) : AnswerBlock
 
+  /** Lines the model marked as a quote or a side note ("> …"), without the mark. */
+  data class Quote(val lines: List<String>) : AnswerBlock
+
   /** A dividing line (---). */
   data object Rule : AnswerBlock
 }
+
+/**
+ * Lines of an [AnswerBlock.Text] that are drawn alike: ordinary lines ([marker] is empty), or list
+ * items at the same [depth] whose marks ("• ", "1. ") are equally long, so that wrapped lines can
+ * line up under the words instead of under the mark.
+ */
+data class LineRun(val lines: List<String>, val depth: Int, val marker: String, val rtl: Boolean)
 
 object AnswerFormat {
   private val HEADING = Regex("^(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$")
   private val RULE = Regex("^(?:(?:\\*\\s*){3,}|(?:-\\s*){3,}|(?:_\\s*){3,})$")
   private val TABLE_SEPARATOR = Regex("^\\|?\\s*:?-{2,}:?\\s*(?:\\|\\s*:?-{2,}:?\\s*)*\\|?$")
   private val BULLET = Regex("^([*+-])\\s+")
+  private val NUMBERED = Regex("^([0-9\u0660-\u0669]{1,3}[.)])\\s+(?=\\S)")
+
+  /** "> text", but not "> 5 km", which means "more than 5 km". */
+  private val QUOTE = Regex("^>\\s?(?![\\s=]*[0-9\u0660-\u0669])")
+  private val NUMBER_CELL =
+    Regex("^[~≈<>≤≥+\u2212-]?\\s*(?:\\p{L}{1,4}\\.?\\s?|\\p{Sc}\\s?)?[+\u2212-]?[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B\u066C]*\\s?(?:%|\u066A|\\p{Sc}|\\p{L}{1,4}\\.?)?$")
 
   private val LANGUAGE_NAMES =
     mapOf(
@@ -111,6 +128,17 @@ object AnswerFormat {
           blocks.add(AnswerBlock.Table(header, rows))
           continue
         }
+        QUOTE.containsMatchIn(trimmed) -> {
+          flush()
+          val quoted = mutableListOf<String>()
+          while (i < lines.size && lines[i].trim().startsWith(">")) {
+            quoted.add(lines[i].trim().removePrefix(">").trim())
+            i++
+          }
+          while (quoted.isNotEmpty() && quoted.last().isEmpty()) quoted.removeAt(quoted.lastIndex)
+          if (quoted.isNotEmpty()) blocks.add(AnswerBlock.Quote(quoted))
+          continue
+        }
         RULE.matches(trimmed) -> {
           flush()
           blocks.add(AnswerBlock.Rule)
@@ -137,6 +165,66 @@ object AnswerFormat {
     val m = BULLET.find(trimmed) ?: return line
     return " ".repeat(indent) + "• " + trimmed.substring(m.range.last + 1)
   }
+
+  /** Splits text lines into runs that are drawn alike (see [LineRun]). */
+  fun runs(lines: List<String>, answerRtl: Boolean = false): List<LineRun> {
+    val runs = mutableListOf<LineRun>()
+    // How far in the list items still open are, from the outermost.
+    val indents = ArrayDeque<Int>()
+    for (line in lines) {
+      val text = bulletLine(line).trimStart()
+      val indent = line.length - line.trimStart().length
+      val marker =
+        if (text.startsWith("• ")) "• " else NUMBERED.find(text)?.let { it.groupValues[1] + " " }.orEmpty()
+      val depth =
+        when {
+          marker.isNotEmpty() -> {
+            while (indents.isNotEmpty() && indents.last() >= indent) indents.removeLast()
+            indents.addLast(indent)
+            (indents.size - 1).coerceAtMost(MAX_DEPTH)
+          }
+          // A further line of the item above it.
+          indent >= 2 && indents.isNotEmpty() -> indents.size.coerceAtMost(MAX_DEPTH)
+          else -> {
+            indents.clear()
+            0
+          }
+        }
+      val shown = if (marker.isEmpty()) text else marker + text.substring(marker.trimEnd().length).trimStart()
+      val rtl = isRtl(text, answerRtl, listItem = marker.isNotEmpty())
+      val last = runs.lastOrNull()
+      if (last != null && last.depth == depth && last.marker.length == marker.length && last.rtl == rtl) {
+        runs[runs.lastIndex] = last.copy(lines = last.lines + shown)
+      } else {
+        runs.add(LineRun(listOf(shown), depth, marker, rtl))
+      }
+    }
+    return runs
+  }
+
+  /**
+   * Whether a line reads from right to left. In an Arabic answer all of it does, names in English
+   * too, except a whole sentence in English; in any other answer only the lines in Arabic do.
+   */
+  fun isRtl(line: String, answerRtl: Boolean, listItem: Boolean = false): Boolean {
+    if (!answerRtl) return TextLanguage.isArabic(line)
+    val arabic = line.any { it in '\u0600'..'\u06FF' && it.isLetter() }
+    return arabic || listItem || line.none { it.isLetter() } || line.trim().split(' ').size < SENTENCE_WORDS
+  }
+
+  /** The columns of a table that hold only numbers, which are easier to compare lined up at the end. */
+  fun numberColumns(table: AnswerBlock.Table): Set<Int> {
+    val columns = maxOf(table.header.size, table.rows.maxOfOrNull { it.size } ?: 0)
+    return (1 until columns)
+      .filter { i ->
+        val cells = table.rows.map { inlineMarks(it.getOrElse(i) { "" }, SpanStyle(), LINK).text.trim() }.filter { it.isNotEmpty() && it != "-" && it != "—" }
+        cells.isNotEmpty() && cells.all { NUMBER_CELL.matches(it) }
+      }
+      .toSet()
+  }
+
+  private const val MAX_DEPTH = 3
+  private const val SENTENCE_WORDS = 5
 
   /**
    * Turns **bold**, *italic* and `code` marks into real styles. A single "*" between spaces,
@@ -274,7 +362,6 @@ object AnswerFormat {
       !(text[at] == '*' && after == '*')
   }
 
-  /** The answer as plain text without any marks, for copying, sharing and reading aloud. */
   /**
    * The answer as it should be read aloud: code is named but not read out symbol by symbol,
    * each table row is read with its column names ("Phone: S24, RAM: 12 GB."), and bullets and
@@ -285,6 +372,8 @@ object AnswerFormat {
       .mapNotNull { block ->
         when (block) {
           is AnswerBlock.Text ->
+            block.lines.joinToString("\n") { inline(bulletLine(it)).text.trimStart().removePrefix("• ") }
+          is AnswerBlock.Quote ->
             block.lines.joinToString("\n") { inline(bulletLine(it)).text.trimStart().removePrefix("• ") }
           is AnswerBlock.Heading -> inline(block.text).text
           is AnswerBlock.Code ->
@@ -308,10 +397,12 @@ object AnswerFormat {
       .filter { it.isNotBlank() }
       .joinToString("\n\n")
 
+  /** The answer as plain text without any marks, for copying and sharing. */
   fun plain(text: String): String =
     parse(text).joinToString("\n\n") { block ->
       when (block) {
         is AnswerBlock.Text -> block.lines.joinToString("\n") { inline(bulletLine(it)).text }
+        is AnswerBlock.Quote -> block.lines.joinToString("\n") { inline(bulletLine(it)).text }
         is AnswerBlock.Heading -> inline(block.text).text
         is AnswerBlock.Code -> block.code
         is AnswerBlock.Table ->

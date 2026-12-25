@@ -72,7 +72,6 @@ import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.filled.ThumbDown as ThumbDownFilled
 import androidx.compose.material.icons.filled.ThumbUp as ThumbUpFilled
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -158,7 +157,7 @@ fun UserMessage(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
           AttachmentsInMessage(message.attachments)
           if (message.text.isNotEmpty()) {
-            Text(message.text, style = MaterialTheme.typography.bodyLarge)
+            Text(message.text, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
           }
           if (!message.extra.isNullOrBlank()) {
             Text(
@@ -170,7 +169,7 @@ fun UserMessage(
           }
         }
       }
-      DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+      AppMenu(expanded = menu, onDismissRequest = { menu = false }) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.copy)) },
           leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
@@ -395,7 +394,7 @@ private fun AnswerActions(
       if (!message.isError) {
         Box {
           SmallAction(Icons.Outlined.MoreHoriz, stringResource(R.string.more_options), { more = true })
-          DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+          AppMenu(expanded = more, onDismissRequest = { more = false }) {
             // Follow-ups only make sense for the newest answer, when nothing is being written.
             if (canRegenerate) {
               for (f in FollowUp.entries) {
@@ -546,16 +545,7 @@ fun StreamingMessage(text: String, thought: String, status: String? = null) {
   Column(modifier = Modifier.fillMaxWidth()) {
     if (text.isEmpty()) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        if (status != null) {
-          Icon(
-            Icons.Outlined.Language,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.primary,
-          )
-        } else {
-          PulsingDot()
-        }
+        PulsingDot()
         Spacer(Modifier.width(10.dp))
         Text(
           status ?: stringResource(if (thought.isEmpty()) R.string.thinking else R.string.thinking_through),
@@ -573,7 +563,7 @@ fun StreamingMessage(text: String, thought: String, status: String? = null) {
           Text(
             if (thought.length > LIVE_THOUGHT_CHARS) "…" + thought.takeLast(LIVE_THOUGHT_CHARS)
             else thought,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(12.dp),
           )
@@ -717,7 +707,7 @@ private fun ReasoningSection(thought: String) {
         SelectionContainer {
           Text(
             thought,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
           )
@@ -826,12 +816,12 @@ fun EngineBanner(state: LlmEngine.State, onRetry: () -> Unit, onRedownload: () -
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             if (!state.lowMemory && !showDetail) {
-              TextButton(onClick = { showDetail = true }) { Text(stringResource(R.string.details)) }
+              NoticeButton(R.string.details, { showDetail = true })
             }
             if (state.damaged) {
-              TextButton(onClick = { confirmRedownload = true }) { Text(stringResource(R.string.download_again)) }
+              NoticeButton(R.string.download_again, { confirmRedownload = true })
             } else {
-              TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
+              NoticeButton(R.string.try_again, onRetry)
             }
           }
         }
@@ -877,24 +867,39 @@ fun LongChatNotice(onNewChat: () -> Unit, onDismiss: () -> Unit) {
   }
 }
 
+/** A button on a coloured notice, in the colour of the notice's own words. */
+@Composable
+private fun NoticeButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  TextButton(
+    onClick = onClick,
+    modifier = modifier,
+    colors =
+      androidx.compose.material3.ButtonDefaults.textButtonColors(
+        contentColor = androidx.compose.material3.LocalContentColor.current
+      ),
+  ) {
+    Text(stringResource(label))
+  }
+}
+
 /** Says the phone is hot, so slower answers are not a surprise. [critical] is for a phone close to closing apps. */
 @Composable
 fun HotPhoneNotice(critical: Boolean, onDismiss: () -> Unit) {
-  PhoneNotice(stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot), onDismiss)
+  PhoneNotice(stringResource(if (critical) R.string.phone_too_hot else R.string.phone_hot), onDismiss, urgent = critical)
 }
 
 /** A warning about the phone itself, such as heat or a low battery, with a Got it button. */
 @Composable
-fun PhoneNotice(text: String, onDismiss: () -> Unit) {
+fun PhoneNotice(text: String, onDismiss: () -> Unit, urgent: Boolean = false) {
   Surface(
-    color = MaterialTheme.colorScheme.errorContainer,
-    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    color = if (urgent) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
+    contentColor = if (urgent) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
     shape = RoundedCornerShape(16.dp),
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
   ) {
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
       Text(text, style = MaterialTheme.typography.bodyMedium)
-      TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.got_it)) }
+      NoticeButton(R.string.got_it, onDismiss, Modifier.align(Alignment.End))
     }
   }
 }
