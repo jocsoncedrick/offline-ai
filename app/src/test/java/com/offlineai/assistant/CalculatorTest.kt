@@ -214,5 +214,8 @@ class CalculatorEdgeCaseTest {
     }
     // A plain subtraction that only looks like a date is still arithmetic.
     assertEquals("1994", Calculator.evaluate("2026-12-20"))
+    // A date in words on its own is a date, not a subtraction.
+    assertEquals("2027-01-14 (Thursday)", Calculator.evaluate("14 January 2027"))
+    assertEquals("2027-01-14 (Thursday)", Calculator.evaluate("January 14, 2027"))
   }
 }
