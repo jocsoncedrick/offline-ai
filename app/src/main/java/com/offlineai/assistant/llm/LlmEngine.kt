@@ -82,7 +82,9 @@ class LlmEngine(private val appContext: Context) {
   private var loadedModelId: String? = null
 
   /** What is loaded, so it can be started again another way if its first answer fails. */
-  @Volatile private var loadedSpec: ModelSpec? = null
+  @Volatile
+  var loadedSpec: ModelSpec? = null
+    private set
   private var loadedFile: File? = null
   private val fullPrecision = FullPrecision(prefs, BuildConfig.VERSION_CODE)
 
@@ -168,9 +170,10 @@ class LlmEngine(private val appContext: Context) {
         return
       }
       if (engine != null && loadedModelId == spec.id && (hearsAudio || !withAudio)) return
+      // Said first, so that a question sent now waits for the new model instead of being cut to fit the old one.
+      _state.value = State.Loading
       withContext(Dispatchers.IO) {
         closeLocked()
-        _state.value = State.Loading
 
         if (!file.exists()) {
           _state.value = State.Failed(false, "The model file is missing.", damaged = true)

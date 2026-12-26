@@ -217,7 +217,8 @@ class OfflineAiApp : Application() {
    * phone does not try again every time.
    */
   suspend fun loadListening(): Boolean {
-    val spec = modelStore.active.value ?: return false
+    // In the middle of an answer, so it stays with the model the question was cut to fit.
+    val spec = engine.loadedSpec ?: modelStore.active.value ?: return false
     if (engine.hearsAudio) return true
     val prefs = getSharedPreferences("engine", MODE_PRIVATE)
     val key = "cannot_hear_" + spec.id
@@ -233,8 +234,11 @@ class OfflineAiApp : Application() {
     return false
   }
 
-  /** True while the loaded model is writing an answer. */
-  private fun isAnswering() = engine.state.value is LlmEngine.State.Ready && answers.running.value > 0
+  /** True while an answer is being written, or waits for a model that is on its way. */
+  private fun isAnswering(): Boolean {
+    val state = engine.state.value
+    return answers.running.value > 0 && (state is LlmEngine.State.Ready || state is LlmEngine.State.Loading)
+  }
 
   private suspend fun awaitAnswer() {
     if (isAnswering()) answers.running.first { it == 0 }
