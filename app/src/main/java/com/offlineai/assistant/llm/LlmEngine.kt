@@ -18,10 +18,12 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import com.offlineai.assistant.AppConfig
 import com.offlineai.assistant.BuildConfig
+import com.offlineai.assistant.OfflineAiApp
 import com.offlineai.assistant.ProblemReport
 import com.offlineai.assistant.model.Device
 import com.offlineai.assistant.model.ModelSpec
 import com.offlineai.assistant.model.ModelStore
+import com.offlineai.assistant.model.Models
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -80,7 +82,9 @@ class LlmEngine(private val appContext: Context) {
   private var loadedModelId: String? = null
 
   /** What is loaded, so it can be started again another way if its first answer fails. */
-  private var loadedSpec: ModelSpec? = null
+  @Volatile
+  var loadedSpec: ModelSpec? = null
+    private set
   private var loadedFile: File? = null
   private val fullPrecision = FullPrecision(prefs, BuildConfig.VERSION_CODE)
 
@@ -136,9 +140,13 @@ class LlmEngine(private val appContext: Context) {
 
   /** How much text (in tokens) the model can keep in mind at once on this phone. */
   val contextTokens: Int
-    get() =
-      if (Device.hasLargeMemory(appContext) && !savesMemory) AppConfig.CONTEXT_TOKENS_LARGE
-      else AppConfig.CONTEXT_TOKENS_STANDARD
+    get() {
+      val spec = loadedSpec ?: (appContext as? OfflineAiApp)?.modelStore?.active?.value
+      return contextTokensFor(spec ?: Models.E2B)
+    }
+
+  private fun contextTokensFor(spec: ModelSpec): Int =
+    Device.contextTokens(Device.totalRamBytes(appContext), spec, savesMemory)
 
   /**
    * Loads the model into memory. Does nothing if it is already loaded.
@@ -162,9 +170,10 @@ class LlmEngine(private val appContext: Context) {
         return
       }
       if (engine != null && loadedModelId == spec.id && (hearsAudio || !withAudio)) return
+      // Said first, so that a question sent now waits for the new model instead of being cut to fit the old one.
+      _state.value = State.Loading
       withContext(Dispatchers.IO) {
         closeLocked()
-        _state.value = State.Loading
 
         if (!file.exists()) {
           _state.value = State.Failed(false, "The model file is missing.", damaged = true)
@@ -211,7 +220,7 @@ class LlmEngine(private val appContext: Context) {
               visionBackend = if (useGpu) Backend.GPU() else Backend.CPU(),
               // Google's own app runs the listening part on the CPU on every phone.
               audioBackend = if (withAudio) Backend.CPU() else null,
-              maxNumTokens = contextTokens,
+              maxNumTokens = contextTokensFor(spec),
               maxNumImages = 1,
               cacheDir = if (exact) fullFolder.path else null,
               activationDataType = if (exact) ActivationDataType.FLOAT32 else null,

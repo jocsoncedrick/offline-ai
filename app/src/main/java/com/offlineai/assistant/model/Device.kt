@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.StatFs
+import com.offlineai.assistant.AppConfig
 import java.io.File
 import java.util.Locale
 
@@ -31,7 +32,18 @@ object Device {
     return totalRamBytes(context) >= needed
   }
 
-  fun hasLargeMemory(context: Context): Boolean = totalRamBytes(context) >= 10L * GIB
+  /**
+   * How much text (in tokens) [spec] can keep in mind on a phone with [totalRam] bytes of memory.
+   *
+   * The bigger model needs a 16 GB phone for the larger room. A 12 GB one (Galaxy S24 Ultra) can start
+   * it that way, but then Android closes the app on the first question, when the part that reads
+   * photos is loaded as well.
+   */
+  fun contextTokens(totalRam: Long, spec: ModelSpec, savesMemory: Boolean): Int {
+    val neededForLarge = if (spec.minRamGb >= 12) 14L * GIB else 10L * GIB
+    return if (totalRam >= neededForLarge && !savesMemory) AppConfig.CONTEXT_TOKENS_LARGE
+    else AppConfig.CONTEXT_TOKENS_STANDARD
+  }
 
   fun freeStorageBytes(dir: File): Long =
     try {
