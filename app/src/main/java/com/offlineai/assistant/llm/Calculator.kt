@@ -93,11 +93,6 @@ object Calculator {
     "rupees" to "INR", "₹" to "INR", "php" to "PHP", "peso" to "PHP", "pesos" to "PHP",
   )
 
-  /**
-   * Sums with one currency in them, "15% of 1250 AED" or "1500 dhs / 3", are worked out without
-   * the currency and shown with it, to 2 decimal places: "187.50 AED". Two different currencies
-   * are left alone, since that needs an exchange rate.
-   */
   /** "2027-01-14" as "2027-01-14 (Thursday)", or null when [text] is not just a real date. */
   private fun loneDate(text: String): String? {
     val date = runCatching { java.time.LocalDate.parse(text.trim()) }.getOrNull() ?: return null
@@ -105,6 +100,11 @@ object Calculator {
     return "$date ($day)"
   }
 
+  /**
+   * Sums with one currency in them, "15% of 1250 AED" or "1500 dhs / 3", are worked out without
+   * the currency and shown with it, to 2 decimal places: "187.50 AED". Two different currencies
+   * are left alone, since that needs an exchange rate.
+   */
   private fun money(expression: String): String? {
     val found = CURRENCY.findAll(expression).map { CODES[it.value.lowercase()] }.toSet()
     if (found.size != 1) return null
