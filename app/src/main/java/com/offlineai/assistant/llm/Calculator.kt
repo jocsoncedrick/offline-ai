@@ -35,7 +35,10 @@ object Calculator {
     if (expression.isBlank()) throw CalcException("The expression is empty")
     if (expression.length > 500) throw CalcException("The expression is too long")
     // Dates in words ("20 March 2027") are read as YYYY-MM-DD, the form the date sums use.
-    val text = NaturalDates.toIso(westernDigits(expression))
+    val digits = westernDigits(expression)
+    val text = NaturalDates.toIso(digits)
+    // A date in words on its own ("14 January 2027") is a date, not the sum 2027-01-14.
+    if (text != digits) loneDate(text)?.let { return it }
     Clocks.evaluate(text)?.let { return it }
     Hijri.evaluate(text)?.let { return it }
     Sun.evaluate(text)?.let { return it }
@@ -95,6 +98,13 @@ object Calculator {
    * the currency and shown with it, to 2 decimal places: "187.50 AED". Two different currencies
    * are left alone, since that needs an exchange rate.
    */
+  /** "2027-01-14" as "2027-01-14 (Thursday)", or null when [text] is not just a real date. */
+  private fun loneDate(text: String): String? {
+    val date = runCatching { java.time.LocalDate.parse(text.trim()) }.getOrNull() ?: return null
+    val day = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+    return "$date ($day)"
+  }
+
   private fun money(expression: String): String? {
     val found = CURRENCY.findAll(expression).map { CODES[it.value.lowercase()] }.toSet()
     if (found.size != 1) return null
