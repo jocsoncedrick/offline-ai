@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -174,7 +175,7 @@ class OfflineAiApp : Application() {
             holdUntil = 0L
             unloadJob?.cancel()
             answers.clearReady()
-            loadModel()
+            if (!isAnswering()) loadModel()
           }
 
           override fun onStop(owner: LifecycleOwner) {
@@ -198,7 +199,10 @@ class OfflineAiApp : Application() {
     // Load (or switch) the model as soon as one becomes available, for example
     // right after the first download finishes.
     appScope.launch {
-      modelStore.active.collect { spec ->
+      modelStore.active.collectLatest { spec ->
+        // A model that finished downloading waits for the answer being written, which was cut to fit
+        // the one in use: the two may not keep the same amount of text in mind.
+        if (spec != null) awaitAnswer()
         if (inForeground) {
           if (spec == null) engine.unload() else loadModel()
         }
@@ -227,6 +231,13 @@ class OfflineAiApp : Application() {
       engine.load(spec, modelStore.file(spec), ignoreLowMemory = true)
     }
     return false
+  }
+
+  /** True while the loaded model is writing an answer. */
+  private fun isAnswering() = engine.state.value is LlmEngine.State.Ready && answers.running.value > 0
+
+  private suspend fun awaitAnswer() {
+    if (isAnswering()) answers.running.first { it == 0 }
   }
 
   /** Loads the model that is currently in use, if it is not loaded already. */
